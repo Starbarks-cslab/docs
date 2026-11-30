@@ -24,6 +24,7 @@ system SmartCoffeeCapsulesDispenser {
         requirement REQ_ASSEMBLY_COMPONENTS [MUST]: THE SYSTEM SHALL "include embedded sensor-reading and device-control components whose software uses assembly code and exposes testable interfaces to the higher-level controller";
         requirement REQ_WSN [SHOULD]: WHERE "wireless sensor networking is available and suitable for the deployment", THE SYSTEM SHALL "use the WSN to communicate remote sensor observations to the dispenser controller";
         requirement REQ_ACCESSIBILITY [SHOULD]: WHILE "a user is selecting a flavor", THE SYSTEM SHALL "provide a clear confirmation or rejection of the selection and dispense outcome";
+        requirement REQ_DISPLAY_CONTENT [SHOULD]: WHILE "a user is selecting a flavor", THE SYSTEM SHALL "provide a brainrot/anime animation";
     }
 
     constraints {
