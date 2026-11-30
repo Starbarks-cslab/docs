@@ -1,0 +1,68 @@
+system SmartCoffeeCapsulesDispenser {
+    stakeholders {
+        Admin: "Manages dispenser operation, user access, flavor selection, refilling, stock and fault alerts, and system configuration.";
+    }
+
+    requirements {
+        requirement REQ_LOGIN_VALID [MUST]: WHEN "a card identifier is submitted by the NFC reader as USB keyboard input", THE SYSTEM SHALL "authenticate the associated user and establish a session only if the identifier is valid";
+        requirement REQ_LOGIN_REJECT [MUST]: IF "the submitted card identifier is unknown or invalid", THEN THE SYSTEM SHALL "deny the session and perform no dispense operation";
+        requirement REQ_FLAVOR_SELECT [MUST]: WHILE "a user session is authenticated", THE SYSTEM SHALL "allow the user to select one of the configured capsule flavors";
+        requirement REQ_SELECTION_REGISTER [MUST]: WHEN "an authenticated user submits a flavor selection", THE SYSTEM SHALL "register the user identifier, selected flavor, dispenser identifier, and selection time with the WWW server before actuating the dispenser";
+        requirement REQ_SERVER_UNAVAILABLE [MUST]: IF "the WWW server does not confirm registration of a selection", THEN THE SYSTEM SHALL "not dispense a capsule, inform the user, and report the service fault when connectivity permits";
+        requirement REQ_SERVO_DISPENSE [MUST]: WHEN "a registered request is for an available flavor", THE SYSTEM SHALL "command the servo mechanism to dispense exactly one capsule of that flavor";
+        requirement REQ_CAPSULE_SENSING [MUST]: THE SYSTEM SHALL "detect capsule presence independently for each configured flavor";
+        requirement REQ_INVENTORY_COUNT [MUST]: THE SYSTEM SHALL "maintain an available-capsule count for each flavor using sensor observations and confirmed dispense and refill events";
+        requirement REQ_SENSOR_REDUNDANCY [MUST]: WHILE "inventory is being monitored or a dispense is being verified", THE SYSTEM SHALL "compare independent sensor information and expected count changes, and on disagreement flag a fault, mark affected inventory as uncertain, and inhibit dispensing of affected flavors until checked";
+        requirement REQ_LOW_STOCK [MUST]: IF "a flavor count is at or below its configured low-stock threshold", THEN THE SYSTEM SHALL "warn the Admin and publish a low-stock event";
+        requirement REQ_REFILL_EVENT [MUST]: WHEN "the Admin completes a refill", THE SYSTEM SHALL "record the dispenser, Admin, time, and per-flavor count changes and generate a refill notification";
+        requirement REQ_MQTT_STATUS [MUST]: WHEN "inventory, dispense, refill, low-stock, or fault information changes", THE SYSTEM SHALL "publish the updated information with dispenser identity to the configured central MQTT server";
+        requirement REQ_MQTT_OUTAGE [MUST]: IF "the central MQTT server is unavailable", THEN THE SYSTEM SHALL "retain the latest local inventory and fault state, indicate the communications fault, and resume publishing when the connection returns";
+        requirement REQ_NO_DISPENSE [MUST]: IF "a dispense is commanded and the expected flavor count or presence level does not change within the configured verification interval", THEN THE SYSTEM SHALL "identify a failed dispense, disable this dispenser temporarily, and notify the Admin";
+        requirement REQ_WRONG_FLAVOR [MUST]: IF "post-dispense sensor information does not confirm the requested flavor", THEN THE SYSTEM SHALL "stop further dispensing, report a fault, and notify the Admin";
+        requirement REQ_EMPTY_STOCK [MUST]: IF "the selected flavor has no capsules available", THEN THE SYSTEM SHALL "reject the request without actuating the servo and inform the user";
+        requirement REQ_ADMIN_REFILL_AUTH [MUST]: WHEN "a refill operation is initiated", THE SYSTEM SHALL "require an authenticated Admin session before changing inventory records";
+        requirement REQ_ASSEMBLY_COMPONENTS [MUST]: THE SYSTEM SHALL "include embedded sensor-reading and device-control components whose software uses assembly code and exposes testable interfaces to the higher-level controller";
+        requirement REQ_WSN [SHOULD]: WHERE "wireless sensor networking is available and suitable for the deployment", THE SYSTEM SHALL "use the WSN to communicate remote sensor observations to the dispenser controller";
+        requirement REQ_ACCESSIBILITY [SHOULD]: WHILE "a user is selecting a flavor", THE SYSTEM SHALL "provide a clear confirmation or rejection of the selection and dispense outcome";
+    }
+
+    constraints {
+        constraint CON_SERVO: "Capsule dispensing is physically performed by controlling a servo motor.";
+        constraint CON_NFC_KEYBOARD: "The NFC reader emulates a standard USB keyboard; card input is received as keyboard input.";
+        constraint CON_THRESHOLDS: "Low-stock thresholds, sensor tolerances, verification intervals, and retry limits are configurable deployment parameters.";
+        constraint CON_PRIVACY: "User identifiers and selection history are accessible only to authorized services and personnel.";
+    }
+
+    hazards {
+        hazard H_NO_DISPENSE [SPECIFIED]: "A capsule is requested but not dispensed, indicated by no expected inventory-level change."
+            mitigation: "Detect the failed dispense, temporarily disable the dispenser, and inform the Admin."
+            controls: "REQ_NO_DISPENSE, REQ_SENSOR_REDUNDANCY";
+        hazard H_WRONG_FLAVOR [SPECIFIED]: "The dispenser releases a flavor different from the one requested."
+            mitigation: "Verify the flavor-specific sensor change, stop further dispensing on mismatch, and report the fault."
+            controls: "REQ_SERVO_DISPENSE, REQ_WRONG_FLAVOR, REQ_SENSOR_REDUNDANCY";
+        hazard H_UNAUTHORIZED_USE [SPECIFIED]: "An unknown user requests a capsule or a user changes stock without authorization."
+            mitigation: "Reject invalid identities and restrict refill operations to the authenticated Admin."
+            controls: "REQ_LOGIN_VALID, REQ_LOGIN_REJECT, REQ_ADMIN_REFILL_AUTH";
+        hazard H_STOCKOUT [SPECIFIED]: "A flavor is depleted but remains available for selection or is reported as in stock."
+            mitigation: "Cross-check sensor observations and inventory counts, reject empty-stock requests, and warn at the configured threshold."
+            controls: "REQ_INVENTORY_COUNT, REQ_SENSOR_REDUNDANCY, REQ_LOW_STOCK, REQ_EMPTY_STOCK";
+        hazard H_SENSOR_DISAGREEMENT [SPECIFIED]: "A sensor is stuck, inaccurate, or inconsistent with a second information source."
+            mitigation: "Detect disagreement, mark inventory as uncertain, and inhibit dispensing of affected flavors until checked."
+            controls: "REQ_SENSOR_REDUNDANCY, REQ_NO_DISPENSE";
+        hazard H_REFILL_MISCOUNT [SPECIFIED]: "A refill is not detected or the resulting stock count is incorrect."
+            mitigation: "Compare pre-refill and post-refill sensor counts, record the change, and issue a refill notification."
+            controls: "REQ_CAPSULE_SENSING, REQ_INVENTORY_COUNT, REQ_REFILL_EVENT, REQ_SENSOR_REDUNDANCY";
+        hazard H_WEB_OUTAGE [SPECIFIED]: "The WWW server is unavailable and a selection cannot be recorded."
+            mitigation: "Do not dispense without confirmed registration, inform the user, and report the fault when possible."
+            controls: "REQ_SELECTION_REGISTER, REQ_SERVER_UNAVAILABLE";
+        hazard H_MQTT_OUTAGE [SPECIFIED]: "A network or MQTT outage leaves central availability information stale."
+            mitigation: "Keep local inventory state, indicate communications failure, and resume publication after reconnection."
+            controls: "REQ_MQTT_STATUS, REQ_MQTT_OUTAGE";
+        hazard H_SERVO_JAM [PARTIAL]: "The servo jams, moves incompletely, or remains actuated."
+            mitigation: "Use actuator position or motion feedback, stop further requests after a timeout, and notify the Admin; feedback hardware and tests remain to be selected."
+            controls: "REQ_SERVO_DISPENSE, REQ_NO_DISPENSE";
+        hazard H_POWER_LOSS [OPEN]: "Power loss interrupts dispensing or corrupts the locally maintained inventory state."
+            mitigation: "Use a safe actuator state, persist critical state, and reconcile inventory with sensors on restart; implementation design remains open."
+            controls: "REQ_INVENTORY_COUNT, REQ_SENSOR_REDUNDANCY";
+    }
+}

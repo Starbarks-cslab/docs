@@ -1,0 +1,59 @@
+Model:
+    'system' name=ID '{'
+        'stakeholders' '{' stakeholders*=Stakeholder '}'
+        'requirements' '{' requirements+=Requirement '}'
+        'constraints' '{' constraints*=Constraint '}'
+        'hazards' '{' hazards+=Hazard '}'
+    '}'
+;
+
+Stakeholder:
+    name=ID ':' description=STRING ';'
+;
+
+Requirement:
+    'requirement' id=ID '[' priority=Priority ']' ':' ears=Ears ';'
+;
+
+Priority:
+    'MUST' | 'SHOULD' | 'COULD'
+;
+
+Ears:
+    Ubiquitous | EventDriven | StateDriven | Unwanted | Optional
+;
+
+Ubiquitous:
+    'THE' 'SYSTEM' 'SHALL' statement=STRING
+;
+
+EventDriven:
+    'WHEN' trigger=STRING ',' 'THE' 'SYSTEM' 'SHALL' statement=STRING
+;
+
+StateDriven:
+    'WHILE' state=STRING ',' 'THE' 'SYSTEM' 'SHALL' statement=STRING
+;
+
+Unwanted:
+    'IF' condition=STRING ',' 'THEN' 'THE' 'SYSTEM' 'SHALL' statement=STRING
+;
+
+Optional:
+    'WHERE' feature=STRING ',' 'THE' 'SYSTEM' 'SHALL' statement=STRING
+;
+
+Constraint:
+    'constraint' id=ID ':' description=STRING ';'
+;
+
+Hazard:
+    'hazard' id=ID '[' status=HazardStatus ']' ':'
+    description=STRING
+    'mitigation' ':' mitigation=STRING
+    'controls' ':' controls=STRING ';'
+;
+
+HazardStatus:
+    'SPECIFIED' | 'PARTIAL' | 'OPEN'
+;
