@@ -1,0 +1,2 @@
+Arpeggio==2.0.3
+textX==4.4.0
