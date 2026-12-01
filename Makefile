@@ -1,6 +1,10 @@
 .DEFAULT_GOAL := validate
 
 export PLANTUML_JAR := $(CURDIR)/.cache/plantuml.jar
+METAMODELS_DIR ?= $(CURDIR)/01_metamodels
+MODEL_DIR ?= $(CURDIR)/02_model
+OUT_DIR ?= build/site
+export USECASE_MODEL_ROOT := $(MODEL_DIR)
 
 .PHONY: setup validate build
 
@@ -10,14 +14,14 @@ setup: .cache/plantuml.jar
 	mvn --batch-mode -f external/xtext-build-tool/tools/ocl-bridge/pom.xml -Dmaven.compiler.source=17 -Dmaven.compiler.target=17 package
 
 validate: setup
-	.venv/bin/ramde check 01_model
+	.venv/bin/ramde --metamodel-dir "$(METAMODELS_DIR)" check "$(MODEL_DIR)"
 
 build: validate
 	.venv/bin/ramde health
 	dot -V
-	.venv/bin/ramde build 01_model --out build/site --links none --output diagram --output pdf --output srs
-	cp .github/pages/index.html build/site/index.html
-	touch build/site/.nojekyll
+	.venv/bin/ramde --metamodel-dir "$(METAMODELS_DIR)" build "$(MODEL_DIR)" --out "$(OUT_DIR)" --links none --output diagram --output pdf --output srs
+	cp .github/pages/index.html "$(OUT_DIR)/index.html"
+	touch "$(OUT_DIR)/.nojekyll"
 
 .cache/plantuml.jar:
 	mkdir -p .cache
