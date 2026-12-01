@@ -1,0 +1,3 @@
+[submodule "external/xtext-build-tool"]
+	path = external/xtext-build-tool
+	url = https://github.com/Starbucks-vComics/xtext-build-tool
