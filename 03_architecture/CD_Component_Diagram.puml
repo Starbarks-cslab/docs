@@ -1,0 +1,86 @@
+@startuml CD_Component_Diagram
+title Capsule Dispenser - Component Diagram
+
+skinparam componentStyle uml2
+skinparam nodesep 40
+skinparam ranksep 60
+
+component "Capsule Dispenser" as CapsuleDispenser {
+
+  package "Authentication" {
+    component "NFC Card Reader" as NfcReader
+  }
+
+  package "User Interface" {
+    component "Display" as Display
+    component "Rotary Encoder" as Encoder
+    component "OK Button" as BtnOk
+    component "CANCEL Button" as BtnCancel
+  }
+
+  package "Status Indicators" {
+    component "Green Status LED" as LedGreen
+    component "Red Status LED" as LedRed
+  }
+
+  component "ESP32-S3\n(Main Microcontroller)" as MainMcu
+
+  package "Modules" {
+    package "Module 1" as Mod1 {
+      component "ESP32-C3\n(Module Controller)" as C3_1
+      package "Scale" as Scale1 {
+        component "Load Cell" as LoadCell_1
+        component "HX711" as Hx711_1
+      }
+      package "Dispenser" as Dispenser1 {
+        component "Servo Motor" as Motor1
+        component "IR Sensor" as IrSensor_1
+      }
+    }
+    package "Module N" as ModN {
+      component "ESP32-C3\n(Module Controller)" as C3_N
+      package "Scale" as ScaleN {
+        component "Load Cell" as LoadCell_N
+        component "HX711" as Hx711_N
+      }
+      package "Dispenser" as DispenserN {
+        component "Servo Motor" as MotorN
+        component "IR Sensor" as IrSensor_N
+      }
+    }
+    Mod1 -[hidden]right- ModN
+  }
+}
+
+' User interface
+MainMcu -up-> Display : display output
+Encoder -down-> MainMcu : rotation (CW / CCW)
+BtnOk -down-> MainMcu : confirm
+BtnCancel -down-> MainMcu : cancel
+
+' Status indicators
+MainMcu -up-> LedGreen : on / off
+MainMcu -up-> LedRed : on / off
+
+' Authentication
+NfcReader -down-> MainMcu : card ID
+
+' Main MCU <-> module controllers (wireless, BLE)
+MainMcu -down-> C3_1 : dispense commands\n(BLE)
+C3_1 -up-> MainMcu : module status\n(BLE)
+MainMcu -down-> C3_N : dispense commands\n(BLE)
+C3_N -up-> MainMcu : module status\n(BLE)
+
+' Module 1 (controlled by its ESP32-C3)
+LoadCell_1 -up-> Hx711_1 : analog signal
+Hx711_1 -up-> C3_1 : weight (digital)
+C3_1 -down-> Motor1 : PWM position
+IrSensor_1 -up-> C3_1 : detection
+
+' Module N (controlled by its ESP32-C3)
+LoadCell_N -up-> Hx711_N : analog signal
+Hx711_N -up-> C3_N : weight (digital)
+C3_N -down-> MotorN : PWM position
+IrSensor_N -up-> C3_N : detection
+
+@enduml

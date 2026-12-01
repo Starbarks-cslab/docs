@@ -1,0 +1,39 @@
+@startuml SRV_Component_Diagram
+title Server - Component Diagram
+
+skinparam componentStyle uml2
+skinparam nodesep 60
+skinparam ranksep 60
+
+component "Server" as ServerDevice {
+  portin "HTTPS" as HttpsPort
+  portin "MQTT" as MqttPort
+
+  component "Mosquitto\n(MQTT Broker)" as Mosquitto
+
+  component "WebServer" as WebServer {
+    component "Authentication" as Authentication
+    component "Preferences" as Preferences
+    component "Monitor" as Monitor
+    component "Warnings" as Warnings
+  }
+
+  database "User Database\n(SQLite)" as UserDb
+  database "Device Database\n(SQLite)" as DeviceDb
+}
+
+HttpsPort -down- Authentication
+MqttPort -down- Mosquitto
+Authentication -down- UserDb : SQL
+
+HttpsPort -down- Preferences
+Preferences -down- UserDb : SQL
+
+Monitor -right- Mosquitto : MQTT
+Monitor -down- Warnings
+
+HttpsPort -down- Warnings
+Warnings -down- DeviceDb : SQL
+Monitor -down- DeviceDb : SQL
+
+@enduml

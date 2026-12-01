@@ -1,0 +1,80 @@
+@startuml SYS_Deployment_Diagram
+!pragma layout smetana
+title Capsule Dispenser - Deployment Diagram
+
+skinparam nodesep 30
+skinparam ranksep 90
+
+' Line colours
+!$BLE        = "#1E64C8"
+!$MQTT_PRI   = "#006400"
+!$MQTT_FB    = "#7ED957"
+!$HTTPS_MQTT = "#FF8C00"
+!$BRIDGE     = "#8B0000"
+
+node "Server" <<device>> as Server
+
+node "Tailscale Funnel" <<cloud>> as Funnel
+
+' NOTE: the smetana layout engine places elements based on declaration order.
+' Dispenser N is declared before Dispenser 1, and inside each dispenser the order
+' is Main, Module N, waypoint, Module 1, on purpose: the rendered result reads
+' Dispenser 1 then N left to right, with Main centred, Module 1 bottom-left and
+' Module N bottom-right. Each " " label is an invisible waypoint that routes the
+' fallback line straight down between the two modules.
+node "Capsule Dispenser N" as DispenserN {
+  node "Main" <<device>> as DN_Main
+  node "Module N" <<device>> as DN_MN
+  label " " as DN_Sp
+  node "Module 1" <<device>> as DN_M1
+}
+
+node "Capsule Dispenser 1" as Dispenser1 {
+  node "Main" <<device>> as D1_Main
+  node "Module N" <<device>> as D1_MN
+  label " " as D1_Sp
+  node "Module 1" <<device>> as D1_M1
+}
+
+node "EMQX" <<cloud>> as Emqx {
+  artifact "MQTT Broker" as Broker
+}
+
+' Server side
+Server -[$HTTPS_MQTT,thickness=2]down- Funnel : MQTT primary +\nHTTPS
+Server -[$BRIDGE,thickness=2]- Broker : MQTT bridge
+
+' ---------- Capsule Dispenser 1 ----------
+Funnel -[$MQTT_PRI,thickness=2]down- D1_M1 : MQTT primary
+Funnel -[$HTTPS_MQTT,thickness=2]down- D1_Main : MQTT primary +\nHTTPS
+Funnel -[$MQTT_PRI,thickness=2]down- D1_MN : MQTT primary
+D1_Main -[$BLE,thickness=2]down- D1_M1 : BLE
+D1_Main -[$BLE,thickness=2]down- D1_MN : BLE
+D1_Main -[$MQTT_FB,dashed,thickness=2]down- D1_Sp
+D1_Sp -[$MQTT_FB,dashed,thickness=2]down- Broker : MQTT fallback
+
+' ---------- Capsule Dispenser N ----------
+Funnel -[$MQTT_PRI,thickness=2]down- DN_M1 : MQTT primary
+Funnel -[$HTTPS_MQTT,thickness=2]down- DN_Main : MQTT primary +\nHTTPS
+Funnel -[$MQTT_PRI,thickness=2]down- DN_MN : MQTT primary
+DN_Main -[$BLE,thickness=2]down- DN_M1 : BLE
+DN_Main -[$BLE,thickness=2]down- DN_MN : BLE
+DN_Main -[$MQTT_FB,dashed,thickness=2]down- DN_Sp
+DN_Sp -[$MQTT_FB,dashed,thickness=2]down- Broker : MQTT fallback
+
+' ---------- Layout hints ----------
+D1_M1 -[hidden]right- D1_Sp
+D1_Sp -[hidden]right- D1_MN
+DN_M1 -[hidden]right- DN_Sp
+DN_Sp -[hidden]right- DN_MN
+
+legend right
+  |= Line |= Meaning |
+  |<color:#1E64C8>━━━</color>| BLE |
+  |<color:#FF8C00>━━━</color>| MQTT primary + HTTPS |
+  |<color:#006400>━━━</color>| MQTT primary |
+  |<color:#7ED957>╍╍╍</color>| MQTT fallback |
+  |<color:#8B0000>━━━</color>| MQTT bridge |
+endlegend
+
+@enduml
