@@ -14,3 +14,7 @@ git submodule update --init --recursive
 make validate
 make build
 ```
+
+## Exprted docs
+
+Checkout exported docs here: [starbucks-vcomics.github.io/docs/](https://starbucks-vcomics.github.io/docs/)
