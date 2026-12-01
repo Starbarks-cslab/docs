@@ -1,0 +1,50 @@
+ReqModel:
+    'ReqModel' name=EString
+    '{'
+        ('metadata' '{'
+            ('title' title=EString)?
+            ('version' version=EString)?
+            ('revision' revision=EString)?
+            ('author' author=EString)?
+            ('organization' organization=EString)?
+        '}')?
+        ('has' '{' has+=Requirement[','] '}')?
+        ('risks' '{' risks+=Risk[','] '}')?
+    '}'
+;
+
+Requirement:
+    'Requirement' name=EString
+    '{'
+        ('title' title=EString)?
+        (hasFeature?='WHERE' feature=STRING ',')?
+        (hasState?='WHILE' state=STRING ',')?
+        ((hasEvent?='WHEN' event=STRING ',') | (hasCondition?='IF' condition=STRING 'THEN'))?
+        'THE' 'SYSTEM' 'SHALL' description=STRING ';'
+        ('status' status=RequirementStatus)?
+        ('priority' priority=RequirementPriority)?
+        ('verificationMethod' verificationMethod=VerificationMethod)?
+        ('type' type=RequirementType)?
+        ('author' author=EString)?
+        ('risk' risk=RequirementRisk)?
+        ('requirement' '(' requirement+=[Requirement|EString][','] ')')?
+        ('mitigates' '(' mitigates+=[Risk|EString][','] ')')?
+    '}'
+;
+
+Risk:
+    'Risk' name=EString
+    '{'
+        ('description' description=EString)?
+    '}'
+;
+
+RequirementStatus:   'DRAFT' | 'REVIEW' | 'APPROVED' | 'REJECTED';
+RequirementPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+VerificationMethod:  'ANALYSIS' | 'ANALISYS' | 'DEMONSTRATION' | 'INSPECTION' | 'TEST';
+RequirementType:     'FUNCTIONALITY' | 'USABILITY' | 'RELIABILITY' | 'SUPPORTABILITY' | 'SUPORTABILITY';
+RequirementRisk:     'LOW' | 'MEDIUM' | 'HIGH';
+
+EString: STRING | ID;
+
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

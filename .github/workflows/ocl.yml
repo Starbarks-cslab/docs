@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  METAMODELS_DIR: ${{ github.workspace }}/01_metamodels
+  MODEL_DIR: ${{ github.workspace }}/02_model
+
 jobs:
   validate:
     runs-on: ubuntu-latest
