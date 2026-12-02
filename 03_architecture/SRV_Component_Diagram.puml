@@ -2,38 +2,54 @@
 title Server - Component Diagram
 
 skinparam componentStyle uml2
-skinparam nodesep 60
-skinparam ranksep 60
+skinparam nodesep 25
+skinparam ranksep 30
 
 component "Server" as ServerDevice {
-  portin "HTTPS" as HttpsPort
+  portin "REST API preferences/" as PreferencesPort
+  portin "REST API auth/" as AuthPort
+  portin "REST API warnings/" as WarningsPort
   portin "MQTT" as MqttPort
 
-  component "Mosquitto\n(MQTT Broker)" as Mosquitto
+  together {
+    component "Mosquitto\n(MQTT Broker)" as Mosquitto
 
-  component "WebServer" as WebServer {
-    component "Authentication" as Authentication
-    component "Preferences" as Preferences
-    component "Monitor" as Monitor
-    component "Warnings" as Warnings
+    component "WebServer" as WebServer {
+      component "Authentication" as Authentication
+      component "Preferences" as Preferences
+      component "Warnings" as Warnings
+      component "Monitor" as Monitor
+
+      Authentication -[hidden]right- Preferences
+      Preferences -[hidden]right- Warnings
+      Warnings -[hidden]right- Monitor
+    }
   }
 
-  database "User Database\n(SQLite)" as UserDb
-  database "Device Database\n(SQLite)" as DeviceDb
+  database "Database\n(SQLite)" as Db {
+    rectangle "Device Table" as DeviceTable
+    rectangle "User Table" as UserTable
+  }
 }
 
-HttpsPort -down- Authentication
-MqttPort -down- Mosquitto
-Authentication -down- UserDb : SQL
+AuthPort -[#green]down- Authentication
+MqttPort -[#darkred]down- Mosquitto
+Authentication -[#blue]down- UserTable
 
-HttpsPort -down- Preferences
-Preferences -down- UserDb : SQL
+PreferencesPort -[#green]down- Preferences
+Preferences -[#blue]down- UserTable
 
-Monitor -right- Mosquitto : MQTT
-Monitor -down- Warnings
+Monitor -[#darkred]right- Mosquitto
 
-HttpsPort -down- Warnings
-Warnings -down- DeviceDb : SQL
-Monitor -down- DeviceDb : SQL
+WarningsPort -[#green]down- Warnings
+Warnings -[#blue]down- DeviceTable
+Monitor -[#blue]down- DeviceTable
+
+legend right
+  |= Line |= Meaning |
+  |<color:blue>━━━</color>| SQL |
+  |<color:green>━━━</color>| REST |
+  |<color:darkred>━━━</color>| MQTT |
+endlegend
 
 @enduml
