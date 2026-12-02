@@ -1,6 +1,6 @@
 UCModel SmartCoffeeCapsulesDispenserUseCases {
     contains {
-        UseCase CreateSystemUser {
+        UseCase RequestGetCoffee {
             description "A user request a capsule"
             preconditions ("The user has been authenticated")
     }
