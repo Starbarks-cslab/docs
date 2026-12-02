@@ -5,6 +5,40 @@ ReqModel Server
         author "Tiago"
     }
     has {
+        Requirement "REQ_AUTHORIZATION"
+        {
+            title "Authorize Server Operations"
+            THE SYSTEM SHALL "allow only authenticated users with the required permissions to perform administrative operations, access warnings, or read capsule budgets.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago B."
+            risk LOW
+            mitigates ("H_UNAUTHORIZED_USE")
+        },
+        Requirement "REQ_DEVICE_OPERATIONS"
+        {
+            title "Manage Device Records"
+            THE SYSTEM SHALL "allow the admin to perform CRUD operations on devices.";
+            status DRAFT
+            priority MEDIUM
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago B."
+            risk LOW
+        },
+        Requirement "CON_THRESHOLDS"
+        {
+            title "Configurable Threshold Constraint"
+            THE SYSTEM SHALL "allow low-stock thresholds, sensor tolerances, verification intervals to be configured for each machine's individual module.";
+            status DRAFT
+            priority HIGH
+            verificationMethod INSPECTION
+            type SUPPORTABILITY
+            author "Tiago B."
+            risk LOW
+        },
         Requirement "REQ_ADMIN_OPERATIONS"
         {
             title "Admin Operations"
@@ -13,113 +47,135 @@ ReqModel Server
             priority HIGH
             verificationMethod DEMONSTRATION
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Gabriel R."
             risk LOW
         },
-        Requirement "REQ_LOGIN_VALID"
+        Requirement "REQ_USER_BUDGET_DEFINE"
         {
-            title "Authenticate a Valid Card"
-            WHEN "a valid login request arrives", THE SYSTEM SHALL "authenticate the associated user and establish a session if the.";
+            title "Define User Capsule Budgets"
+            THE SYSTEM SHALL "allow an authorized admin to define and update a capsule budget for each user.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Tiago B."
+            risk LOW
+        },
+        Requirement "REQ_USER_BUDGET_READ"
+        {
+            title "Read Remaining User Budget"
+            WHEN "an authenticated user requests their own capsule budget", THE SYSTEM SHALL "return that user's remaining capsule budget.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago B."
+            risk LOW
+        },
+        Requirement "REQ_LOGIN_VALID"
+        {
+            title "Authenticate with Valid Card Credentials"
+            WHEN "a login request containing valid card credentials is received", THE SYSTEM SHALL "authenticate the associated user and return an authentication result.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel R."
             risk LOW
             mitigates ("H_UNAUTHORIZED_USE")
         },
         Requirement "REQ_LOGIN_REJECT"
         {
-            title "Reject an Invalid Card"
-            IF "the submitted card identifier is unknown or invalid" THEN THE SYSTEM SHALL "deny the session.";
+            title "Reject Invalid Card Credentials"
+            IF "the submitted card credentials are unknown or invalid" THEN THE SYSTEM SHALL "reject the login request and not authenticate a user.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
-            type RELIABILITY
-            author "Gabriel, Tiago, Pedro"
+            type FUNCTIONALITY
+            author "Gabriel R."
             risk LOW
             mitigates ("H_UNAUTHORIZED_USE")
         },
-        Requirement "REQ_FLAVOR_SELECT"
+        Requirement "REQ_WARNINGS_READ"
         {
-            title "Select a Flavor"
-            WHILE "a user session is authenticated", THE SYSTEM SHALL "allow the user to select one of the configured capsule flavors.";
-            status DRAFT
-            priority HIGH
-            verificationMethod DEMONSTRATION
-            type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
-            risk LOW
-        },
-        Requirement "REQ_SELECTION_REGISTER"
-        {
-            title "Register a Selection"
-            WHEN "an authenticated user submits a flavor request", THE SYSTEM SHALL "register the user identifier, selected flavor, dispenser identifier, and selection time with the server before actuating the dispenser.";
+            title "Retrieve Device Warnings"
+            WHEN "an authorized client requests warnings for a device", THE SYSTEM SHALL "return the warnings recorded for that device.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Tiago B."
             risk LOW
-            mitigates ("H_WEB_OUTAGE")
         },
-        Requirement "REQ_CAPSULE_SENSING"
+        Requirement "REQ_STOCK_EVENTS"
         {
-            title "Sense Capsule Presence"
-            THE SYSTEM SHALL "detect capsule presence independently for each configured flavor.";
+            title "Update Device Stock from Events"
+            WHEN "the server receives a valid successful-dispense or confirmed-refill event for a known device and flavor", THE SYSTEM SHALL "decrease the recorded stock for the dispensed quantity or increase it by the confirmed refill quantity, respectively, and persist the updated count.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Tiago B."
             risk LOW
             mitigates ("H_REFILL_MISCOUNT")
         },
-        Requirement "REQ_INVENTORY_COUNT"
+        Requirement "REQ_USER_BUDGET_USE"
         {
-            title "Maintain Inventory Counts"
-            THE SYSTEM SHALL "maintain an available-capsule count for each flavor using sensor observations and confirmed dispense and refill events.";
+            title "Deduct Budget for Successful Dispense"
+            WHEN "the server receives a confirmed successful-dispense event associated with a user's request", THE SYSTEM SHALL "decrement that user's remaining capsule budget by one.";
+            IF "the server receives a failed-dispense event" THEN THE SYSTEM SHALL "not decrement the user's capsule budget for that request.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Tiago B."
             risk LOW
-            mitigates ("H_STOCKOUT", "H_REFILL_MISCOUNT", "H_POWER_LOSS")
+            mitigates ("H_BUDGET_MISCOUNT")
         },
-        Requirement "REQ_LOW_STOCK"
+        Requirement "REQ_WARNING_GENERATION"
         {
-            title "Warn on Low Stock"
-            IF "a flavor count is at or below its configured low-stock threshold" THEN THE SYSTEM SHALL "warn the Admin and publish a low-stock event.";
+            title "Generate Warnings from Device Events"
+            WHEN "a valid device event changes stock or reports a device fault", THE SYSTEM SHALL "evaluate the updated stock against the configured low-stock threshold, create or update applicable low-stock or fault warnings, and persist their state.";
+            IF "a valid event shows that a low-stock or fault condition has cleared" THEN THE SYSTEM SHALL "mark the corresponding warning as resolved.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Tiago B."
             risk LOW
-            mitigates ("H_STOCKOUT")
+            mitigates ("H_WARNING_MISSED")
         },
-        Requirement "REQ_REFILL_EVENT"
+        Requirement "REQ_MQTT_RECEIVE"
         {
-            title "Record a Refill"
-            WHEN "the Admin completes a refill", THE SYSTEM SHALL "record the dispenser, Admin, time, and per-flavor count changes and generate a refill notification.";
+            title "Receive Device Status"
+            IF "a device status message is received" THEN THE SYSTEM SHALL "process the status and update the device state accordingly.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Tiago B."
             risk LOW
-            mitigates ("H_REFILL_MISCOUNT")
+        },
+        Requirement "REQ_MQTT_REJECT"
+        {
+            title "Reject Invalid Device Status"
+            IF "a received status message is malformed, invalid, or identifies an unknown device" THEN THE SYSTEM SHALL "flag the message as invalid and leave stored device records and status unchanged.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago B."
+            risk LOW
         },
         Requirement "REQ_MQTT_STATUS"
         {
-            title "Publish Dispenser Status"
+            title "Publish monitor information"
             WHEN "inventory, dispense, refill, low-stock, or fault information changes", THE SYSTEM SHALL "publish the updated information with dispenser identity to the configured central MQTT server.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
+            author "Gabriel R."
             risk LOW
             mitigates ("H_MQTT_OUTAGE")
         },
@@ -131,33 +187,39 @@ ReqModel Server
             priority HIGH
             verificationMethod TEST
             type RELIABILITY
-            author "Gabriel, Tiago, Pedro"
+            author "Gabriel R."
             risk LOW
             mitigates ("H_MQTT_OUTAGE")
-        },
-        Requirement "REQ_WSN"
-        {
-            title "Use Wireless Sensor Networking"
-            WHERE "wireless sensor networking is available and suitable for the deployment", THE SYSTEM SHALL "use the WSN to communicate remote sensor observations to the dispenser controller.";
-            status DRAFT
-            priority MEDIUM
-            verificationMethod DEMONSTRATION
-            type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
-            risk LOW
-        },
-        Requirement "CON_THRESHOLDS"
-        {
-            title "Configurable Threshold Constraint"
-            THE SYSTEM SHALL "allow low-stock thresholds, sensor tolerances, verification intervals, and retry limits to be configured as deployment parameters.";
-            status DRAFT
-            priority HIGH
-            verificationMethod INSPECTION
-            type SUPPORTABILITY
-            author "Gabriel, Tiago, Pedro"
-            risk LOW
-        },
+        }
     }
     risks {
+        Risk "H_UNAUTHORIZED_USE"
+        {
+            description "An unauthorized person gains access to a user account or performs administrative actions, exposing user data or enabling unapproved changes.";
+        },
+        Risk "H_REFILL_MISCOUNT"
+        {
+            description "A dispense or refill event is missing or inaccurate, causing the server's recorded stock to differ from the physical stock and potentially allowing invalid selections.";
+        },
+        Risk "H_MQTT_OUTAGE"
+        {
+            description "MQTT connectivity is lost, delaying status and event delivery and leaving server-side inventory, fault state, or warnings stale.";
+        },
+        Risk "H_BUDGET_MISCOUNT"
+        {
+            description "A dispense outcome is not correctly reflected in the user's remaining capsule budget, causing the displayed allowance to be inaccurate.";
+        },
+        Risk "H_WARNING_MISSED"
+        {
+            description "A stock or fault condition does not create or resolve the corresponding warning, preventing an administrator from seeing the current device state.";
+        },
+        Risk "H_BUDGET_OVERRUN"
+        {
+            description "Multiple dispensers act on the same stale remaining-budget reading before dispense events are processed, allowing a user to exceed their capsule allowance.";
+        },
+        Risk "H_EVENT_REPLAY"
+        {
+            description "A duplicate MQTT event is processed more than once, applying stock or budget changes repeatedly.";
+        }
     }
 }

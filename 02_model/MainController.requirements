@@ -40,10 +40,10 @@ ReqModel MainController
             author "Gabriel, Tiago, Pedro"
             risk LOW
         },
-        Requirement "REQ_SELECTION_REGISTER"
+        Requirement "REQ_BUDGET_READ"
         {
-            title "Register a Selection"
-            WHEN "an authenticated user submits a flavor selection", THE SYSTEM SHALL "register the selection";
+            title "Read User Budget Before Dispensing"
+            WHEN "an authenticated user submits a flavor selection", THE SYSTEM SHALL "retrieve the user's remaining capsule budget from the server before deciding whether to command the dispenser.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -51,6 +51,28 @@ ReqModel MainController
             author "Gabriel, Tiago, Pedro"
             risk LOW
             mitigates ("H_WEB_OUTAGE")
+        },
+        Requirement "REQ_BUDGET_REJECT"
+        {
+            title "Reject Requests Exceeding User Budget"
+            IF "the user's remaining capsule budget is less than one capsule" THEN THE SYSTEM SHALL "reject the selection, not command the dispenser, and inform the user.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+        },
+        Requirement "REQ_DISPENSE_EVENT"
+        {
+            title "Report Dispense and Refill Events"
+            WHEN "a dispense attempt or authorized refill completes", THE SYSTEM SHALL "send the server an event containing the device, flavor, quantity, operation outcome, associated user when applicable, and a unique event identifier.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
         },
         Requirement "REQ_NO_DISPENSE"
         {
@@ -102,7 +124,7 @@ ReqModel MainController
         Requirement "REQ_SERVER_UNAVAILABLE"
         {
             title "Handle Server Unavailability"
-            IF "the server does not confirm registration of a selection" THEN THE SYSTEM SHALL "block interface and inform fault when connectivity comes back";
+            IF "the server does not return the user's current capsule budget" THEN THE SYSTEM SHALL "not command the dispenser, block the interface, and inform the user of the fault when connectivity returns.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
