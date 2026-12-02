@@ -1,0 +1,131 @@
+/*
+  Fallback MQTT network (see 03_architecture/SYS_Deployment_Diagram): the EMQX
+  cloud broker, used by a dispenser's main controller when the primary broker
+  (Mosquitto through Tailscale Funnel) cannot be reached. The Server's Mosquitto
+  bridges to EMQX, so messages published here reach the server unchanged.
+
+  Only the main controller connects here; modules use the primary broker only.
+  Topic paths are identical to the primary network (SmartCoffeeCapsulesDispenser.mqtt),
+  written for Capsule Dispenser 1 (cd-01).
+*/
+MqttModel CapsuleDispenserMqttFallback {
+    description "Fallback path from the capsule dispensers to the server through the EMQX cloud broker and the Mosquitto bridge."
+    broker Broker Emqx "capsule-dispenser.emqxsl.com" {
+        description "EMQX cloud broker. Reachable when the Tailscale Funnel path is down; bridged to the Server's Mosquitto broker."
+        port 8883
+        version V5
+        tls
+        authentication USERNAME_PASSWORD
+        satisfies ("SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE")
+    }
+    topics {
+        Topic DispenserAvailability "capsule-dispenser/cd-01/availability" {
+            payload TEXT
+            qos 1
+            retained
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE")
+        },
+        Topic DispenserStatus "capsule-dispenser/cd-01/status" {
+            payload JSON
+            schema '{"state": "IDLE|SESSION|DISPENSING|DISABLED|FAULT", "faults": ["string"], "ts": "ISO-8601"}'
+            qos 1
+            retained
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_MQTT_STATUS")
+        },
+        Topic DispenserInventory "capsule-dispenser/cd-01/inventory" {
+            payload JSON
+            schema '{"flavors": [{"flavorId": "int", "moduleId": "string", "count": "int", "uncertain": "bool"}], "ts": "ISO-8601"}'
+            qos 1
+            retained
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_INVENTORY_COUNT")
+        },
+        Topic DispenserConfig "capsule-dispenser/cd-01/config" {
+            payload JSON
+            schema '{"modules": [{"moduleId": "string", "flavorId": "int", "lowStockThreshold": "int", "capsuleWeightG": "float", "weightToleranceG": "float"}], "verifyTimeoutMs": "int", "retryLimit": "int"}'
+            qos 1
+            retained
+            satisfies ("SmartCoffeeCapsulesDispenser.CON_THRESHOLDS")
+        },
+        Topic DispenseEvent "capsule-dispenser/cd-01/events/dispense" {
+            payload JSON
+            schema '{"requestId": "int", "flavorId": "int", "moduleId": "string", "result": "OK|NOT_DETECTED|SERVO_JAM|WEIGHT_MISMATCH|REJECTED", "ts": "ISO-8601"}'
+            qos 1
+            expirySeconds 86400
+        },
+        Topic RefillEvent "capsule-dispenser/cd-01/events/refill" {
+            payload JSON
+            schema '{"adminId": "string", "changes": [{"flavorId": "int", "before": "int", "after": "int"}], "ts": "ISO-8601"}'
+            qos 1
+            expirySeconds 86400
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_REFILL_EVENT")
+        },
+        Topic LowStockEvent "capsule-dispenser/cd-01/events/low-stock" {
+            payload JSON
+            schema '{"flavorId": "int", "count": "int", "threshold": "int", "ts": "ISO-8601"}'
+            qos 1
+            expirySeconds 86400
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_LOW_STOCK")
+        },
+        Topic FaultEvent "capsule-dispenser/cd-01/events/fault" {
+            payload JSON
+            schema '{"code": "NO_DISPENSE|WRONG_FLAVOR|SERVO_JAM|SENSOR_DISAGREEMENT|MODULE_LINK_LOST|WEB_OUTAGE", "moduleId": "string", "ts": "ISO-8601"}'
+            qos 1
+            expirySeconds 86400
+        }
+    }
+    clients {
+        Client DispenserMainFallback "cd-01-main-fb" {
+            description "Fallback connection of the Capsule Dispenser 1 main controller, opened only while the primary broker is unreachable."
+            keepAliveSeconds 30
+            will {
+                topic DispenserAvailability
+                payload "offline"
+                qos 1
+                retain
+            }
+            publishes (DispenserAvailability, DispenserStatus, DispenserInventory, DispenseEvent, RefillEvent, LowStockEvent, FaultEvent)
+            subscribes {
+                Subscription "capsule-dispenser/cd-01/config" qos 1
+            }
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE")
+        },
+        Client MosquittoBridge "server-mosquitto-bridge" {
+            description "Bridge connection opened by the Server's Mosquitto: forwards dispenser topics in, configuration out."
+            keepAliveSeconds 60
+            publishes (DispenserConfig)
+            subscribes {
+                Subscription "capsule-dispenser/+/availability" qos 1,
+                Subscription "capsule-dispenser/+/status" qos 1,
+                Subscription "capsule-dispenser/+/inventory" qos 1,
+                Subscription "capsule-dispenser/+/events/#" qos 1
+            }
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE")
+        }
+    }
+    messages {
+        Message FallbackOnline {
+            description "Main controller announces itself on the fallback broker after losing the primary path."
+            publisher DispenserMainFallback
+            topic DispenserAvailability
+            qos 1
+            retain
+            payload "online"
+        },
+        Message CommsFaultStatus {
+            description "Status republished over the fallback path, flagging the lost primary link."
+            publisher DispenserMainFallback
+            topic DispenserStatus
+            qos 1
+            retain
+            payload '{"state": "IDLE", "faults": ["PRIMARY_MQTT_UNREACHABLE"], "ts": "2026-12-02T12:00:30Z"}'
+            satisfies ("SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE")
+        },
+        Message BridgedConfigUpdate {
+            publisher MosquittoBridge
+            topic DispenserConfig
+            qos 1
+            retain
+            payload '{"modules": [{"moduleId": "mod-01", "flavorId": 1, "lowStockThreshold": 3, "capsuleWeightG": 5.5, "weightToleranceG": 1.0}], "verifyTimeoutMs": 3000, "retryLimit": 2}'
+        }
+    }
+}
