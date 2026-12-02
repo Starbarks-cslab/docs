@@ -1,0 +1,55 @@
+@startuml SRV_Component_Diagram
+title Server - Component Diagram
+
+skinparam componentStyle uml2
+skinparam nodesep 25
+skinparam ranksep 30
+
+component "Server" as ServerDevice {
+  portin "REST API preferences/" as PreferencesPort
+  portin "REST API auth/" as AuthPort
+  portin "REST API warnings/" as WarningsPort
+  portin "MQTT" as MqttPort
+
+  together {
+    component "Mosquitto\n(MQTT Broker)" as Mosquitto
+
+    component "WebServer" as WebServer {
+      component "Authentication" as Authentication
+      component "Preferences" as Preferences
+      component "Warnings" as Warnings
+      component "Monitor" as Monitor
+
+      Authentication -[hidden]right- Preferences
+      Preferences -[hidden]right- Warnings
+      Warnings -[hidden]right- Monitor
+    }
+  }
+
+  database "Database\n(SQLite)" as Db {
+    rectangle "Device Table" as DeviceTable
+    rectangle "User Table" as UserTable
+  }
+}
+
+AuthPort -[#green]down- Authentication
+MqttPort -[#darkred]down- Mosquitto
+Authentication -[#blue]down- UserTable
+
+PreferencesPort -[#green]down- Preferences
+Preferences -[#blue]down- UserTable
+
+Monitor -[#darkred]right- Mosquitto
+
+WarningsPort -[#green]down- Warnings
+Warnings -[#blue]down- DeviceTable
+Monitor -[#blue]down- DeviceTable
+
+legend right
+  |= Line |= Meaning |
+  |<color:blue>━━━</color>| SQL |
+  |<color:green>━━━</color>| REST |
+  |<color:darkred>━━━</color>| MQTT |
+endlegend
+
+@enduml
