@@ -11,16 +11,39 @@
     <ul>
       <li><a href="SmartCoffeeCapsulesDispenser.pdf">Requirements report (PDF)</a></li>
       <li><a href="SmartCoffeeCapsulesDispenser.srs.pdf">Software requirements specification (PDF)</a></li>
-      <li>Requirements diagrams:
-        <a href="SmartCoffeeCapsulesDispenser.requirements.svg">Part 1</a>,
-        <a href="SmartCoffeeCapsulesDispenser.requirements.part-2.svg">Part 2</a>,
-        <a href="SmartCoffeeCapsulesDispenser.requirements.part-3.svg">Part 3</a>
-      </li>
-      <li>PlantUML sources:
-        <a href="SmartCoffeeCapsulesDispenser.requirements.puml">Part 1</a>,
-        <a href="SmartCoffeeCapsulesDispenser.requirements.part-2.puml">Part 2</a>,
-        <a href="SmartCoffeeCapsulesDispenser.requirements.part-3.puml">Part 3</a>
-      </li>
+      <li>Requirements diagrams: <span id="diagrams">Checking for parts...</span></li>
+      <li>PlantUML sources: <span id="sources">Checking for parts...</span></li>
     </ul>
+    <noscript>Enable JavaScript to list the generated diagram parts.</noscript>
+    <script>
+      async function listParts(elementId, extension) {
+        const container = document.getElementById(elementId);
+        const base = "SmartCoffeeCapsulesDispenser.requirements";
+        container.textContent = "";
+
+        try {
+          for (let part = 1; ; part++) {
+            const filename = `${base}${part === 1 ? "" : `.part-${part}`}.${extension}`;
+            const response = await fetch(filename, { method: "HEAD" });
+            if (response.status === 404) {
+              if (part === 1) container.textContent = "No parts found.";
+              break;
+            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            if (part > 1) container.append(", ");
+            const link = document.createElement("a");
+            link.href = filename;
+            link.textContent = `Part ${part}`;
+            container.append(link);
+          }
+        } catch (error) {
+          container.append(` Unable to check diagram parts: ${error.message}`);
+        }
+      }
+
+      listParts("diagrams", "svg");
+      listParts("sources", "puml");
+    </script>
   </body>
 </html>
