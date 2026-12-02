@@ -3,6 +3,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
         UseCase RequestGetCoffee {
             description "A user request a capsule"
             preconditions ("The user has been authenticated")
+        }
     }
     actor {
         Actor User {
