@@ -79,7 +79,7 @@ ReqModel MainController
         Requirement "REQ_ADMIN_REFILL_AUTH"
         {
             title "Authorize Refill Operations"
-            WHEN "a refill operation is initiated", THE SYSTEM SHALL "require an authenticated Admin session before changing inventory records.";
+            WHEN "a refill operation is initiated", THE SYSTEM SHALL "require an Admin before sending inventory changes.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -110,18 +110,6 @@ ReqModel MainController
             author "Gabriel, Tiago, Pedro"
             risk LOW
             mitigates ("H_WEB_OUTAGE")
-        },
-        Requirement "REQ_CAPSULE_SENSING"
-        {
-            title "Sense Capsule Presence"
-            THE SYSTEM SHALL "detect capsule presence for each configured flavor.";
-            status DRAFT
-            priority HIGH
-            verificationMethod TEST
-            type FUNCTIONALITY
-            author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_REFILL_MISCOUNT")
         },
         Requirement "CON_NFC_KEYBOARD"
         {
