@@ -201,58 +201,6 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             successGuarantee ("Only an authenticated Admin can proceed with a refill.")
             refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_REFILL_AUTH"
         },
-        UseCase PublishDispenserStatus {
-            description "The dispenser publishes inventory and event information to the central MQTT server."
-            trigger "Inventory, dispense, refill, low-stock, or fault information changes."
-            mainScenario ("The system creates an update with the dispenser identity and changed information.", "The system publishes the update to the central MQTT server.", "The server receives the update for distributed availability awareness.")
-            extensions ("If the MQTT server is unavailable, the system retains local inventory and fault state, indicates the communications fault, and resumes publishing when the connection returns.")
-            minimalGuarantee ("A communications outage does not erase local inventory or fault state.")
-            successGuarantee ("The central MQTT server receives the latest available dispenser information.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_MQTT_STATUS"
-        },
-        UseCase HandleServerUnavailable {
-            description "The system prevents dispensing when the WWW server cannot confirm a selection."
-            trigger "The WWW server is unavailable or does not confirm a selection registration."
-            preconditions ("A user has submitted a flavor selection.")
-            mainScenario ("The system detects that registration was not confirmed.", "The system blocks the dispense operation.", "The system informs the user and reports the service fault when connectivity permits.")
-            minimalGuarantee ("No capsule is dispensed for an unregistered selection.")
-            successGuarantee ("The user receives a clear failure notice and the service fault is retained for reporting.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SERVER_UNAVAILABLE"
-        },
-        UseCase HandleMQTTUnavailable {
-            description "The system keeps local operation state when the central MQTT server is unavailable."
-            trigger "The connection to the central MQTT server is lost."
-            mainScenario ("The system retains the latest local inventory and fault state.", "The system indicates the communications fault.", "When the connection returns, the system resumes publishing updates.")
-            minimalGuarantee ("Local inventory and fault handling continue without central MQTT connectivity.")
-            successGuarantee ("Queued or latest state is published after reconnection.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE"
-        },
-        UseCase RecoverAfterPowerLoss {
-            description "The dispenser returns to a safe state and reconciles inventory after power is restored."
-            trigger "Power is restored after an interruption."
-            mainScenario ("The system holds the actuator in a safe state.", "The system restores persisted critical inventory state.", "The system reconciles inventory with sensor observations.", "The system resumes dispensing only after reconciliation succeeds.")
-            extensions ("If reconciliation fails or sensor information disagrees, the system keeps affected flavors unavailable and reports a fault.")
-            minimalGuarantee ("The actuator does not dispense during recovery before inventory reconciliation.")
-            successGuarantee ("The dispenser resumes operation with reconciled inventory.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SAFE_RESTART"
-        },
-        UseCase HandleServoJam {
-            description "The system detects a servo that does not complete or persistently actuates."
-            trigger "Servo motion feedback indicates incomplete or persistent actuation."
-            mainScenario ("The system monitors servo position or motion feedback.", "The system compares servo movement with the configured verification interval.", "The system confirms normal servo operation when movement completes.")
-            extensions ("If servo movement does not complete or persists beyond the interval, the system stops further dispense requests and notifies the Admin.")
-            minimalGuarantee ("No further dispense request is issued after a servo jam is detected.")
-            successGuarantee ("The servo fault is detected and reported.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SERVO_JAM"
-        },
-        UseCase ConfirmUserOutcome {
-            description "The system gives the user clear confirmation or rejection of a flavor selection and dispense outcome."
-            trigger "A user submits a flavor selection or a dispense operation finishes."
-            mainScenario ("The system determines the selection or dispense result.", "The system displays a clear confirmation or rejection to the user.")
-            minimalGuarantee ("The user is not left without a result message.")
-            successGuarantee ("The user receives clear feedback about the action outcome.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ACCESSIBILITY"
-        }
     }
     actor {
         Actor User {
