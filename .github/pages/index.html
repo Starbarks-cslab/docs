@@ -9,14 +9,12 @@
     <h1>Smart Coffee Capsules Dispenser</h1>
     <p>Generated documentation, diagrams, and code.</p>
     <ul>
-      <li><a href="SmartCoffeeCapsulesDispenser.pdf">Requirements report (PDF)</a></li>
+      <li><a href="SmartCoffeeCapsulesDispenser.pdf">Report (PDF)</a></li>
       <li><a href="SmartCoffeeCapsulesDispenser.srs.pdf">Software requirements specification (PDF)</a></li>
       <li>Requirements diagrams: <span id="diagrams">Checking for parts...</span></li>
       <li>PlantUML sources: <span id="sources">Checking for parts...</span></li>
       <li>Use-case outputs: <span id="usecases">Checking for outputs...</span></li>
-      <li>Domain-model outputs: <span id="domains">Checking for outputs...</span></li>
-      <li>State-machine outputs: <span id="states">Checking for outputs...</span></li>
-      <li>Generated code and visualizations: <span id="code">Checking for outputs...</span></li>
+      <li>REST API requests: <span id="apis">Checking for outputs...</span></li>
     </ul>
     <noscript>Enable JavaScript to list generated outputs.</noscript>
     <script>
@@ -52,6 +50,7 @@
       async function listOutputs() {
         const groups = [
           ["usecases", /\.usecase(?:\.part-\d+)?\.(?:svg|puml)$/],
+          ["apis", /\.http$/],
           ["domains", /\.domain(?:\.part-\d+)?\.(?:svg|puml)$/],
           ["states", /\.state(?:\.part-\d+)?\.(?:svg|puml)$/],
           ["code", /\.(?:py|html)$/],
