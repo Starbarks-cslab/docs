@@ -7,14 +7,18 @@
   </head>
   <body>
     <h1>Smart Coffee Capsules Dispenser</h1>
-    <p>Generated requirements documentation and diagrams.</p>
+    <p>Generated documentation, diagrams, and code.</p>
     <ul>
       <li><a href="SmartCoffeeCapsulesDispenser.pdf">Requirements report (PDF)</a></li>
       <li><a href="SmartCoffeeCapsulesDispenser.srs.pdf">Software requirements specification (PDF)</a></li>
       <li>Requirements diagrams: <span id="diagrams">Checking for parts...</span></li>
       <li>PlantUML sources: <span id="sources">Checking for parts...</span></li>
+      <li>Use-case outputs: <span id="usecases">Checking for outputs...</span></li>
+      <li>Domain-model outputs: <span id="domains">Checking for outputs...</span></li>
+      <li>State-machine outputs: <span id="states">Checking for outputs...</span></li>
+      <li>Generated code and visualizations: <span id="code">Checking for outputs...</span></li>
     </ul>
-    <noscript>Enable JavaScript to list the generated diagram parts.</noscript>
+    <noscript>Enable JavaScript to list generated outputs.</noscript>
     <script>
       async function listParts(elementId, extension) {
         const container = document.getElementById(elementId);
@@ -44,6 +48,41 @@
 
       listParts("diagrams", "svg");
       listParts("sources", "puml");
+
+      async function listOutputs() {
+        const groups = [
+          ["usecases", /\.usecase(?:\.part-\d+)?\.(?:svg|puml)$/],
+          ["domains", /\.domain(?:\.part-\d+)?\.(?:svg|puml)$/],
+          ["states", /\.state(?:\.part-\d+)?\.(?:svg|puml)$/],
+          ["code", /\.(?:py|html)$/],
+        ];
+        try {
+          const response = await fetch("outputs.json");
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const files = await response.json();
+          if (!Array.isArray(files) || !files.every(file => typeof file === "string")) {
+            throw new Error("Invalid output manifest");
+          }
+          for (const [id, pattern] of groups) {
+            const container = document.getElementById(id);
+            const matches = files.filter(file => pattern.test(file));
+            container.textContent = matches.length ? "" : "No outputs available yet.";
+            matches.forEach((file, index) => {
+              if (index) container.append(", ");
+              const link = document.createElement("a");
+              link.href = file.split("/").map(encodeURIComponent).join("/");
+              link.textContent = file;
+              container.append(link);
+            });
+          }
+        } catch (error) {
+          for (const [id] of groups) {
+            document.getElementById(id).textContent = `Unable to list outputs: ${error.message}`;
+          }
+        }
+      }
+
+      listOutputs();
     </script>
   </body>
 </html>

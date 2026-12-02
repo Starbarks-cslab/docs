@@ -22,6 +22,7 @@ build: validate
 	.venv/bin/ramde --metamodel-dir "$(METAMODELS_DIR)" build "$(MODEL_DIR)" --out "$(OUT_DIR)" --links none --output diagram --output pdf --output srs
 	cp .github/pages/index.html "$(OUT_DIR)/index.html"
 	touch "$(OUT_DIR)/.nojekyll"
+	python3 -c 'import json, pathlib, sys; root = pathlib.Path(sys.argv[1]); files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and p.relative_to(root).as_posix() not in ("index.html", "outputs.json", ".nojekyll")); (root / "outputs.json").write_text(json.dumps(files, ensure_ascii=True) + "\n", encoding="utf-8")' "$(OUT_DIR)"
 
 .cache/plantuml.jar:
 	mkdir -p .cache
