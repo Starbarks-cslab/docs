@@ -1,0 +1,163 @@
+ReqModel Server
+{
+    metadata {
+        title "Server Requirements"
+        author "Tiago"
+    }
+    has {
+        Requirement "REQ_ADMIN_OPERATIONS"
+        {
+            title "Admin Operations"
+            THE SYSTEM SHALL "Allow the admin to perform CRUD operations on users";
+            status DRAFT
+            priority HIGH
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+        },
+        Requirement "REQ_LOGIN_VALID"
+        {
+            title "Authenticate a Valid Card"
+            WHEN "a valid login request arrives", THE SYSTEM SHALL "authenticate the associated user and establish a session if the.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_UNAUTHORIZED_USE")
+        },
+        Requirement "REQ_LOGIN_REJECT"
+        {
+            title "Reject an Invalid Card"
+            IF "the submitted card identifier is unknown or invalid" THEN THE SYSTEM SHALL "deny the session.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_UNAUTHORIZED_USE")
+        },
+        Requirement "REQ_FLAVOR_SELECT"
+        {
+            title "Select a Flavor"
+            WHILE "a user session is authenticated", THE SYSTEM SHALL "allow the user to select one of the configured capsule flavors.";
+            status DRAFT
+            priority HIGH
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+        },
+        Requirement "REQ_SELECTION_REGISTER"
+        {
+            title "Register a Selection"
+            WHEN "an authenticated user submits a flavor request", THE SYSTEM SHALL "register the user identifier, selected flavor, dispenser identifier, and selection time with the server before actuating the dispenser.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_WEB_OUTAGE")
+        },
+        Requirement "REQ_CAPSULE_SENSING"
+        {
+            title "Sense Capsule Presence"
+            THE SYSTEM SHALL "detect capsule presence independently for each configured flavor.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_REFILL_MISCOUNT")
+        },
+        Requirement "REQ_INVENTORY_COUNT"
+        {
+            title "Maintain Inventory Counts"
+            THE SYSTEM SHALL "maintain an available-capsule count for each flavor using sensor observations and confirmed dispense and refill events.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_STOCKOUT", "H_REFILL_MISCOUNT", "H_POWER_LOSS")
+        },
+        Requirement "REQ_LOW_STOCK"
+        {
+            title "Warn on Low Stock"
+            IF "a flavor count is at or below its configured low-stock threshold" THEN THE SYSTEM SHALL "warn the Admin and publish a low-stock event.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_STOCKOUT")
+        },
+        Requirement "REQ_REFILL_EVENT"
+        {
+            title "Record a Refill"
+            WHEN "the Admin completes a refill", THE SYSTEM SHALL "record the dispenser, Admin, time, and per-flavor count changes and generate a refill notification.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_REFILL_MISCOUNT")
+        },
+        Requirement "REQ_MQTT_STATUS"
+        {
+            title "Publish Dispenser Status"
+            WHEN "inventory, dispense, refill, low-stock, or fault information changes", THE SYSTEM SHALL "publish the updated information with dispenser identity to the configured central MQTT server.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_MQTT_OUTAGE")
+        },
+        Requirement "REQ_MQTT_OUTAGE"
+        {
+            title "Handle MQTT Server Unavailability"
+            IF "the central MQTT server is unavailable" THEN THE SYSTEM SHALL "retain the latest local inventory and fault state, indicate the communications fault, and resume publishing when the connection returns.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type RELIABILITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_MQTT_OUTAGE")
+        },
+        Requirement "REQ_WSN"
+        {
+            title "Use Wireless Sensor Networking"
+            WHERE "wireless sensor networking is available and suitable for the deployment", THE SYSTEM SHALL "use the WSN to communicate remote sensor observations to the dispenser controller.";
+            status DRAFT
+            priority MEDIUM
+            verificationMethod DEMONSTRATION
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+        },
+        Requirement "CON_THRESHOLDS"
+        {
+            title "Configurable Threshold Constraint"
+            THE SYSTEM SHALL "allow low-stock thresholds, sensor tolerances, verification intervals, and retry limits to be configured as deployment parameters.";
+            status DRAFT
+            priority HIGH
+            verificationMethod INSPECTION
+            type SUPPORTABILITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+        },
+    }
+    risks {
+    }
+}
