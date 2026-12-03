@@ -1,0 +1,13 @@
+UCModel SmartCoffeeCapsulesDispenserUseCases {
+    contains {
+        UseCase RequestGetCoffee {
+            description "A user request a capsule"
+            preconditions ("The user has been authenticated")
+        }
+    }
+    actor {
+        Actor User {
+            acts (AuthenticateUser, RejectInvalidCard, SelectFlavor, RegisterCapsuleRequest, DispenseCapsule, RejectEmptyFlavorRequest, ConfirmUserOutcome)
+        }
+    }
+}

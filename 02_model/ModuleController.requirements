@@ -1,0 +1,21 @@
+ReqModel Server
+{
+    metadata {
+        title "Server Requirements"
+        author "Tiago"
+    }
+    has {
+        Requirement "REQ_CAPSULE_SENSING"
+        {
+            title "Sense Capsule Presence"
+            THE SYSTEM SHALL "detect capsule presence independently for each configured flavor.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+            risk LOW
+            mitigates ("H_REFILL_MISCOUNT")
+        },
+    }
+}
