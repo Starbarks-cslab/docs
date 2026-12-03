@@ -8,6 +8,9 @@ unexport OS
 ifeq ($(OS),windows)
 PYTHON ?= py -3
 VENV_BIN := .venv/Scripts
+# Graphviz's installer does not add itself to PATH: use its default folder.
+GRAPHVIZ_BIN ?= /c/Program Files/Graphviz/bin
+export PATH := $(GRAPHVIZ_BIN):$(PATH)
 else
 PYTHON ?= python3
 VENV_BIN := .venv/bin
