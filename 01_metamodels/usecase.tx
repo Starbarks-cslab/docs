@@ -11,6 +11,7 @@ UCModel:
 UseCase:
     'UseCase' name=EString
     '{'
+        ('boundary' boundary=EString)?
         ('description' description=EString)?
         ('trigger' trigger=EString)?
         ('preconditions' '(' preconditions+=EString[','] ')')?
