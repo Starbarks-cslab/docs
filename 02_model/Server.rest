@@ -1,6 +1,5 @@
 RestApi ServerApi {
     baseUrl "https://server.example.invalid/api/v1"
-    description "Draft REST API inferred from Server.requirements. Replace the example host and confirm request and response schemas before implementation. Device status and operation events use MQTT and are not REST endpoints."
     endpoints {
         endpoint login POST "/auth/login" {
             description "Authenticate with a card credential."
