@@ -1,0 +1,114 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+actor "User" as actor_User
+actor "Admin" as actor_Admin
+actor "SensorSubsystem" as actor_SensorSubsystem
+actor "WWWServer" as actor_WWWServer
+actor "MQTTServer" as actor_MQTTServer
+actor "MaintenanceService" as actor_MaintenanceService
+
+rectangle "SmartCoffeeCapsulesDispenserUseCases" as uc_model_SmartCoffeeCapsulesDispenserUseCases #F4F6F7 {
+  usecase "CreateSystemUser\nAn Admin creates a user\naccount that can access the\ndispenser system." as uc_CreateSystemUser #D6EAF8
+  usecase "ReviewSystemUsers\nAn Admin reviews user accounts\nand roles across the dispenser\nsystem." as uc_ReviewSystemUsers #D6EAF8
+  usecase "UpdateSystemUser\nAn Admin updates a user's\nsystem account details or\nrole." as uc_UpdateSystemUser #D6EAF8
+  usecase "DeleteSystemUser\nAn Admin removes a user's\naccount from the dispenser\nsystem." as uc_DeleteSystemUser #D6EAF8
+  usecase "ManageFlavorCatalog\nAn Admin manages the capsule\nflavors available on a\ndispenser." as uc_ManageFlavorCatalog #D6EAF8
+  usecase "ConfigureDispenserParameters\nAn Admin configures low-stock\nthresholds and sensor and\ndispense verification\nparameters." as uc_ConfigureDispenserParameters #D6EAF8
+  usecase "ReviewAndManageDispenserStatus\nAn Admin reviews dispenser\nstock and faults and controls\nthe dispenser's service state." as uc_ReviewAndManageDispenserStatus #D6EAF8
+  usecase "AuthenticateUser\nA user presents an NFC card to\nstart an authenticated\ndispenser session." as uc_AuthenticateUser #D6EAF8
+  usecase "RejectInvalidCard\nThe system rejects an unknown\nor invalid NFC card." as uc_RejectInvalidCard #D6EAF8
+  usecase "SelectFlavor\nAn authenticated user selects\na capsule flavor." as uc_SelectFlavor #D6EAF8
+  usecase "RegisterCapsuleRequest\nThe system records a user's\nflavor selection with the WWW\nserver before dispensing." as uc_RegisterCapsuleRequest #FCF3CF
+  usecase "DispenseCapsule\nThe dispenser releases one\ncapsule of the registered\nflavor using its servo\nmechanism." as uc_DispenseCapsule #FCF3CF
+  usecase "MonitorCapsuleInventory\nThe system detects capsule\npresence and maintains a count\nfor each flavor." as uc_MonitorCapsuleInventory #FCF3CF
+  usecase "DetectCapsulePresence\nThe system reads sensor data\nto detect capsule presence for\neach flavor." as uc_DetectCapsulePresence #D6EAF8
+  usecase "RejectEmptyFlavorRequest\nThe system rejects a request\nfor a flavor with no capsules\navailable." as uc_RejectEmptyFlavorRequest #D6EAF8
+  usecase "HandleFailedDispense\nThe system detects when a\ncommanded capsule dispense\ndoes not change the expected\ninventory level." as uc_HandleFailedDispense #D6EAF8
+  usecase "DetectWrongFlavor\nThe system detects when sensor\nfeedback does not confirm the\nrequested flavor after\ndispensing." as uc_DetectWrongFlavor #FCF3CF
+  usecase "DetectSensorDisagreement\nThe system compares redundant\nsensor information and\nexpected inventory changes to\ndetect faults." as uc_DetectSensorDisagreement #FCF3CF
+  usecase "WarnLowStock\nThe system warns the Admin\nwhen a flavor reaches its low-\nstock threshold." as uc_WarnLowStock #FCF3CF
+  usecase "RefillDispenser\nAn authorized Admin refills\nthe dispenser and records the\nresulting inventory changes." as uc_RefillDispenser #FCF3CF
+  usecase "AuthorizeRefill\nThe system checks that an\nAdmin is authenticated before\nallowing a refill to change\ninventory." as uc_AuthorizeRefill #D6EAF8
+  usecase "PublishDispenserStatus\nThe dispenser publishes\ninventory and event\ninformation to the central\nMQTT server." as uc_PublishDispenserStatus #D6EAF8
+  usecase "HandleServerUnavailable\nThe system prevents dispensing\nwhen the WWW server cannot\nconfirm a selection." as uc_HandleServerUnavailable #D6EAF8
+  usecase "HandleMQTTUnavailable\nThe system keeps local\noperation state when the\ncentral MQTT server is\nunavailable." as uc_HandleMQTTUnavailable #D6EAF8
+  usecase "RecoverAfterPowerLoss\nThe dispenser returns to a\nsafe state and reconciles\ninventory after power is\nrestored." as uc_RecoverAfterPowerLoss #FCF3CF
+  usecase "HandleServoJam\nThe system detects a servo\nthat does not complete or\npersistently actuates." as uc_HandleServoJam #FCF3CF
+  usecase "ConfirmUserOutcome\nThe system gives the user\nclear confirmation or\nrejection of a flavor\nselection and dispense\noutcome." as uc_ConfirmUserOutcome #D6EAF8
+}
+
+rectangle "Server.R_SRV_0004\n--\nDRAFT | HIGH" as req_Server_R_SRV_0004 #D6EAF8
+rectangle "MainController.R_MAIN_0013\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0013 #D6EAF8
+rectangle "MainController.R_MAIN_0001\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0001 #D6EAF8
+rectangle "MainController.R_MAIN_0002\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0002 #D6EAF8
+rectangle "MainController.R_MAIN_0003\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0003 #D6EAF8
+rectangle "ModuleController.R_MOD_0001\n--\nDRAFT | HIGH" as req_ModuleController_R_MOD_0001 #D6EAF8
+rectangle "MainController.R_MAIN_0008\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0008 #D6EAF8
+rectangle "MainController.R_MAIN_0007\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0007 #D6EAF8
+rectangle "MainController.R_MAIN_0009\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0009 #D6EAF8
+rectangle "Server.R_SRV_0017\n--\nDRAFT | HIGH" as req_Server_R_SRV_0017 #D6EAF8
+rectangle "MainController.R_MAIN_0011\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0011 #D6EAF8
+rectangle "Server.R_SRV_0018\n--\nDRAFT | HIGH" as req_Server_R_SRV_0018 #D6EAF8
+rectangle "MainController.R_MAIN_0010\n--\nDRAFT | MEDIUM" as req_MainController_R_MAIN_0010 #D6EAF8
+
+actor_User --> uc_AuthenticateUser
+actor_User --> uc_RejectInvalidCard
+actor_User --> uc_SelectFlavor
+actor_User --> uc_RegisterCapsuleRequest
+actor_User --> uc_DispenseCapsule
+actor_User --> uc_RejectEmptyFlavorRequest
+actor_User --> uc_ConfirmUserOutcome
+actor_Admin --> uc_AuthenticateUser
+actor_Admin --> uc_RejectInvalidCard
+actor_Admin --> uc_CreateSystemUser
+actor_Admin --> uc_ReviewSystemUsers
+actor_Admin --> uc_UpdateSystemUser
+actor_Admin --> uc_DeleteSystemUser
+actor_Admin --> uc_ManageFlavorCatalog
+actor_Admin --> uc_ConfigureDispenserParameters
+actor_Admin --> uc_ReviewAndManageDispenserStatus
+actor_Admin --> uc_WarnLowStock
+actor_Admin --> uc_RefillDispenser
+actor_Admin --> uc_AuthorizeRefill
+actor_Admin --> uc_HandleFailedDispense
+actor_Admin --> uc_DetectWrongFlavor
+actor_Admin --> uc_HandleServoJam
+actor_SensorSubsystem --> uc_MonitorCapsuleInventory
+actor_SensorSubsystem --> uc_DetectCapsulePresence
+actor_SensorSubsystem --> uc_DetectSensorDisagreement
+actor_SensorSubsystem --> uc_HandleFailedDispense
+actor_SensorSubsystem --> uc_DetectWrongFlavor
+actor_SensorSubsystem --> uc_HandleServoJam
+actor_WWWServer --> uc_RegisterCapsuleRequest
+actor_WWWServer --> uc_HandleServerUnavailable
+actor_MQTTServer --> uc_PublishDispenserStatus
+actor_MQTTServer --> uc_HandleMQTTUnavailable
+actor_MaintenanceService --> uc_DispenseCapsule
+actor_MaintenanceService --> uc_DetectSensorDisagreement
+actor_MaintenanceService --> uc_RecoverAfterPowerLoss
+uc_CreateSystemUser ..> req_Server_R_SRV_0004 : refines
+uc_ReviewSystemUsers ..> req_Server_R_SRV_0004 : refines
+uc_UpdateSystemUser ..> req_Server_R_SRV_0004 : refines
+uc_DeleteSystemUser ..> req_Server_R_SRV_0004 : refines
+uc_ManageFlavorCatalog ..> req_Server_R_SRV_0004 : refines
+uc_ConfigureDispenserParameters ..> req_MainController_R_MAIN_0013 : refines
+uc_ReviewAndManageDispenserStatus ..> req_Server_R_SRV_0004 : refines
+uc_AuthenticateUser ..> req_MainController_R_MAIN_0001 : refines
+uc_RejectInvalidCard ..> req_MainController_R_MAIN_0002 : refines
+uc_SelectFlavor ..> req_MainController_R_MAIN_0003 : refines
+uc_DetectCapsulePresence ..> req_ModuleController_R_MOD_0001 : refines
+uc_RejectEmptyFlavorRequest ..> req_MainController_R_MAIN_0008 : refines
+uc_HandleFailedDispense ..> req_MainController_R_MAIN_0007 : refines
+uc_AuthorizeRefill ..> req_MainController_R_MAIN_0009 : refines
+uc_PublishDispenserStatus ..> req_Server_R_SRV_0017 : refines
+uc_HandleServerUnavailable ..> req_MainController_R_MAIN_0011 : refines
+uc_HandleMQTTUnavailable ..> req_Server_R_SRV_0018 : refines
+uc_ConfirmUserOutcome ..> req_MainController_R_MAIN_0010 : refines
+@enduml
