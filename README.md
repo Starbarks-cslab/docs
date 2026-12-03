@@ -8,10 +8,6 @@ sudo apt-get install python3-venv openjdk-17-jdk maven make curl graphviz
 
 On Windows, install Python 3, a JDK (17+), [Maven](https://maven.apache.org/download.cgi) and [Graphviz](https://graphviz.org/download/), and put `mvn` and `dot` on your `PATH`. Run `make` from a shell that has GNU make and a POSIX shell (e.g. MSYS2 or Git Bash). The Makefile then uses `py -3` and `.venv/Scripts/` (override with `make PYTHON=python`).
 
-```sh
-git submodule update --init --recursive
-```
-
 ## Run
 
 ```sh

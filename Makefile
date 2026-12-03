@@ -31,10 +31,23 @@ export USECASE_MODEL_ROOT := $(MODEL_DIR)
 # Everything: validate the models, build the site outputs and the LaTeX report.
 all: build report
 
-setup: .cache/plantuml.jar
+TOOL_DIR := tools/xtext-build-tool
+OCL_BRIDGE_DIR := $(TOOL_DIR)/tools/ocl-bridge
+OCL_BRIDGE_JAR := $(OCL_BRIDGE_DIR)/target/ocl-bridge-0.1.0.jar
+VENV_STAMP := .venv/.installed
+
+# Each step re-runs only when its inputs change (the install is editable, so
+# Python edits in $(TOOL_DIR)/src need no reinstall).
+setup: .cache/plantuml.jar $(VENV_STAMP) $(OCL_BRIDGE_JAR)
+
+$(VENV_STAMP): $(TOOL_DIR)/pyproject.toml
 	$(PYTHON) -m venv .venv
-	$(VENV_PYTHON) -m pip install -e ./tools/xtext-build-tool
-	mvn --batch-mode -f tools/xtext-build-tool/tools/ocl-bridge/pom.xml -Dmaven.compiler.source=17 -Dmaven.compiler.target=17 package
+	$(VENV_PYTHON) -m pip install -e ./$(TOOL_DIR)
+	touch $@
+
+$(OCL_BRIDGE_JAR): $(OCL_BRIDGE_DIR)/pom.xml $(shell find $(OCL_BRIDGE_DIR)/src -type f)
+	mvn --batch-mode --quiet -f $(OCL_BRIDGE_DIR)/pom.xml clean -Dmaven.compiler.source=17 -Dmaven.compiler.target=17 package
+	touch $@
 
 validate: setup
 	$(RAMDE) --metamodel-dir "$(METAMODELS_DIR)" check "$(MODEL_DIR)"

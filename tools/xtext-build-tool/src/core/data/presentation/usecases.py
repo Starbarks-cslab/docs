@@ -64,29 +64,22 @@ class UseCasesPumlRenderer(PumlRenderer):
         out.append(f'rectangle "{quote_text(model_name)}" as uc_model_{sanitize(model_name)} #F4F6F7 {{')
         for use_case in use_cases:
             label = links.label(use_case, quote_text(use_case.name))
-            if use_case.description.strip():
-                wrapped = textwrap.wrap(use_case.description, self.WRAP)
-                if use_case.description.strip():
-                    wrapped = textwrap.wrap(
-                        use_case.description,
-                        self.WRAP
-                    )
+            description = (getattr(use_case, "description", None) or "").strip()
+            if description:
+                label += "\\n" + "\\n".join(
+                    escape(quote_text(line)) for line in textwrap.wrap(description, self.WRAP)
+                )
 
-                    label += "\\n" + "\\n".join(
-                        escape(quote_text(line))
-                        for line in wrapped
-                    )
-                performers = [a.name for a in actors if use_case in a.acts]
-
+            # Red: no actor and not included; yellow: refines no requirement; blue: otherwise.
+            performers = [a for a in actors if use_case in a.acts]
+            included_by = [u for u in use_cases if use_case in _includes(u)]
+            if not performers and not included_by:
+                style = "#FADBD8"
+            elif getattr(use_case, "refine", None) is None:
+                style = "#FCF3CF"
+            else:
                 style = "#D6EAF8"
-                tag = ""
-
-                included_by = [u for u in use_cases if use_case in _includes(u)]
-                if not performers and not included_by:
-                    style = "#FADBD8"
-                elif getattr(use_case, "refine", None) is None:
-                    style = "#FCF3CF"
-            out.append(f'  usecase "{label}" as {self._use_case_id(use_case)} {style}{tag}')
+            out.append(f'  usecase "{label}" as {self._use_case_id(use_case)} {style}')
         out.append("}")
         out.append("")
 

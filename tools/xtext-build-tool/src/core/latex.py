@@ -96,9 +96,12 @@ def _longtable(model, kind: str, caption: str, label: str,
     ]
     if not rows:
         lines.append(rf"\multicolumn{{{count}}}{{@{{}}l}}{{\textit{{{empty}}}}} \\")
-    for row in rows:
+    for index, row in enumerate(rows):
+        if index:
+            # Space only between rows: a trailing \addlinespace before \end{longtable}
+            # breaks pdflatex ("Infinite glue shrinkage") when the table ends at a page break.
+            lines.append(r"\addlinespace")
         lines.append(" & ".join(row) + r" \\")
-        lines.append(r"\addlinespace")
     lines += [r"\end{longtable}", "}", ""]
     return "\n".join(lines)
 

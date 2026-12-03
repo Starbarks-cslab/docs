@@ -17,15 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/xtext-build-tool/pyproject.toml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+          cache-dependency-path: tools/xtext-build-tool/tools/ocl-bridge/pom.xml
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -38,15 +40,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/xtext-build-tool/pyproject.toml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+          cache-dependency-path: tools/xtext-build-tool/tools/ocl-bridge/pom.xml
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -66,15 +70,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/xtext-build-tool/pyproject.toml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+          cache-dependency-path: tools/xtext-build-tool/tools/ocl-bridge/pom.xml
       - name: Install system dependencies
         run: |
           sudo apt-get update
