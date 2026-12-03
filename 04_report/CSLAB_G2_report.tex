@@ -399,6 +399,23 @@ nodes and Figure~\ref{fig:intro:server} (Server component diagram) for the serve
   \end{tabular}
 \end{table}
 
+\section{MQTT and BLE Protocol Contract}
+
+The following contract is generated from
+\texttt{02\_model/CapsuleDispenser.protocol}. It models MQTT communication from
+the main and module controllers to the server's Mosquitto broker, the main
+controller's EMQX fallback and the server bridge, as well as BLE commands and
+status between the main controller and its modules. The HTTPS/REST interface is
+modelled separately in \texttt{Server.rest}.
+
+\input{\gendir/CapsuleDispenser.protocol.tex}
+
+\section{REST API Endpoints}
+
+The following endpoint summary is generated from \texttt{02\_model/Server.rest}.
+
+\input{\gendir/Server.rest.tex}
+
 
 \chapter{RTESY}\label{ch:rtesy}
 

@@ -21,7 +21,7 @@ make validate
 # Generate documents
 make build
 
-# Generate report artifacts (requirements tables, use-case PNGs) into build/report-artifacts/
+# Generate report artifacts (requirements tables, use-case PNGs, protocol and REST LaTeX)
 make report-artifacts
 
 # compile 04_report/CSLAB_G2_report.tex
