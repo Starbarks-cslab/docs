@@ -1,0 +1,66 @@
+UCModel ServerUseCases {
+    contains {
+        UseCase AuthenticateUser {
+            description "The server authenticates a user using their card credentials."
+            trigger "A user submits card credentials."
+            mainScenario ("The server checks the credentials.", "The server returns the authentication result.")
+            extensions ("If the credentials are invalid, the server rejects the request.")
+            successGuarantee ("A valid user is authenticated.")
+            refine "Server.R_SRV_0007"
+        },
+        UseCase ManageUsersAndBudgets {
+            description "An admin manages user accounts and capsule budgets."
+            trigger "An admin requests a user or budget change."
+            preconditions ("The admin is authenticated and authorized.")
+            mainScenario ("The server applies the requested user or budget change.", "The server confirms the result.")
+            refine "Server.R_SRV_0004"
+        },
+        UseCase ReadRemainingBudget {
+            description "A user checks their remaining capsule budget."
+            trigger "An authenticated user requests their budget."
+            mainScenario ("The server retrieves the user's remaining budget.", "The server returns the budget.")
+            refine "Server.R_SRV_0006"
+        },
+        UseCase ManageDevices {
+            description "An admin manages device records and module settings."
+            trigger "An admin requests a device or module configuration change."
+            preconditions ("The admin is authenticated and authorized.")
+            mainScenario ("The server applies the requested device or module change.", "The server confirms the result.")
+            refine "Server.R_SRV_0002"
+        },
+        UseCase ViewDeviceWarnings {
+            description "An authorized client views warnings for a device."
+            trigger "An authorized client requests device warnings."
+            mainScenario ("The server retrieves the device's recorded warnings.", "The server returns the warnings.")
+            refine "Server.R_SRV_0009"
+        },
+        UseCase ProcessDeviceUpdates {
+            description "The server processes device status and operation events."
+            trigger "The server receives a device status or event."
+            mainScenario ("The server validates the update.", "The server updates device, inventory, budget, and warning records as needed.")
+            extensions ("If the update is invalid or identifies an unknown device, the server leaves stored records unchanged.")
+            refine "Server.R_SRV_0010"
+        },
+        UseCase PublishMonitoringUpdates {
+            description "The server publishes changed monitoring information to the central MQTT server."
+            trigger "Inventory, status, or warning information changes."
+            mainScenario ("The server publishes the updated information with the device identity.")
+            extensions ("If MQTT is unavailable, the server retains the latest state and resumes publishing when the connection returns.")
+            refine "Server.R_SRV_0017"
+        }
+    }
+    actor {
+        Actor User {
+            acts (AuthenticateUser, ReadRemainingBudget)
+        },
+        Actor Admin {
+            acts (ManageUsersAndBudgets, ManageDevices, ViewDeviceWarnings)
+        },
+        Actor Dispenser {
+            acts (ProcessDeviceUpdates)
+        },
+        Actor MQTTServer {
+            acts (PublishMonitoringUpdates)
+        }
+    }
+}
