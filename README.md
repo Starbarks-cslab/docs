@@ -19,16 +19,13 @@ make validate
 # Generate documents
 make build
 
-# Generate report artifacts (requirements tables, use-case PNGs) into 05_generated/
+# Generate report artifacts (requirements tables, use-case PNGs) into build/report-artifacts/
 make report-artifacts
 
-# ...and compile 04_report/CSLAB_G2_report.tex
+# compile 04_report/CSLAB_G2_report.tex
 make report
 ```
 
-`05_generated/` is committed, so the report can be compiled with only a LaTeX
-distribution. Run `make report-artifacts` after changing a model in `02_model/`.
+## Exported docs
 
-## Exprted docs
-
-Checkout exported docs here: [starbucks-vcomics.github.io/docs/](https://starbucks-vcomics.github.io/docs/)
+Browse the generated model artifacts and compiled report at [starbucks-vcomics.github.io/docs/](https://starbucks-vcomics.github.io/docs/).
