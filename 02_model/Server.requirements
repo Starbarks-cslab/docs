@@ -5,7 +5,7 @@ ReqModel Server
         author "Tiago"
     }
     has {
-        Requirement "REQ_AUTHORIZATION"
+        Requirement "R_SRV_0001"
         {
             title "Authorize Server Operations"
             THE SYSTEM SHALL "allow only authenticated users with the required permissions to perform administrative operations, access warnings, or read capsule budgets.";
@@ -14,10 +14,9 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
-            mitigates ("H_UNAUTHORIZED_USE")
+            mitigates ("H_SRV_0001")
         },
-        Requirement "REQ_DEVICE_OPERATIONS"
+        Requirement "R_SRV_0002"
         {
             title "Manage Device Records"
             THE SYSTEM SHALL "allow the admin to perform CRUD operations on devices.";
@@ -26,9 +25,8 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "CON_THRESHOLDS"
+        Requirement "R_SRV_0003"
         {
             title "Configurable Threshold Constraint"
             THE SYSTEM SHALL "allow low-stock thresholds, sensor tolerances, verification intervals to be configured for each machine's individual module.";
@@ -37,9 +35,8 @@ ReqModel Server
             verificationMethod INSPECTION
             type SUPPORTABILITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "REQ_ADMIN_OPERATIONS"
+        Requirement "R_SRV_0004"
         {
             title "Admin Operations"
             THE SYSTEM SHALL "Allow the admin to perform CRUD operations on users";
@@ -48,9 +45,8 @@ ReqModel Server
             verificationMethod DEMONSTRATION
             type FUNCTIONALITY
             author "Gabriel R."
-            risk LOW
         },
-        Requirement "REQ_USER_BUDGET_DEFINE"
+        Requirement "R_SRV_0005"
         {
             title "Define User Capsule Budgets"
             THE SYSTEM SHALL "allow an authorized admin to define and update a capsule budget for each user.";
@@ -59,9 +55,8 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "REQ_USER_BUDGET_READ"
+        Requirement "R_SRV_0006"
         {
             title "Read Remaining User Budget"
             WHEN "an authenticated user requests their own capsule budget", THE SYSTEM SHALL "return that user's remaining capsule budget.";
@@ -70,9 +65,8 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "REQ_LOGIN_VALID"
+        Requirement "R_SRV_0007"
         {
             title "Authenticate with Valid Card Credentials"
             WHEN "a login request containing valid card credentials is received", THE SYSTEM SHALL "authenticate the associated user and return an authentication result.";
@@ -81,10 +75,9 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel R."
-            risk LOW
-            mitigates ("H_UNAUTHORIZED_USE")
+            mitigates ("H_SRV_0001")
         },
-        Requirement "REQ_LOGIN_REJECT"
+        Requirement "R_SRV_0008"
         {
             title "Reject Invalid Card Credentials"
             IF "the submitted card credentials are unknown or invalid" THEN THE SYSTEM SHALL "reject the login request and not authenticate a user.";
@@ -93,10 +86,9 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel R."
-            risk LOW
-            mitigates ("H_UNAUTHORIZED_USE")
+            mitigates ("H_SRV_0001")
         },
-        Requirement "REQ_WARNINGS_READ"
+        Requirement "R_SRV_0009"
         {
             title "Retrieve Device Warnings"
             WHEN "an authorized client requests warnings for a device", THE SYSTEM SHALL "return the warnings recorded for that device.";
@@ -105,9 +97,8 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "REQ_STOCK_EVENTS"
+        Requirement "R_SRV_0010"
         {
             title "Update Device Stock from Events"
             WHEN "the server receives a valid successful-dispense or confirmed-refill event for a known device and flavor", THE SYSTEM SHALL "decrease the recorded stock for the dispensed quantity or increase it by the confirmed refill quantity, respectively, and persist the updated count.";
@@ -116,36 +107,53 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
-            mitigates ("H_REFILL_MISCOUNT")
+            mitigates ("H_SRV_0002")
         },
-        Requirement "REQ_USER_BUDGET_USE"
+        Requirement "R_SRV_0011"
         {
             title "Deduct Budget for Successful Dispense"
             WHEN "the server receives a confirmed successful-dispense event associated with a user's request", THE SYSTEM SHALL "decrement that user's remaining capsule budget by one.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago B."
+            mitigates ("H_SRV_0004")
+        },
+        Requirement "R_SRV_0012"
+        {
+            title "Keep Budget for Failed Dispense"
             IF "the server receives a failed-dispense event" THEN THE SYSTEM SHALL "not decrement the user's capsule budget for that request.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
-            mitigates ("H_BUDGET_MISCOUNT")
+            mitigates ("H_SRV_0004")
         },
-        Requirement "REQ_WARNING_GENERATION"
+        Requirement "R_SRV_0013"
         {
             title "Generate Warnings from Device Events"
             WHEN "a valid device event changes stock or reports a device fault", THE SYSTEM SHALL "evaluate the updated stock against the configured low-stock threshold, create or update applicable low-stock or fault warnings, and persist their state.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Tiago B."
+            mitigates ("H_SRV_0005")
+        },
+        Requirement "R_SRV_0014"
+        {
+            title "Resolve Cleared Warnings"
             IF "a valid event shows that a low-stock or fault condition has cleared" THEN THE SYSTEM SHALL "mark the corresponding warning as resolved.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
-            mitigates ("H_WARNING_MISSED")
+            mitigates ("H_SRV_0005")
         },
-        Requirement "REQ_MQTT_RECEIVE"
+        Requirement "R_SRV_0015"
         {
             title "Receive Device Status"
             IF "a device status message is received" THEN THE SYSTEM SHALL "process the status and update the device state accordingly.";
@@ -154,9 +162,8 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "REQ_MQTT_REJECT"
+        Requirement "R_SRV_0016"
         {
             title "Reject Invalid Device Status"
             IF "a received status message is malformed, invalid, or identifies an unknown device" THEN THE SYSTEM SHALL "flag the message as invalid and leave stored device records and status unchanged.";
@@ -165,9 +172,8 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Tiago B."
-            risk LOW
         },
-        Requirement "REQ_MQTT_STATUS"
+        Requirement "R_SRV_0017"
         {
             title "Publish monitor information"
             WHEN "inventory, dispense, refill, low-stock, or fault information changes", THE SYSTEM SHALL "publish the updated information with dispenser identity to the configured central MQTT server.";
@@ -176,10 +182,9 @@ ReqModel Server
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel R."
-            risk LOW
-            mitigates ("H_MQTT_OUTAGE")
+            mitigates ("H_SRV_0003")
         },
-        Requirement "REQ_MQTT_OUTAGE"
+        Requirement "R_SRV_0018"
         {
             title "Handle MQTT Server Unavailability"
             IF "the central MQTT server is unavailable" THEN THE SYSTEM SHALL "retain the latest local inventory and fault state, indicate the communications fault, and resume publishing when the connection returns.";
@@ -188,38 +193,73 @@ ReqModel Server
             verificationMethod TEST
             type RELIABILITY
             author "Gabriel R."
-            risk LOW
-            mitigates ("H_MQTT_OUTAGE")
+            mitigates ("H_SRV_0003")
         }
     }
-    risks {
-        Risk "H_UNAUTHORIZED_USE"
+    // Risk assessments (likelihood, severity) are drafts: review them.
+    hazards {
+        Hazard "H_SRV_0001"
         {
-            description "An unauthorized person gains access to a user account or performs administrative actions, exposing user data or enabling unapproved changes.";
+            description "An unauthorized person gains access to a user account or performs administrative actions, exposing user data or enabling unapproved changes."
+            risk {
+                description "User data is exposed or administrative changes are made without approval."
+                likelihood LOW
+                severity CRITICAL
+            }
         },
-        Risk "H_REFILL_MISCOUNT"
+        Hazard "H_SRV_0002"
         {
-            description "A dispense or refill event is missing or inaccurate, causing the server's recorded stock to differ from the physical stock and potentially allowing invalid selections.";
+            description "A dispense or refill event is missing or inaccurate, causing the server's recorded stock to differ from the physical stock and potentially allowing invalid selections."
+            risk {
+                description "The server's stock differs from the physical stock, allowing invalid selections and wrong warnings."
+                likelihood MEDIUM
+                severity MAJOR
+            }
         },
-        Risk "H_MQTT_OUTAGE"
+        Hazard "H_SRV_0003"
         {
-            description "MQTT connectivity is lost, delaying status and event delivery and leaving server-side inventory, fault state, or warnings stale.";
+            description "MQTT connectivity is lost, delaying status and event delivery and leaving server-side inventory, fault state, or warnings stale."
+            risk {
+                description "Administrators act on stale inventory, fault and warning information."
+                likelihood MEDIUM
+                severity MAJOR
+            }
         },
-        Risk "H_BUDGET_MISCOUNT"
+        Hazard "H_SRV_0004"
         {
-            description "A dispense outcome is not correctly reflected in the user's remaining capsule budget, causing the displayed allowance to be inaccurate.";
+            description "A dispense outcome is not correctly reflected in the user's remaining capsule budget, causing the displayed allowance to be inaccurate."
+            risk {
+                description "Users are charged incorrectly or see a wrong remaining allowance."
+                likelihood MEDIUM
+                severity MAJOR
+            }
         },
-        Risk "H_WARNING_MISSED"
+        Hazard "H_SRV_0005"
         {
-            description "A stock or fault condition does not create or resolve the corresponding warning, preventing an administrator from seeing the current device state.";
+            description "A stock or fault condition does not create or resolve the corresponding warning, preventing an administrator from seeing the current device state."
+            risk {
+                description "Low-stock or fault conditions go unattended, causing service interruptions."
+                likelihood MEDIUM
+                severity MAJOR
+            }
         },
-        Risk "H_BUDGET_OVERRUN"
+        Hazard "H_SRV_0006"
         {
-            description "Multiple dispensers act on the same stale remaining-budget reading before dispense events are processed, allowing a user to exceed their capsule allowance.";
+            description "Multiple dispensers act on the same stale remaining-budget reading before dispense events are processed, allowing a user to exceed their capsule allowance."
+            risk {
+                description "Users obtain more capsules than their allowance, increasing costs."
+                likelihood LOW
+                severity MINOR
+            }
         },
-        Risk "H_EVENT_REPLAY"
+        Hazard "H_SRV_0007"
         {
-            description "A duplicate MQTT event is processed more than once, applying stock or budget changes repeatedly.";
+            description "A duplicate MQTT event is processed more than once, applying stock or budget changes repeatedly."
+            risk {
+                description "Stock and budgets are changed more than once, corrupting records."
+                likelihood LOW
+                severity MAJOR
+            }
         }
     }
 }

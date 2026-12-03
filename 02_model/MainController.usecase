@@ -1,8 +1,68 @@
-UCModel SmartCoffeeCapsulesDispenserUseCases {
+UCModel MainControllerUseCases {
     contains {
-        UseCase RequestGetCoffee {
-            description "A user request a capsule"
-            preconditions ("The user has been authenticated")
+        UseCase AuthenticateUser {
+            description "A user presents an NFC card to start an authenticated dispenser session."
+            trigger "The user presents an NFC card to the reader."
+            mainScenario ("The reader sends the card identifier as USB keyboard input.", "The system checks the identifier.", "The system establishes a user session and displays available flavors.")
+            extensions ("If the identifier is unknown or invalid, the system denies the session and does not enable dispensing.")
+            minimalGuarantee ("An invalid card does not start a session or dispense a capsule.")
+            successGuarantee ("A valid user has an active session.")
+            refine "MainController.R_MAIN_0001"
+        },
+        UseCase RejectInvalidCard {
+            description "The system rejects an unknown or invalid NFC card."
+            trigger "The user presents an unknown or invalid card."
+            mainScenario ("The reader sends the card identifier to the system.", "The system fails to authenticate the identifier.", "The system denies the session and displays a rejection.")
+            minimalGuarantee ("No dispense operation is enabled for the rejected card.")
+            successGuarantee ("The invalid login attempt is rejected.")
+            refine "MainController.R_MAIN_0002"
+        },
+        UseCase SelectFlavor {
+            description "An authenticated user selects a capsule flavor."
+            trigger "The user selects a flavor from the available options."
+            preconditions ("The user has an authenticated session.")
+            mainScenario ("The system displays configured flavors.", "The user selects a flavor.", "The system checks current availability and confirms or rejects the selection.")
+            extensions ("If the flavor is unavailable, the system rejects the request without actuating the servo.", "If sensor information is uncertain, the system blocks the request and reports that the flavor needs checking.")
+            minimalGuarantee ("The system does not actuate the servo for a rejected or uncertain selection.")
+            successGuarantee ("The user's selected flavor is confirmed for processing.")
+            refine "MainController.R_MAIN_0003"
+        },
+        UseCase RegisterCapsuleRequest {
+            description "The system records a user's flavor selection with the WWW server before dispensing."
+            trigger "An authenticated user submits a flavor selection."
+            preconditions ("The user has an authenticated session.", "A flavor has been selected.")
+            mainScenario ("The system sends the user identifier, flavor, dispenser identifier, and selection time to the WWW server.", "The WWW server confirms the registration.", "The system allows the dispense operation to continue.")
+            extensions ("If the WWW server does not confirm registration, the system does not dispense, informs the user, and reports the service fault when connectivity permits.")
+            minimalGuarantee ("A selection is not dispensed unless the WWW server confirms its registration.")
+            successGuarantee ("The selection is recorded and authorized for dispensing.")
+            // TODO: refine REQ_SELECTION_REGISTER (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
+        },
+        UseCase DispenseCapsule {
+            description "The dispenser releases one capsule of the registered flavor using its servo mechanism."
+            trigger "The system receives confirmation that an available flavor selection was registered."
+            preconditions ("The user is authenticated.", "The selection is registered.", "The selected flavor has available capsules.", "The dispenser is not in a fault state.")
+            mainScenario ("The system commands the servo for the selected flavor.", "The servo releases one capsule.", "The system checks sensor feedback and confirms the outcome to the user.")
+            extensions ("If the expected level does not change, the system disables the dispenser temporarily and informs the Admin.", "If feedback indicates a different flavor, the system stops further dispensing and reports a fault.", "If the servo does not complete its motion, the system stops further requests and notifies the Admin.")
+            minimalGuarantee ("The system does not report a successful dispense without confirming the outcome.")
+            successGuarantee ("Exactly one capsule of the requested flavor is dispensed and the user is informed.")
+            // TODO: refine REQ_SERVO_DISPENSE (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
+        },
+        UseCase RejectEmptyFlavorRequest {
+            description "The system rejects a request for a flavor with no capsules available."
+            trigger "A user selects a flavor whose confirmed inventory count is zero."
+            preconditions ("The user has an authenticated session.", "The flavor inventory is confirmed empty.")
+            mainScenario ("The system checks the selected flavor count.", "The system rejects the request and informs the user.", "The system leaves the servo inactive.")
+            minimalGuarantee ("No servo actuation occurs for an empty flavor.")
+            successGuarantee ("The user receives an unavailable notice.")
+            refine "MainController.R_MAIN_0008"
+        },
+        UseCase ConfirmUserOutcome {
+            description "The system gives the user clear confirmation or rejection of a flavor selection and dispense outcome."
+            trigger "A user submits a flavor selection or a dispense operation finishes."
+            mainScenario ("The system determines the selection or dispense result.", "The system displays a clear confirmation or rejection to the user.")
+            minimalGuarantee ("The user is not left without a result message.")
+            successGuarantee ("The user receives clear feedback about the action outcome.")
+            refine "MainController.R_MAIN_0010"
         }
     }
     actor {

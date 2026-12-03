@@ -18,8 +18,14 @@ make validate
 
 # Generate documents
 make build
+
+# Generate report artifacts (requirements tables, use-case PNGs) into build/report-artifacts/
+make report-artifacts
+
+# compile 04_report/CSLAB_G2_report.tex
+make report
 ```
 
-## Exprted docs
+## Exported docs
 
-Checkout exported docs here: [starbucks-vcomics.github.io/docs/](https://starbucks-vcomics.github.io/docs/)
+Browse the generated model artifacts and compiled report at [starbucks-vcomics.github.io/docs/](https://starbucks-vcomics.github.io/docs/).

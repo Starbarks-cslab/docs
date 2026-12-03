@@ -6,7 +6,6 @@ skinparam nodesep 45
 skinparam ranksep 30
 
 component "Server" as ServerDevice {
-  portin "preferences/" as PreferencesPort
   portin "auth/" as AuthPort
   portin "payment-management/" as PaymentManagementPort
   portin "events/" as EventsPort
@@ -18,14 +17,12 @@ component "Server" as ServerDevice {
 
     component "WebServer" as WebServer {
       component "Authentication" as Authentication
-      component "Preferences" as Preferences
       component "Events" as Events
       component "DeviceManagement" as DeviceManagement
       component "PaymentManagement" as PaymentManagement
       component "Monitor" as Monitor
 
-      Authentication -[hidden]right- Preferences
-      Preferences -[hidden]right- PaymentManagement
+      Authentication -[hidden]right- PaymentManagement
       PaymentManagement -[hidden]right- Events
       Events -[hidden]right- DeviceManagement
       DeviceManagement -[hidden]right- Monitor
@@ -41,9 +38,6 @@ component "Server" as ServerDevice {
 AuthPort -[#green]down- Authentication
 MqttPort -[#darkred]down- Mosquitto
 Authentication -[#blue]down- UserTable
-
-PreferencesPort -[#green]down- Preferences
-Preferences -[#blue]down- UserTable
 
 Monitor -[#darkred]right- Mosquitto
 
