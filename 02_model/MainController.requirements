@@ -5,7 +5,7 @@ ReqModel MainController
         author "Gabriel R."
     }
     has {
-        Requirement "REQ_LOGIN_VALID"
+        Requirement "R_MAIN_0001"
         {
             title "Authenticate a Valid Card"
             WHEN "a valid card identifier is submitted by the NFC reader", THE SYSTEM SHALL "grant access to the user";
@@ -14,10 +14,9 @@ ReqModel MainController
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_UNAUTHORIZED_USE")
+            mitigates ("H_MAIN_0001")
         },
-        Requirement "REQ_LOGIN_REJECT"
+        Requirement "R_MAIN_0002"
         {
             title "Reject an Invalid Card"
             IF "the submitted card identifier is unknown or invalid" THEN THE SYSTEM SHALL "deny access to the user.";
@@ -26,10 +25,9 @@ ReqModel MainController
             verificationMethod TEST
             type RELIABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_UNAUTHORIZED_USE")
+            mitigates ("H_MAIN_0001")
         },
-        Requirement "REQ_FLAVOR_SELECT"
+        Requirement "R_MAIN_0003"
         {
             title "Select a Flavor"
             WHILE "a user session is authenticated", THE SYSTEM SHALL "allow the user to select one of the configured capsule flavors.";
@@ -38,9 +36,8 @@ ReqModel MainController
             verificationMethod DEMONSTRATION
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
         },
-        Requirement "REQ_BUDGET_READ"
+        Requirement "R_MAIN_0004"
         {
             title "Read User Budget Before Dispensing"
             WHEN "an authenticated user submits a flavor selection", THE SYSTEM SHALL "retrieve the user's remaining capsule budget from the server before deciding whether to command the dispenser.";
@@ -49,10 +46,9 @@ ReqModel MainController
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_WEB_OUTAGE")
+            mitigates ("H_MAIN_0002")
         },
-        Requirement "REQ_BUDGET_REJECT"
+        Requirement "R_MAIN_0005"
         {
             title "Reject Requests Exceeding User Budget"
             IF "the user's remaining capsule budget is less than one capsule" THEN THE SYSTEM SHALL "reject the selection, not command the dispenser, and inform the user.";
@@ -61,9 +57,8 @@ ReqModel MainController
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
         },
-        Requirement "REQ_DISPENSE_EVENT"
+        Requirement "R_MAIN_0006"
         {
             title "Report Dispense and Refill Events"
             WHEN "a dispense attempt or authorized refill completes", THE SYSTEM SHALL "send the server an event containing the device, flavor, quantity, operation outcome, associated user when applicable, and a unique event identifier.";
@@ -72,9 +67,8 @@ ReqModel MainController
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
         },
-        Requirement "REQ_NO_DISPENSE"
+        Requirement "R_MAIN_0007"
         {
             title "Detect Failed Dispensing"
             IF "capsule dispension fails" THEN THE SYSTEM SHALL "identify a failed dispense, disable this dispenser temporarily, notify the Admin and refund the user.";
@@ -83,10 +77,9 @@ ReqModel MainController
             verificationMethod TEST
             type RELIABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_NO_DISPENSE", "H_SENSOR_DISAGREEMENT", "H_SERVO_JAM")
+            mitigates ("H_MAIN_0004", "H_MAIN_0005", "H_MAIN_0006")
         },
-        Requirement "REQ_EMPTY_STOCK"
+        Requirement "R_MAIN_0008"
         {
             title "Reject an Empty-Stock Request"
             IF "the selected flavor has no capsules available" THEN THE SYSTEM SHALL "reject the request and inform the user.";
@@ -95,10 +88,9 @@ ReqModel MainController
             verificationMethod TEST
             type RELIABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_STOCKOUT")
+            mitigates ("H_MAIN_0003")
         },
-        Requirement "REQ_ADMIN_REFILL_AUTH"
+        Requirement "R_MAIN_0009"
         {
             title "Authorize Refill Operations"
             WHEN "a refill operation is initiated", THE SYSTEM SHALL "require an Admin before sending inventory changes.";
@@ -107,10 +99,9 @@ ReqModel MainController
             verificationMethod TEST
             type RELIABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_UNAUTHORIZED_USE")
+            mitigates ("H_MAIN_0001")
         },
-        Requirement "REQ_ACCESSIBILITY"
+        Requirement "R_MAIN_0010"
         {
             title "Confirm User Actions"
             WHILE "a user is selecting a flavor", THE SYSTEM SHALL "provide a clear confirmation or rejection of the selection and dispense option.";
@@ -119,9 +110,8 @@ ReqModel MainController
             verificationMethod DEMONSTRATION
             type USABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
         },
-        Requirement "REQ_SERVER_UNAVAILABLE"
+        Requirement "R_MAIN_0011"
         {
             title "Handle Server Unavailability"
             IF "the server does not return the user's current capsule budget" THEN THE SYSTEM SHALL "not command the dispenser, block the interface, and inform the user of the fault when connectivity returns.";
@@ -130,10 +120,9 @@ ReqModel MainController
             verificationMethod TEST
             type RELIABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-            mitigates ("H_WEB_OUTAGE")
+            mitigates ("H_MAIN_0002")
         },
-        Requirement "CON_NFC_KEYBOARD"
+        Requirement "R_MAIN_0012"
         {
             title "NFC Reader Interface Constraint"
             THE SYSTEM SHALL "receive card input from the NFC reader as standard USB keyboard input.";
@@ -142,9 +131,8 @@ ReqModel MainController
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
         },
-        Requirement "CON_THRESHOLDS"
+        Requirement "R_MAIN_0013"
         {
             title "Configurable Threshold Constraint"
             THE SYSTEM SHALL "allow low-stock thresholds, sensor tolerances, verification intervals, and retry limits to be configured as deployment parameters.";
@@ -153,9 +141,63 @@ ReqModel MainController
             verificationMethod INSPECTION
             type SUPPORTABILITY
             author "Gabriel, Tiago, Pedro"
-            risk LOW
-        },
+        }
     }
-    risks {
+    // Risk assessments (likelihood, severity) are drafts: review them.
+    hazards {
+        Hazard "H_MAIN_0001"
+        {
+            description "An unknown user requests a capsule or a user changes stock without authorization. Mitigation: reject invalid identities and restrict refill operations to the authenticated Admin. Coverage: SPECIFIED."
+            risk {
+                description "Capsules are dispensed or stock is changed without authorization, causing financial loss and inaccurate inventory."
+                likelihood MEDIUM
+                severity MAJOR
+            }
+        },
+        Hazard "H_MAIN_0002"
+        {
+            description "The WWW server is unavailable and a selection cannot be recorded. Mitigation: do not dispense without confirmed registration, inform the user, and report the fault when possible. Coverage: SPECIFIED."
+            risk {
+                description "Users cannot obtain capsules while the server is unreachable, interrupting the service."
+                likelihood MEDIUM
+                severity MAJOR
+            }
+        },
+        Hazard "H_MAIN_0003"
+        {
+            description "A flavor is depleted but remains available for selection or is reported as in stock. Mitigation: cross-check sensor observations and inventory counts, reject empty-stock requests, and warn at the configured threshold. Coverage: SPECIFIED."
+            risk {
+                description "A user selects a flavor that cannot be dispensed and receives no capsule."
+                likelihood HIGH
+                severity MINOR
+            }
+        },
+        Hazard "H_MAIN_0004"
+        {
+            description "A capsule is requested but not dispensed, indicated by no expected inventory-level change. Mitigation: detect the failed dispense, temporarily disable the dispenser, and inform the Admin. Coverage: SPECIFIED."
+            risk {
+                description "The user is charged for a capsule that is not delivered."
+                likelihood MEDIUM
+                severity MAJOR
+            }
+        },
+        Hazard "H_MAIN_0005"
+        {
+            description "A sensor is stuck, inaccurate, or inconsistent with a second information source. Mitigation: detect disagreement, mark inventory as uncertain, and inhibit dispensing of affected flavors until checked. Coverage: SPECIFIED."
+            risk {
+                description "Inventory counts become unreliable, giving wrong availability information or attempting to dispense from an empty slot."
+                likelihood LOW
+                severity MAJOR
+            }
+        },
+        Hazard "H_MAIN_0006"
+        {
+            description "The servo jams, moves incompletely, or remains actuated. Mitigation: use actuator position or motion feedback, stop further requests after a timeout, and notify the Admin. Feedback hardware and tests remain to be selected. Coverage: PARTIAL."
+            risk {
+                description "The mechanism is damaged or keeps actuating, which may injure a user or waste capsules."
+                likelihood LOW
+                severity CRITICAL
+            }
+        }
     }
 }

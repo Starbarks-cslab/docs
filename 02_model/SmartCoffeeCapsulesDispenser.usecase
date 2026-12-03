@@ -8,7 +8,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the identity already has an account or the role is invalid, the system rejects the request and reports the reason.", "If the session is not authorized to administer users, the system rejects the request without creating an account.")
             minimalGuarantee ("Only authorized Admins can create accounts, and user records remain restricted to authorized personnel.")
             successGuarantee ("The new user has the assigned system role and can authenticate according to that role.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_OPERATIONS"
+            refine "Server.R_SRV_0004"
         },
         UseCase ReviewSystemUsers {
             description "An Admin reviews user accounts and roles across the dispenser system."
@@ -18,7 +18,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the session is not authorized to administer users, the system denies access to the user list.")
             minimalGuarantee ("User account information is shown only to authorized personnel.")
             successGuarantee ("The Admin can review accounts and roles across the system.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_OPERATIONS"
+            refine "Server.R_SRV_0004"
         },
         UseCase UpdateSystemUser {
             description "An Admin updates a user's system account details or role."
@@ -28,7 +28,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the new details conflict with another account or the role is invalid, the system rejects the changes and keeps the existing account unchanged.", "If the session is not authorized to administer users, the system rejects the request.")
             minimalGuarantee ("Only authorized Admins can change user accounts, and invalid changes do not replace valid account data.")
             successGuarantee ("The user account has the confirmed updated details and role throughout the system.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_OPERATIONS"
+            refine "Server.R_SRV_0004"
         },
         UseCase DeleteSystemUser {
             description "An Admin removes a user's account from the dispenser system."
@@ -38,7 +38,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the Admin cancels, the system keeps the account unchanged.", "If the session is not authorized to administer users, the system rejects the request without changing the account.")
             minimalGuarantee ("Only authorized Admins can remove accounts, and a removed account cannot authenticate or request dispensing.")
             successGuarantee ("The user no longer has access to any dispenser in the system.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_OPERATIONS"
+            refine "Server.R_SRV_0004"
         },
         UseCase ManageFlavorCatalog {
             description "An Admin manages the capsule flavors available on a dispenser."
@@ -48,7 +48,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If removing a flavor would hide capsules that remain in stock, the system blocks the change until the stock is reconciled.", "If the Admin session is not authorized, the system rejects the change.")
             minimalGuarantee ("The system does not silently discard stock or allow an unauthorized catalog change.")
             successGuarantee ("The dispenser presents the updated set of configured flavors.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_OPERATIONS"
+            refine "Server.R_SRV_0004"
         },
         UseCase ConfigureDispenserParameters {
             description "An Admin configures low-stock thresholds and sensor and dispense verification parameters."
@@ -58,7 +58,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If a value is outside its permitted range, the system rejects it and keeps the previous setting.", "If the Admin session is not authorized, the system rejects the change.")
             minimalGuarantee ("Invalid or unauthorized setting changes are not applied.")
             successGuarantee ("The dispenser uses the confirmed settings for monitoring and operation.")
-            refine "SmartCoffeeCapsulesDispenser.CON_THRESHOLDS"
+            refine "MainController.R_MAIN_0013"
         },
         UseCase ReviewAndManageDispenserStatus {
             description "An Admin reviews dispenser stock and faults and controls the dispenser's service state."
@@ -68,7 +68,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If an unresolved safety fault remains, the system blocks restoration to service and explains which checks are required.", "If the Admin session is not authorized, the system rejects the service-state change.")
             minimalGuarantee ("The dispenser remains disabled while an unresolved safety fault prevents safe operation.")
             successGuarantee ("The Admin can review current status and safely manage the dispenser's service state.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_OPERATIONS"
+            refine "Server.R_SRV_0004"
         },
         UseCase AuthenticateUser {
             description "A user presents an NFC card to start an authenticated dispenser session."
@@ -77,7 +77,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the identifier is unknown or invalid, the system denies the session and does not enable dispensing.")
             minimalGuarantee ("An invalid card does not start a session or dispense a capsule.")
             successGuarantee ("A valid user has an active session.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_LOGIN_VALID"
+            refine "MainController.R_MAIN_0001"
         },
         UseCase RejectInvalidCard {
             description "The system rejects an unknown or invalid NFC card."
@@ -85,7 +85,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             mainScenario ("The reader sends the card identifier to the system.", "The system fails to authenticate the identifier.", "The system denies the session and displays a rejection.")
             minimalGuarantee ("No dispense operation is enabled for the rejected card.")
             successGuarantee ("The invalid login attempt is rejected.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_LOGIN_REJECT"
+            refine "MainController.R_MAIN_0002"
         },
         UseCase SelectFlavor {
             description "An authenticated user selects a capsule flavor."
@@ -95,7 +95,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the flavor is unavailable, the system rejects the request without actuating the servo.", "If sensor information is uncertain, the system blocks the request and reports that the flavor needs checking.")
             minimalGuarantee ("The system does not actuate the servo for a rejected or uncertain selection.")
             successGuarantee ("The user's selected flavor is confirmed for processing.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_FLAVOR_SELECT"
+            refine "MainController.R_MAIN_0003"
         },
         UseCase RegisterCapsuleRequest {
             description "The system records a user's flavor selection with the WWW server before dispensing."
@@ -105,7 +105,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the WWW server does not confirm registration, the system does not dispense, informs the user, and reports the service fault when connectivity permits.")
             minimalGuarantee ("A selection is not dispensed unless the WWW server confirms its registration.")
             successGuarantee ("The selection is recorded and authorized for dispensing.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SELECTION_REGISTER"
+            // TODO: refine REQ_SELECTION_REGISTER (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase DispenseCapsule {
             description "The dispenser releases one capsule of the registered flavor using its servo mechanism."
@@ -115,7 +115,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the expected level does not change, the system disables the dispenser temporarily and informs the Admin.", "If feedback indicates a different flavor, the system stops further dispensing and reports a fault.", "If the servo does not complete its motion, the system stops further requests and notifies the Admin.")
             minimalGuarantee ("The system does not report a successful dispense without confirming the outcome.")
             successGuarantee ("Exactly one capsule of the requested flavor is dispensed and the user is informed.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SERVO_DISPENSE"
+            // TODO: refine REQ_SERVO_DISPENSE (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase MonitorCapsuleInventory {
             description "The system detects capsule presence and maintains a count for each flavor."
@@ -124,7 +124,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If redundant observations disagree, the system marks the affected count as uncertain and blocks dispensing of that flavor until it is checked.")
             minimalGuarantee ("The system does not present uncertain stock as confirmed availability.")
             successGuarantee ("The system maintains a current count for each configured flavor.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_INVENTORY_COUNT"
+            // TODO: refine REQ_INVENTORY_COUNT (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase DetectCapsulePresence {
             description "The system reads sensor data to detect capsule presence for each flavor."
@@ -133,7 +133,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If sensor readings are missing or inconsistent, the system reports a sensor fault and marks the affected inventory as uncertain.")
             minimalGuarantee ("The system does not treat an unconfirmed sensor reading as confirmed capsule presence.")
             successGuarantee ("Capsule presence is detected independently for each configured flavor.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_CAPSULE_SENSING"
+            refine "ModuleController.R_MOD_0001"
         },
         UseCase RejectEmptyFlavorRequest {
             description "The system rejects a request for a flavor with no capsules available."
@@ -142,7 +142,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             mainScenario ("The system checks the selected flavor count.", "The system rejects the request and informs the user.", "The system leaves the servo inactive.")
             minimalGuarantee ("No servo actuation occurs for an empty flavor.")
             successGuarantee ("The user receives an unavailable notice.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_EMPTY_STOCK"
+            refine "MainController.R_MAIN_0008"
         },
         UseCase HandleFailedDispense {
             description "The system detects when a commanded capsule dispense does not change the expected inventory level."
@@ -152,7 +152,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the expected level does not change, the system identifies the failure, temporarily disables this dispenser, and informs the Admin.")
             minimalGuarantee ("Further dispensing is blocked after a failed dispense is detected.")
             successGuarantee ("A failed dispense is identified and reported.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_NO_DISPENSE"
+            refine "MainController.R_MAIN_0007"
         },
         UseCase DetectWrongFlavor {
             description "The system detects when sensor feedback does not confirm the requested flavor after dispensing."
@@ -162,7 +162,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the observed flavor does not match, the system stops further dispensing, reports a fault, and notifies the Admin.")
             minimalGuarantee ("The system does not continue dispensing after detecting a flavor mismatch.")
             successGuarantee ("An incorrect flavor is detected and reported.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_WRONG_FLAVOR"
+            // TODO: refine REQ_WRONG_FLAVOR (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase DetectSensorDisagreement {
             description "The system compares redundant sensor information and expected inventory changes to detect faults."
@@ -171,7 +171,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If observations or expected changes disagree, the system flags a fault, marks the affected inventory as uncertain, and inhibits dispensing of affected flavors.")
             minimalGuarantee ("Affected flavors remain unavailable while their inventory state is uncertain.")
             successGuarantee ("Sensor disagreement is detected and reported.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SENSOR_REDUNDANCY"
+            // TODO: refine REQ_SENSOR_REDUNDANCY (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase WarnLowStock {
             description "The system warns the Admin when a flavor reaches its low-stock threshold."
@@ -180,7 +180,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             mainScenario ("The system compares each flavor count with its configured threshold.", "The system notifies the Admin and publishes a low-stock event.")
             minimalGuarantee ("The low-stock condition is not silently ignored.")
             successGuarantee ("The Admin receives a warning for the affected flavor.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_LOW_STOCK"
+            // TODO: refine REQ_LOW_STOCK (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase RefillDispenser {
             description "An authorized Admin refills the dispenser and records the resulting inventory changes."
@@ -190,7 +190,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the refill counts disagree with sensor observations, the system flags the inventory as uncertain and requests a check.", "If the session is not authorized, the system rejects the refill operation.")
             minimalGuarantee ("An unauthorized user cannot change recorded inventory.")
             successGuarantee ("The refill and its count changes are recorded and reported.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_REFILL_EVENT"
+            // TODO: refine REQ_REFILL_EVENT (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase AuthorizeRefill {
             description "The system checks that an Admin is authenticated before allowing a refill to change inventory."
@@ -199,7 +199,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the session is missing or is not an Admin session, the system rejects the operation without changing inventory records.")
             minimalGuarantee ("An unauthorized session cannot change inventory records.")
             successGuarantee ("Only an authenticated Admin can proceed with a refill.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ADMIN_REFILL_AUTH"
+            refine "MainController.R_MAIN_0009"
         },
         UseCase PublishDispenserStatus {
             description "The dispenser publishes inventory and event information to the central MQTT server."
@@ -208,7 +208,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If the MQTT server is unavailable, the system retains local inventory and fault state, indicates the communications fault, and resumes publishing when the connection returns.")
             minimalGuarantee ("A communications outage does not erase local inventory or fault state.")
             successGuarantee ("The central MQTT server receives the latest available dispenser information.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_MQTT_STATUS"
+            refine "Server.R_SRV_0017"
         },
         UseCase HandleServerUnavailable {
             description "The system prevents dispensing when the WWW server cannot confirm a selection."
@@ -217,7 +217,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             mainScenario ("The system detects that registration was not confirmed.", "The system blocks the dispense operation.", "The system informs the user and reports the service fault when connectivity permits.")
             minimalGuarantee ("No capsule is dispensed for an unregistered selection.")
             successGuarantee ("The user receives a clear failure notice and the service fault is retained for reporting.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SERVER_UNAVAILABLE"
+            refine "MainController.R_MAIN_0011"
         },
         UseCase HandleMQTTUnavailable {
             description "The system keeps local operation state when the central MQTT server is unavailable."
@@ -225,7 +225,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             mainScenario ("The system retains the latest local inventory and fault state.", "The system indicates the communications fault.", "When the connection returns, the system resumes publishing updates.")
             minimalGuarantee ("Local inventory and fault handling continue without central MQTT connectivity.")
             successGuarantee ("Queued or latest state is published after reconnection.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_MQTT_OUTAGE"
+            refine "Server.R_SRV_0018"
         },
         UseCase RecoverAfterPowerLoss {
             description "The dispenser returns to a safe state and reconciles inventory after power is restored."
@@ -234,7 +234,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If reconciliation fails or sensor information disagrees, the system keeps affected flavors unavailable and reports a fault.")
             minimalGuarantee ("The actuator does not dispense during recovery before inventory reconciliation.")
             successGuarantee ("The dispenser resumes operation with reconciled inventory.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SAFE_RESTART"
+            // TODO: refine REQ_SAFE_RESTART (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase HandleServoJam {
             description "The system detects a servo that does not complete or persistently actuates."
@@ -243,7 +243,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             extensions ("If servo movement does not complete or persists beyond the interval, the system stops further dispense requests and notifies the Admin.")
             minimalGuarantee ("No further dispense request is issued after a servo jam is detected.")
             successGuarantee ("The servo fault is detected and reported.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_SERVO_JAM"
+            // TODO: refine REQ_SERVO_JAM (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
         UseCase ConfirmUserOutcome {
             description "The system gives the user clear confirmation or rejection of a flavor selection and dispense outcome."
@@ -251,7 +251,7 @@ UCModel SmartCoffeeCapsulesDispenserUseCases {
             mainScenario ("The system determines the selection or dispense result.", "The system displays a clear confirmation or rejection to the user.")
             minimalGuarantee ("The user is not left without a result message.")
             successGuarantee ("The user receives clear feedback about the action outcome.")
-            refine "SmartCoffeeCapsulesDispenser.REQ_ACCESSIBILITY"
+            refine "MainController.R_MAIN_0010"
         }
     }
     actor {
