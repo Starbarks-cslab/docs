@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+actor "User" as actor_User
+
+rectangle "MainControllerUseCases" as uc_model_MainControllerUseCases #F4F6F7 {
+  usecase "AuthenticateUser\nA user presents an NFC card to\nstart an authenticated\ndispenser session." as uc_AuthenticateUser #D6EAF8
+  usecase "RejectInvalidCard\nThe system rejects an unknown\nor invalid NFC card." as uc_RejectInvalidCard #D6EAF8
+  usecase "SelectFlavor\nAn authenticated user selects\na capsule flavor." as uc_SelectFlavor #D6EAF8
+  usecase "RegisterCapsuleRequest\nThe system records a user's\nflavor selection with the WWW\nserver before dispensing." as uc_RegisterCapsuleRequest #FCF3CF
+  usecase "DispenseCapsule\nThe dispenser releases one\ncapsule of the registered\nflavor using its servo\nmechanism." as uc_DispenseCapsule #FCF3CF
+  usecase "RejectEmptyFlavorRequest\nThe system rejects a request\nfor a flavor with no capsules\navailable." as uc_RejectEmptyFlavorRequest #D6EAF8
+  usecase "ConfirmUserOutcome\nThe system gives the user\nclear confirmation or\nrejection of a flavor\nselection and dispense\noutcome." as uc_ConfirmUserOutcome #D6EAF8
+}
+
+rectangle "MainController.R_MAIN_0001\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0001 #D6EAF8
+rectangle "MainController.R_MAIN_0002\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0002 #D6EAF8
+rectangle "MainController.R_MAIN_0003\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0003 #D6EAF8
+rectangle "MainController.R_MAIN_0008\n--\nDRAFT | HIGH" as req_MainController_R_MAIN_0008 #D6EAF8
+rectangle "MainController.R_MAIN_0010\n--\nDRAFT | MEDIUM" as req_MainController_R_MAIN_0010 #D6EAF8
+
+actor_User --> uc_AuthenticateUser
+actor_User --> uc_RejectInvalidCard
+actor_User --> uc_SelectFlavor
+actor_User --> uc_RegisterCapsuleRequest
+actor_User --> uc_DispenseCapsule
+actor_User --> uc_RejectEmptyFlavorRequest
+actor_User --> uc_ConfirmUserOutcome
+uc_AuthenticateUser ..> req_MainController_R_MAIN_0001 : refines
+uc_RejectInvalidCard ..> req_MainController_R_MAIN_0002 : refines
+uc_SelectFlavor ..> req_MainController_R_MAIN_0003 : refines
+uc_RejectEmptyFlavorRequest ..> req_MainController_R_MAIN_0008 : refines
+uc_ConfirmUserOutcome ..> req_MainController_R_MAIN_0010 : refines
+@enduml
