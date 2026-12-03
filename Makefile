@@ -33,8 +33,8 @@ all: build report
 
 setup: .cache/plantuml.jar
 	$(PYTHON) -m venv .venv
-	$(VENV_PYTHON) -m pip install -e ./external/xtext-build-tool
-	mvn --batch-mode -f external/xtext-build-tool/tools/ocl-bridge/pom.xml -Dmaven.compiler.source=17 -Dmaven.compiler.target=17 package
+	$(VENV_PYTHON) -m pip install -e ./tools/xtext-build-tool
+	mvn --batch-mode -f tools/xtext-build-tool/tools/ocl-bridge/pom.xml -Dmaven.compiler.source=17 -Dmaven.compiler.target=17 package
 
 validate: setup
 	$(RAMDE) --metamodel-dir "$(METAMODELS_DIR)" check "$(MODEL_DIR)"
