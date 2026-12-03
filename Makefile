@@ -21,7 +21,7 @@ validate: setup
 build: validate
 	.venv/bin/ramde health
 	dot -V
-	.venv/bin/ramde --metamodel-dir "$(METAMODELS_DIR)" build "$(MODEL_DIR)" --out "$(OUT_DIR)" --links none --output diagram --output pdf --output srs
+	.venv/bin/ramde --metamodel-dir "$(METAMODELS_DIR)" build "$(MODEL_DIR)" --out "$(OUT_DIR)" --links none --output diagram --output pdf --output srs --output protocol --output json
 	.venv/bin/ramde --metamodel-dir "$(METAMODELS_DIR)" build "$(MODEL_DIR)/Server.rest" --out "$(OUT_DIR)" --links none --output http
 	cp .github/pages/index.html "$(OUT_DIR)/index.html"
 	touch "$(OUT_DIR)/.nojekyll"
