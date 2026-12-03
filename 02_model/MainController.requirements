@@ -147,7 +147,7 @@ ReqModel MainController
     hazards {
         Hazard "H_MAIN_0001"
         {
-            description "An unknown user requests a capsule or a user changes stock without authorization. Mitigation: reject invalid identities and restrict refill operations to the authenticated Admin. Coverage: SPECIFIED."
+            description "An unknown user requests a capsule or a user changes stock without authorization. Mitigation: reject invalid identities and restrict refill operations to the authenticated Admin."
             risk {
                 description "Capsules are dispensed or stock is changed without authorization, causing financial loss and inaccurate inventory."
                 likelihood MEDIUM
@@ -156,7 +156,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0002"
         {
-            description "The WWW server is unavailable and a selection cannot be recorded. Mitigation: do not dispense without confirmed registration, inform the user, and report the fault when possible. Coverage: SPECIFIED."
+            description "The WWW server is unavailable and a selection cannot be recorded. Mitigation: do not dispense without confirmed registration, inform the user, and report the fault when possible."
             risk {
                 description "Users cannot obtain capsules while the server is unreachable, interrupting the service."
                 likelihood MEDIUM
@@ -165,7 +165,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0003"
         {
-            description "A flavor is depleted but remains available for selection or is reported as in stock. Mitigation: cross-check sensor observations and inventory counts, reject empty-stock requests, and warn at the configured threshold. Coverage: SPECIFIED."
+            description "A flavor is depleted but remains available for selection or is reported as in stock. Mitigation: cross-check sensor observations and inventory counts, reject empty-stock requests, and warn at the configured threshold."
             risk {
                 description "A user selects a flavor that cannot be dispensed and receives no capsule."
                 likelihood HIGH
@@ -174,7 +174,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0004"
         {
-            description "A capsule is requested but not dispensed, indicated by no expected inventory-level change. Mitigation: detect the failed dispense, temporarily disable the dispenser, and inform the Admin. Coverage: SPECIFIED."
+            description "A capsule is requested but not dispensed, indicated by no expected inventory-level change. Mitigation: detect the failed dispense, temporarily disable the dispenser, and inform the Admin."
             risk {
                 description "The user is charged for a capsule that is not delivered."
                 likelihood MEDIUM
@@ -183,7 +183,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0005"
         {
-            description "A sensor is stuck, inaccurate, or inconsistent with a second information source. Mitigation: detect disagreement, mark inventory as uncertain, and inhibit dispensing of affected flavors until checked. Coverage: SPECIFIED."
+            description "A sensor is stuck, inaccurate, or inconsistent with a second information source. Mitigation: detect disagreement, mark inventory as uncertain, and inhibit dispensing of affected flavors until checked."
             risk {
                 description "Inventory counts become unreliable, giving wrong availability information or attempting to dispense from an empty slot."
                 likelihood LOW
@@ -192,7 +192,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0006"
         {
-            description "The servo jams, moves incompletely, or remains actuated. Mitigation: use actuator position or motion feedback, stop further requests after a timeout, and notify the Admin. Feedback hardware and tests remain to be selected. Coverage: PARTIAL."
+            description "The servo jams, moves incompletely, or remains actuated. Mitigation: use actuator position or motion feedback, stop further requests after a timeout, and notify the Admin. Feedback hardware and tests remain to be selected."
             risk {
                 description "The mechanism is damaged or keeps actuating, which may injure a user or waste capsules."
                 likelihood LOW
