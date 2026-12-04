@@ -1,10 +1,14 @@
 ProtocolModel:
     'Protocol' name=ID '{'
-        'participants' '{' participants+=Participant[','] '}'
+        'participants' '{'
+            participants+=Participant[',']
+        '}'
         ('mqtt' '{'
             'brokers' '{' brokers+=Broker[','] '}'
             'routes' '{' routes+=Route[','] '}'
-            'topics' '{' topics+=Topic[','] '}'
+            'topics' '{'
+                topics+=Topic[',']
+            '}'
         '}')?
         ('ble' '{' services+=BleService[','] '}')?
     '}'

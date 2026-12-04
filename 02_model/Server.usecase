@@ -1,6 +1,7 @@
 UCModel ServerUseCases {
     contains {
-        UseCase AuthenticateUser {
+        UseCase "UC_SRV_0001" {
+            title "Authenticate User"
             description "The server authenticates a user using their card credentials."
             trigger "A user submits card credentials."
             mainScenario ("The server checks the credentials.", "The server returns the authentication result.")
@@ -8,40 +9,46 @@ UCModel ServerUseCases {
             successGuarantee ("A valid user is authenticated.")
             refine "Server.R_SRV_0007"
         },
-        UseCase ManageUsersAndBudgets {
+        UseCase "UC_SRV_0002" {
+            title "Read Remaining Budget"
+            description "A user checks their remaining capsule budget."
+            trigger "An authenticated user requests their budget."
+            mainScenario ("The server retrieves the user's remaining budget.", "The server returns the budget.")
+            refine "Server.R_SRV_0006"
+        },
+        UseCase "UC_SRV_0003" {
+            title "Manage Users and Budgets"
             description "An admin manages user accounts and capsule budgets."
             trigger "An admin requests a user or budget change."
             preconditions ("The admin is authenticated and authorized.")
             mainScenario ("The server applies the requested user or budget change.", "The server confirms the result.")
             refine "Server.R_SRV_0004"
         },
-        UseCase ReadRemainingBudget {
-            description "A user checks their remaining capsule budget."
-            trigger "An authenticated user requests their budget."
-            mainScenario ("The server retrieves the user's remaining budget.", "The server returns the budget.")
-            refine "Server.R_SRV_0006"
-        },
-        UseCase ManageDevices {
+        UseCase "UC_SRV_0004" {
+            title "Manage Devices"
             description "An admin manages device records and module settings."
             trigger "An admin requests a device or module configuration change."
             preconditions ("The admin is authenticated and authorized.")
             mainScenario ("The server applies the requested device or module change.", "The server confirms the result.")
             refine "Server.R_SRV_0002"
         },
-        UseCase ViewDeviceWarnings {
+        UseCase "UC_SRV_0005" {
+            title "View Device Warnings"
             description "An authorized client views warnings for a device."
             trigger "An authorized client requests device warnings."
             mainScenario ("The server retrieves the device's recorded warnings.", "The server returns the warnings.")
             refine "Server.R_SRV_0009"
         },
-        UseCase ProcessDeviceUpdates {
+        UseCase "UC_SRV_0006" {
+            title "Process Device Updates"
             description "The server processes device status and operation events."
             trigger "The server receives a device status or event."
             mainScenario ("The server validates the update.", "The server updates device, inventory, budget, and warning records as needed.")
             extensions ("If the update is invalid or identifies an unknown device, the server leaves stored records unchanged.")
             refine "Server.R_SRV_0010"
         },
-        UseCase PublishMonitoringUpdates {
+        UseCase "UC_SRV_0007" {
+            title "Publish Monitoring Updates"
             description "The server publishes changed monitoring information to the central MQTT server."
             trigger "Inventory, status, or warning information changes."
             mainScenario ("The server publishes the updated information with the device identity.")
@@ -51,16 +58,16 @@ UCModel ServerUseCases {
     }
     actor {
         Actor User {
-            acts (AuthenticateUser, ReadRemainingBudget)
+            acts ("UC_SRV_0001", "UC_SRV_0002")
         },
         Actor Admin {
-            acts (ManageUsersAndBudgets, ManageDevices, ViewDeviceWarnings)
+            acts ("UC_SRV_0003", "UC_SRV_0004", "UC_SRV_0005")
         },
         Actor Dispenser {
-            acts (ProcessDeviceUpdates)
+            acts ("UC_SRV_0006")
         },
         Actor MQTTServer {
-            acts (PublishMonitoringUpdates)
+            acts ("UC_SRV_0007")
         }
     }
 }
