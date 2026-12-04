@@ -80,7 +80,7 @@
   \large CSLAB Group 2 Report\\[2em]
   \includegraphics[width=0.5\linewidth]{starbarks.png}}
 \author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
-\date{\today}
+\date{4 December 2026}
 
 \begin{document}
 
@@ -107,7 +107,7 @@
 
 Each acronym is expanded the first time it is used in the text. The following is
 the list of acronyms that could not be expanded at their first use, because it is
-in a figure, a table, a heading or text generated from the models: ADC (Analog-to-Digital Converter), API (Application Programming Interface), ATT (Attribute Protocol), BLE (Bluetooth Low Energy), CCW (Counterclockwise), CRUD (Create, Read, Update and Delete), CW (Clockwise), GATT (Generic Attribute Profile), GPIO (General-Purpose Input/Output), ID (Identifier), IP (Internet Protocol), IR (Infrared), JSON (JavaScript Object Notation), LCD (Liquid Crystal Display), LE (Low Energy), MCU (Microcontroller Unit), MQTT (Message Queuing Telemetry Transport), MTU (Maximum Transmission Unit), PWM (Pulse-Width Modulation), REST (Representational State Transfer), SQL (Structured Query Language), TLS (Transport Layer Security), USB (Universal Serial Bus), UUID (Universally Unique Identifier), WWW (World Wide Web).
+in a figure, a table, a heading or text generated from the models: ADC (Analog-to-Digital Converter), API (Application Programming Interface), ATT (Attribute Protocol), BLE (Bluetooth Low Energy), CCW (Counterclockwise), CRUD (Create, Read, Update and Delete), CSLAB (Critical Systems Lab), CW (Clockwise), GATT (Generic Attribute Profile), GPIO (General-Purpose Input/Output), ID (Identifier), IP (Internet Protocol), IR (Infrared), JSON (JavaScript Object Notation), LCD (Liquid Crystal Display), LE (Low Energy), MCU (Microcontroller Unit), MQTT (Message Queuing Telemetry Transport), MTU (Maximum Transmission Unit), PWM (Pulse-Width Modulation), REST (Representational State Transfer), SQL (Structured Query Language), TLS (Transport Layer Security), USB (Universal Serial Bus), UUID (Universally Unique Identifier), WWW (World Wide Web).
 
 {\small
 \begin{longtable}{@{}>{\bfseries}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.77\linewidth}@{}}
@@ -128,9 +128,12 @@ ADC & Analog-to-Digital Converter \\
 API & Application Programming Interface \\
 ATT & Attribute Protocol \\
 BLE & Bluetooth Low Energy \\
+CCSAR & Critical Computer Systems Architectures \\
 CCW & Counterclockwise \\
 CI/CD & Continuous Integration and Continuous Deployment \\
+COMCS & Communication Technologies for Critical Systems \\
 CRUD & Create, Read, Update and Delete \\
+CSLAB & Critical Systems Lab \\
 CW & Clockwise \\
 EARS & Easy Approach to Requirements Syntax \\
 GATT & Generic Attribute Profile \\
@@ -153,8 +156,10 @@ PDF & Portable Document Format \\
 PNG & Portable Network Graphics \\
 PWM & Pulse-Width Modulation \\
 QoS & Quality of Service \\
+RAMDE & Requirements and Model-driven Engineering \\
 REST & Representational State Transfer \\
 RISC & Reduced Instruction Set Computer \\
+RTESY & Real-time and Embedded Systems \\
 SQL & Structured Query Language \\
 TLS & Transport Layer Security \\
 URL & Uniform Resource Locator \\
@@ -175,29 +180,31 @@ faults across several dispensers.
 This chapter has three sections. \secref{sec:intro:cm} describes how the
 project is managed: the repositories, the planning board and the continuous integration and continuous deployment (CI/CD) pipeline
 that validates the models and builds this report. \secref{sec:intro:planned}
-summarises the work planned for each course. \secref{sec:intro:arch} presents
+summarizes the work planned for each course. \secref{sec:intro:arch} presents
 the system architecture: how the system is deployed and the components of the
 capsule dispenser and the server.
 
 The following chapters cover the work done for each course:
-\chapref{ch:ramde}, \chapref{ch:comcs}, \chapref{ch:rtesy} and
-\chapref{ch:ccsar}. Sections \secnum{sec:ramde:mc} to~\secnum{sec:ramde:server}
+\chapref{ch:ramde} (Requirements and Model-driven Engineering),
+\chapref{ch:comcs} (Communication Technologies for Critical Systems),
+\chapref{ch:rtesy} (Real-time and Embedded Systems) and
+\chapref{ch:ccsar} (Critical Computer Systems Architectures). Sections \secnum{sec:ramde:mc} to~\secnum{sec:ramde:server}
 (pages \pageref{sec:ramde:mc}--\pageref{pg:ramde:gen:end}) and Sections
 \secnum{sec:comcs:protocol} and~\secnum{sec:comcs:rest} (pages
 \pageref{sec:comcs:protocol}--\pageref{pg:comcs:gen:end}) are almost completely
-generated from the system models. They are useful for reference and for easier
-understanding the system and its behavior, but do not contain much relevant and
-concentrated information. Please consider them as supplementary material rather 
-than the main source of insights.
+generated from the system models. They are useful as a reference and make the
+system and its behavior easier to understand, but they contain little concentrated
+analysis. Please treat them as supplementary material rather than as the main
+source of insight.
 
 \section{Configuration Management}\label{sec:intro:cm}
 
-This section describes where the project artefacts are kept, how the work is
+This section describes where the project artifacts are kept, how the work is
 planned, and how the documentation is built and published.
 
 \subsection{Repositories}
 
-All project artefacts are kept under version control in the
+All project artifacts are kept under version control in the
 \href{https://github.com/Starbucks-vComics}{Starbucks-vComics} GitHub organization
 (\url{https://github.com/Starbucks-vComics}), which holds the following
 repositories:
@@ -229,16 +236,16 @@ repositories of the organization:
 A GitHub Actions pipeline in the docs repository runs on every push and pull
 request. It first validates the models against their metamodels and Object Constraint Language (OCL)
 constraints. If validation passes, it generates the diagrams and model
-documentation, and in parallel generates the report artefacts (tables of
+documentation, and in parallel generates the report artifacts (tables of
 requirements, hazards, use cases, protocol messages and REST endpoints) and
-compiles this report to Portable Document Format (PDF). Both outputs are kept as build artefacts. On the
+compiles this report to Portable Document Format (PDF). Both outputs are kept as build artifacts. On the
 default branch, the pipeline also publishes the generated documentation and the
 report to GitHub Pages, at
 \url{https://starbucks-vcomics.github.io/docs/}.
 
 \section{Planned Work}\label{sec:intro:planned}
 
-This section summarises the work planned for the next phase of the project in each
+This section summarizes the work planned for the next phase of the project in each
 course.
 
 \subsection{RAMDE}
@@ -246,7 +253,7 @@ course.
 The domain model of the system (\secref{sec:ramde:domain}) will be created,
 together with state machines for the main controller and the module controllers.
 The state machines will model the two operation modes planned for the controllers,
-Idle and Working, the transitions between them, and the behaviour allowed in each
+Idle and Working, the transitions between them, and the behavior allowed in each
 mode, such as running the built-in self-tests only in Idle mode.
 
 \subsection{COMCS}
@@ -254,7 +261,7 @@ mode, such as running the built-in self-tests only in Idle mode.
 We plan to remove the MQTT fallback through the EMQX cloud broker. This feature
 adds little to the project: it concerns the server infrastructure rather than the
 embedded devices. More server-side work would mostly repeat well-known topics, such
-as REST APIs, databases and logging, which we have already practised and which
+as REST APIs, databases and logging, which we have already practiced and which
 offer little to learn. The project will benefit more from features closer to the
 embedded devices.
 
@@ -318,7 +325,7 @@ user and device tables.
 This chapter presents the models of the system. Each system part (Main Controller,
 Module Controller and Server) has its own use cases, requirements and hazards.
 
-The modelling languages are defined as grammars in
+The modeling languages are defined as grammars in
 \href{https://textx.github.io/textX/}{textX}, a Python tool for building
 domain-specific languages. The metamodels are kept in the \texttt{01\_metamodels}
 folder of the docs repository: one textX grammar (\texttt{.tx}) per language, such
@@ -339,7 +346,7 @@ images and \texttt{.tex} files directly, so it always matches the models.
 The domain model describes the main concepts of the system and their relations.
 \IfGenerated{SmartCoffeeCapsulesDispenser.domain.png}
   {It is shown in Figure~\ref{fig:ramde:domain}.}
-  {It has not been modelled yet.}
+  {It has not been modeled yet.}
 \generatedfigure{SmartCoffeeCapsulesDispenser.domain.png}{Domain model}{fig:ramde:domain}
 
 \clearpage
@@ -354,7 +361,7 @@ commands the modules to dispense.
   {Figure~\ref{fig:ramde:mc:uc} shows the use cases of the Main Controller and the
    requirements they refine.
    \fullpagefigure{\gendir/MainController.usecase.png}{Main Controller use cases}{fig:ramde:mc:uc}}
-  {The use cases of the Main Controller have not been modelled yet.
+  {The use cases of the Main Controller have not been modeled yet.
    \missingartifact{MainController.usecase.png}}
 
 \Needspace{10\baselineskip}
@@ -388,7 +395,7 @@ dispense with the IR sensor.
 \IfGenerated{ModuleController.usecase.png}
   {Figure~\ref{fig:ramde:modc:uc} shows the use cases of the Module Controller and the
    requirements they refine.}
-  {The use cases of the Module Controller have not been modelled yet.}
+  {The use cases of the Module Controller have not been modeled yet.}
 \generatedfigure{ModuleController.usecase.png}{Module Controller use cases}{fig:ramde:modc:uc}
 
 \Needspace{10\baselineskip}
@@ -420,7 +427,7 @@ users, manages user budgets and devices, records stock events and raises warning
 \IfGenerated{Server.usecase.png}
   {Figure~\ref{fig:ramde:srv:uc} shows the use cases of the Server and the
    requirements they refine.}
-  {The use cases of the Server have not been modelled yet.}
+  {The use cases of the Server have not been modeled yet.}
 \generatedfigure{Server.usecase.png}{Server use cases}{fig:ramde:srv:uc}
 
 \begin{landscapepage}
@@ -562,7 +569,7 @@ connect to the microcontrollers.
       Position control moves a gate a known angle and back, releasing exactly one capsule;
       inexpensive and driven directly by the MCU's PWM. \\
     \addlinespace
-    LCD Display & Main \mbox{(ESP32-S3)} & Display output & Shows menus, results and faults &
+    LCD & Main \mbox{(ESP32-S3)} & Display output & Shows menus, results and faults &
       Gives the user clear confirmation or rejection of each action (R\_MAIN\_0010). \\
     \addlinespace
     Green and Red Status LEDs & Main \mbox{(ESP32-S3)} & GPIO, on/off & Show the dispenser state at a glance &
@@ -661,7 +668,7 @@ by its payload fields.}
    Server exposes over HTTPS. For each endpoint it gives the Hypertext Transfer Protocol (HTTP) method, the path, its
    purpose and the response codes it can return. All paths are relative to the base Uniform Resource Locator (URL)
    shown before the table.\par}
-  {The REST API has not been modelled yet.}
+  {The REST API has not been modeled yet.}
 \generatedtable{Server.rest.tex}
 \label{pg:comcs:gen:end}
 
@@ -709,7 +716,7 @@ reporting, and built-in self-tests.
     S3-04 & Module Receiver & Receives data from the modules. & BLE & Aperiodic \\
     \addlinespace
     S3-05 & Status and Logging & Updates the peripherals with the current status. &
-      Serial Console \newline LEDs \newline LCD Display & Periodic \\
+      Serial Console \newline LEDs \newline LCD & Periodic \\
     \addlinespace
     S3-06 & Built-In Self-Tests & Periodically verifies the peripheral status. & All peripherals & Periodic \\
     \bottomrule
