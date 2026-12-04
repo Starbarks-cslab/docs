@@ -8,9 +8,12 @@ UCModel:
     '}'
 ;
 
+// A use case is identified like a requirement: an ID such as "UC_MAIN_0001" and a
+// human-readable title such as "Authenticate User". Includes and actors refer to the ID.
 UseCase:
     'UseCase' name=EString
     '{'
+        ('title' title=EString)?
         ('boundary' boundary=EString)?
         ('description' description=EString)?
         ('trigger' trigger=EString)?

@@ -9,6 +9,7 @@ from textx.exceptions import TextXError, TextXSemanticError
 
 from .. import paths
 from ..dsl.spec import DSLSpec
+from ..latex import UseCasesLatexRenderer
 from ..plantuml.output import PlantUMLDiagramRenderer
 
 _CACHE: dict[Path, tuple[tuple[int, int], object]] = {}
@@ -107,6 +108,6 @@ SPEC = DSLSpec(
     description="Use-case DSL (UCModel / UseCase / Actor).",
     configure=configure,
     renderer=UseCasesPumlRenderer(),
-    output_renderers={"diagram": PlantUMLDiagramRenderer()},
+    output_renderers={"diagram": PlantUMLDiagramRenderer(), "latex": UseCasesLatexRenderer()},
     ocl="usecase.ocl",
 )

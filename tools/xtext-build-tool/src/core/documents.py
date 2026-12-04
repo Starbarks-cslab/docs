@@ -177,7 +177,9 @@ def _external_trace(related_models) -> dict[str, list[str]]:
         if type(related).__name__ == "UCModel":
             for use_case in related.contains:
                 if use_case.refine:
-                    add(use_case.refine, f"Use case: {use_case.name}")
+                    title = getattr(use_case, "title", None)
+                    add(use_case.refine,
+                        f"Use case: {use_case.name}" + (f" ({title})" if title else ""))
         elif type(related).__name__ == "StateMachineModel":
             for state in related.states:
                 for requirement in state.satisfies:

@@ -1,6 +1,7 @@
 UCModel ModuleControllerUseCases {
     contains {
-        UseCase RequestCapsule {
+        UseCase "UC_MOD_0001" {
+            title "Request Capsule"
             boundary "Main Controller"
             trigger "An authenticated user submits a flavor selection."
             preconditions ("The user has an authenticated session.", "A flavor has been selected.")
@@ -8,9 +9,10 @@ UCModel ModuleControllerUseCases {
             extensions ("If the WWW server does not confirm registration, the main controller does not request a dispense.")
             minimalGuarantee ("The main controller does not request a dispense unless the WWW server confirms registration.")
             successGuarantee ("The selection is registered and the main controller receives a verified dispense result.")
-            include (GetCapsuleWeight, DispenseCapsule, WasCapsuleDispensed)
+            include ("UC_MOD_0002", "UC_MOD_0003", "UC_MOD_0004")
         },
-        UseCase GetCapsuleWeight {
+        UseCase "UC_MOD_0002" {
+            title "Get Capsule Weight"
             boundary "Module Controller"
             description "The module controller reads the total capsule weight for a flavor."
             trigger "The main controller requests the capsule weight."
@@ -19,7 +21,8 @@ UCModel ModuleControllerUseCases {
             successGuarantee ("The main controller receives the total capsule weight for the requested flavor.")
             refine "ModuleController.R_MOD_0001"
         },
-        UseCase DispenseCapsule {
+        UseCase "UC_MOD_0003" {
+            title "Dispense Capsule"
             boundary "Module Controller"
             description "The module controller moves the servo to release one capsule."
             trigger "The main controller requests one capsule."
@@ -29,7 +32,8 @@ UCModel ModuleControllerUseCases {
             successGuarantee ("One capsule is released.")
             refine "ModuleController.R_MOD_0002"
         },
-        UseCase WasCapsuleDispensed {
+        UseCase "UC_MOD_0004" {
+            title "Was Capsule Dispensed"
             boundary "Module Controller"
             description "The module controller checks the weight change after a dispense."
             trigger "The servo completes a dispense attempt."
@@ -42,7 +46,7 @@ UCModel ModuleControllerUseCases {
     }
     actor {
         Actor User {
-            acts (RequestCapsule)
+            acts ("UC_MOD_0001")
         }
     }
 }

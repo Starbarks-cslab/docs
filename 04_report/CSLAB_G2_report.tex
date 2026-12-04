@@ -137,6 +137,7 @@ The domain model describes the main concepts of the system and their relations.
 \generatedfigure{SmartCoffeeCapsulesDispenser.domain.png}{Domain model}{fig:ramde:domain}
 
 \clearpage
+\begin{landscapepage}
 \section{Main Controller}
 The Main Controller runs on the ESP32-S3 of each dispenser. It handles user
 authentication and flavor selection, checks the user's budget with the server, and
@@ -145,9 +146,16 @@ commands the modules to dispense.
 \subsection{Main Controller Use Cases}
 \IfGenerated{MainController.usecase.png}
   {Figure~\ref{fig:ramde:mc:uc} shows the use cases of the Main Controller and the
-   requirements they refine.}
-  {The use cases of the Main Controller have not been modelled yet.}
-\generatedfigure{MainController.usecase.png}{Main Controller use cases}{fig:ramde:mc:uc}
+   requirements they refine.
+   \fullpagefigure{\gendir/MainController.usecase.png}{Main Controller use cases}{fig:ramde:mc:uc}}
+  {The use cases of the Main Controller have not been modelled yet.
+   \missingartifact{MainController.usecase.png}}
+
+\Needspace{10\baselineskip}
+\IfGenerated{MainController.usecase.tex}
+  {Table~\ref{tab:uc:MainControllerUseCases} details each use case of the Main Controller.}{}
+\generatedtable{MainController.usecase.tex}
+\end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Main Controller Requirements}
@@ -164,7 +172,7 @@ them.
 \generatedtable{MainController.hazards.tex}
 \end{requirementspage}
 
-\clearpage
+\begin{landscapepage}
 \section{Module Controller}
 The Module Controller runs on the ESP32-C3 of each flavor module. It weighs the
 capsules in stock, drives the servo that dispenses a capsule, and confirms each
@@ -176,6 +184,12 @@ dispense with the IR sensor.
    requirements they refine.}
   {The use cases of the Module Controller have not been modelled yet.}
 \generatedfigure{ModuleController.usecase.png}{Module Controller use cases}{fig:ramde:modc:uc}
+
+\Needspace{10\baselineskip}
+\IfGenerated{ModuleController.usecase.tex}
+  {Table~\ref{tab:uc:ModuleControllerUseCases} details each use case of the Module Controller.}{}
+\generatedtable{ModuleController.usecase.tex}
+\end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Module Controller Requirements}
@@ -202,6 +216,13 @@ users, manages user budgets and devices, records stock events and raises warning
    requirements they refine.}
   {The use cases of the Server have not been modelled yet.}
 \generatedfigure{Server.usecase.png}{Server use cases}{fig:ramde:srv:uc}
+
+\begin{landscapepage}
+\Needspace{10\baselineskip}
+\IfGenerated{Server.usecase.tex}
+  {Table~\ref{tab:uc:ServerUseCases} details each use case of the Server.}{}
+\generatedtable{Server.usecase.tex}
+\end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Server Requirements}
@@ -401,20 +422,40 @@ nodes and Figure~\ref{fig:intro:server} (Server component diagram) for the serve
 
 \section{MQTT and BLE Protocol Contract}
 
-The following contract is generated from
-\texttt{02\_model/CapsuleDispenser.protocol}. It models MQTT communication from
-the main and module controllers to the server's Mosquitto broker, the main
-controller's EMQX fallback and the server bridge, as well as BLE commands and
-status between the main controller and its modules. The HTTPS/REST interface is
-modelled separately in \texttt{Server.rest}.
+This section specifies the messages the system exchanges over MQTT and BLE. Over
+MQTT, the main and module controllers publish to the server's Mosquitto broker, with
+the EMQX cloud broker as the main controller's fallback and a server bridge between
+the two. Over BLE, the main controller sends commands to its modules and receives
+their status. The following subsections list the protocol participants, the MQTT
+brokers and the routes between them, and then each MQTT topic and BLE characteristic
+with its payload fields. The HTTPS/REST interface is described
+separately in Section~\ref{sec:comcs:rest}.
+
+% Introductions the generated contract places after its Participants,
+% MQTT Brokers and Routes, and MQTT Topics headings.
+\newcommand{\protocolParticipantsIntro}{The protocol has three participants: the
+main controller of each dispenser, its module controllers and the server. They are
+listed in the table below.}
+\newcommand{\protocolMqttIntro}{The controllers publish to the Mosquitto broker on
+the server through Tailscale Funnel. The main controller falls back to the EMQX cloud
+broker when Mosquitto is unreachable, and the server bridges the two brokers. The
+brokers and the routes between the participants and the brokers are listed below.}
+\newcommand{\protocolTopicsIntro}{Each MQTT topic below is described by its topic
+name, publisher, subscribers, routes and delivery settings (QoS and retain), followed
+by its payload fields.}
 
 \input{\gendir/CapsuleDispenser.protocol.tex}
 
-\section{REST API Endpoints}
+\Needspace{16\baselineskip}
+\section{REST API Endpoints}\label{sec:comcs:rest}
 
-The following endpoint summary is generated from \texttt{02\_model/Server.rest}.
-
-\input{\gendir/Server.rest.tex}
+\IfGenerated{Server.rest.tex}
+  {Table~\ref{tab:rest:ServerApi:endpoints} below is a summary of the REST API that the
+   Server exposes over HTTPS. For each endpoint it gives the HTTP method, the path, its
+   purpose and the response codes it can return. All paths are relative to the base URL
+   shown before the table.\par}
+  {The REST API has not been modelled yet.}
+\generatedtable{Server.rest.tex}
 
 
 \chapter{RTESY}\label{ch:rtesy}

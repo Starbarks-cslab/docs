@@ -1,22 +1,25 @@
 UCModel MainControllerUseCases {
     contains {
-        UseCase AuthenticateUser {
+        UseCase "UC_MAIN_0001" {
+            title "Authenticate User"
             description "A user presents an NFC card to start an authenticated dispenser session."
             trigger "The user presents an NFC card to the reader."
             mainScenario ("The reader sends the card identifier as USB keyboard input.", "The system checks the identifier.", "The system accepts or rejects the user.")
             minimalGuarantee ("An invalid card does not start a session or dispense a capsule.")
             successGuarantee ("The card is either accepted with an active session or rejected.")
-            include (AcceptUser, RejectUser)
+            include ("UC_MAIN_0002", "UC_MAIN_0003")
             refine "MainController.R_MAIN_0001"
         },
-        UseCase AcceptUser {
+        UseCase "UC_MAIN_0002" {
+            title "Accept User"
             description "The system accepts a valid NFC card and starts a user session."
             trigger "The presented card identifier is valid."
             mainScenario ("The system establishes a user session.", "The system displays available flavors.")
             minimalGuarantee ("A session is only started for a valid identifier.")
             successGuarantee ("A valid user has an active session.")
         },
-        UseCase RejectUser {
+        UseCase "UC_MAIN_0003" {
+            title "Reject User"
             description "The system rejects an unknown or invalid NFC card."
             trigger "The presented card identifier is unknown or invalid."
             mainScenario ("The system fails to authenticate the identifier.", "The system denies the session and displays a rejection.")
@@ -24,7 +27,8 @@ UCModel MainControllerUseCases {
             successGuarantee ("The invalid login attempt is rejected.")
             refine "MainController.R_MAIN_0002"
         },
-        UseCase SelectFlavor {
+        UseCase "UC_MAIN_0004" {
+            title "Select Flavor"
             description "An authenticated user selects a capsule flavor."
             trigger "The user selects a flavor from the available options."
             preconditions ("The user has an authenticated session.")
@@ -32,34 +36,38 @@ UCModel MainControllerUseCases {
             extensions ("If the flavor is unavailable, the system rejects the request without actuating the servo.", "If sensor information is uncertain, the system blocks the request and reports that the flavor needs checking.")
             minimalGuarantee ("The system does not actuate the servo for a rejected or uncertain selection.")
             successGuarantee ("The user's selected flavor is confirmed for processing.")
-            include (RegisterCapsuleRequest)
+            include ("UC_MAIN_0005")
             refine "MainController.R_MAIN_0003"
         },
-        UseCase RegisterCapsuleRequest {
+        UseCase "UC_MAIN_0005" {
+            title "Register Capsule Request"
             description "The system records a user's flavor selection with the WWW server before dispensing."
             trigger "An authenticated user submits a flavor selection."
             preconditions ("The user has an authenticated session.", "A flavor has been selected.")
             mainScenario ("The system sends the user identifier, flavor, dispenser identifier, and selection time to the WWW server.", "The system handles the WWW server's answer as a successful or failed request.")
             minimalGuarantee ("A selection is not dispensed unless the WWW server confirms its registration.")
             successGuarantee ("The selection is either recorded and authorized for dispensing, or refused.")
-            include (CapsuleRequestSuccessful, CapsuleRequestFail)
+            include ("UC_MAIN_0006", "UC_MAIN_0007")
             // TODO: refine REQ_SELECTION_REGISTER (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
-        UseCase CapsuleRequestSuccessful {
+        UseCase "UC_MAIN_0006" {
+            title "Capsule Request Successful"
             description "The WWW server confirms the capsule request and dispensing may continue."
             trigger "The WWW server confirms the registration."
             mainScenario ("The system receives the registration confirmation.", "The system allows the dispense operation to continue.")
             minimalGuarantee ("Dispensing continues only after a confirmed registration.")
             successGuarantee ("The selection is recorded and authorized for dispensing.")
         },
-        UseCase CapsuleRequestFail {
+        UseCase "UC_MAIN_0007" {
+            title "Capsule Request Fail"
             description "The WWW server does not confirm the capsule request and nothing is dispensed."
             trigger "The WWW server refuses or does not confirm the registration."
             mainScenario ("The system does not dispense.", "The system informs the user.", "The system reports the service fault when connectivity permits.")
             minimalGuarantee ("No capsule is dispensed for an unconfirmed request.")
             successGuarantee ("The user is told that the request failed.")
         },
-        UseCase DispenseCapsule {
+        UseCase "UC_MAIN_0008" {
+            title "Dispense Capsule"
             description "The dispenser releases one capsule of the registered flavor using its servo mechanism."
             trigger "The system receives confirmation that an available flavor selection was registered."
             preconditions ("The user is authenticated.", "The selection is registered.", "The selected flavor has available capsules.", "The dispenser is not in a fault state.")
@@ -69,7 +77,8 @@ UCModel MainControllerUseCases {
             successGuarantee ("Exactly one capsule of the requested flavor is dispensed and the user is informed.")
             // TODO: refine REQ_SERVO_DISPENSE (was in the removed SmartCoffeeCapsulesDispenser.requirements; not defined in any component model)
         },
-        UseCase RejectEmptyFlavorRequest {
+        UseCase "UC_MAIN_0009" {
+            title "Reject Empty Flavor Request"
             description "The system rejects a request for a flavor with no capsules available."
             trigger "A user selects a flavor whose confirmed inventory count is zero."
             preconditions ("The user has an authenticated session.", "The flavor inventory is confirmed empty.")
@@ -78,7 +87,8 @@ UCModel MainControllerUseCases {
             successGuarantee ("The user receives an unavailable notice.")
             refine "MainController.R_MAIN_0008"
         },
-        UseCase ConfirmUserOutcome {
+        UseCase "UC_MAIN_0010" {
+            title "Confirm User Outcome"
             description "The system gives the user clear confirmation or rejection of a flavor selection and dispense outcome."
             trigger "A user submits a flavor selection or a dispense operation finishes."
             mainScenario ("The system determines the selection or dispense result.", "The system displays a clear confirmation or rejection to the user.")
@@ -89,7 +99,7 @@ UCModel MainControllerUseCases {
     }
     actor {
         Actor User {
-            acts (AuthenticateUser, SelectFlavor, DispenseCapsule, RejectEmptyFlavorRequest, ConfirmUserOutcome)
+            acts ("UC_MAIN_0001", "UC_MAIN_0004", "UC_MAIN_0008", "UC_MAIN_0009", "UC_MAIN_0010")
         }
     }
 }

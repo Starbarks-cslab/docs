@@ -264,6 +264,11 @@ class ProtocolLatexRenderer:
         def paragraph(label, value):
             lines.append(r"\noindent\textbf{" + latex_escape(label) + ":} " + value + r"\par")
 
+        def description(text):
+            # A description from the model, as the paragraph that introduces what follows.
+            if text:
+                lines.extend([latex_escape(text), ""])
+
         def payload(value, caption, label):
             schema = value["schema"]
             rows = []
@@ -284,14 +289,10 @@ class ProtocolLatexRenderer:
                 [("Field", 0.23), ("Type", 0.15), ("Description", 0.52)],
                 rows, "No payload fields defined.",
             ))
-            lines.extend([r"\Needspace{5\baselineskip}", r"\noindent\textbf{Example (JSON):}",
-                          r"\begin{quote}\small"])
-            for line in json.dumps(value["example"], indent=2, ensure_ascii=True).splitlines():
-                indent = r"\hspace*{1em}" if line.startswith("  ") else ""
-                lines.append(r"\noindent " + indent + latex_code(line.lstrip()) + r"\par")
-            lines.extend([r"\end{quote}", ""])
 
-        lines.extend([r"\Needspace{8\baselineskip}", r"\subsection{Participants}"])
+        lines.extend([r"\Needspace{12\baselineskip}", r"\subsection{Participants}"])
+        # Introductions written in the document, if it defines them.
+        lines.append(r"\ifdefined\protocolParticipantsIntro\protocolParticipantsIntro\par\fi")
         lines.append(_longtable(
             model, "protocol", "Protocol participants",
             f"tab:protocol:{model.name}:participants",
@@ -301,7 +302,8 @@ class ProtocolLatexRenderer:
         ))
 
         if data["mqtt"]["topics"]:
-            lines.extend([r"\Needspace{8\baselineskip}", r"\subsection{MQTT Brokers and Routes}"])
+            lines.extend([r"\Needspace{12\baselineskip}", r"\subsection{MQTT Brokers and Routes}"])
+            lines.append(r"\ifdefined\protocolMqttIntro\protocolMqttIntro\par\fi")
             lines.append(_longtable(
                 model, "protocol", "MQTT brokers", f"tab:protocol:{model.name}:brokers",
                 [("Broker", 0.22), ("Role", 0.70)],
@@ -322,30 +324,36 @@ class ProtocolLatexRenderer:
                 [("Route", 0.25), ("Type", 0.14), ("Connection", 0.51)],
                 route_rows, "No routes defined.",
             ))
-            lines.extend([r"\subsection{MQTT Topics}", ""])
+            # Room for the heading, its introduction and the first topic's start.
+            lines.extend([r"\Needspace{28\baselineskip}", r"\subsection{MQTT Topics}", ""])
+            lines.append(r"\ifdefined\protocolTopicsIntro\protocolTopicsIntro\par\fi")
             for topic in data["mqtt"]["topics"]:
+                # Room for the heading, description, attribute lines and the table's start.
+                lines.append(r"\Needspace{22\baselineskip}")
                 lines.append(r"\subsubsection{" + latex_escape(topic["name"]) + "}")
+                description(topic["description"])
                 paragraph("Topic", latex_code(topic["path"]))
                 paragraph("Publisher", latex_escape(topic["publisher"]))
                 paragraph("Subscribers", latex_escape(", ".join(topic["subscribers"])))
                 paragraph("Routes", latex_escape(", ".join(topic["routes"])))
                 paragraph("QoS", str(topic["qos"]) + r"; \textbf{Retain:} " + str(topic["retain"]).lower())
-                lines.extend(["", latex_escape(topic["description"]), ""])
                 payload(topic["payload"], f"Payload for MQTT topic {topic['name']}",
                         f"tab:protocol:{model.name}:mqtt:{topic['name']}")
 
         for service in data["ble"]:
+            lines.append(r"\Needspace{12\baselineskip}")
             lines.append(r"\subsection{BLE Service: " + latex_escape(service["name"]) + "}")
+            description(service["description"])
             paragraph("Service UUID", latex_code(service["uuid"]))
             paragraph("Central", latex_escape(service["central"]))
             paragraph("Peripheral", latex_escape(service["peripheral"]))
-            lines.extend(["", latex_escape(service["description"]), ""])
             for message in service["messages"]:
+                lines.append(r"\Needspace{22\baselineskip}")
                 lines.append(r"\subsubsection{" + latex_escape(message["name"]) + "}")
+                description(message["description"])
                 paragraph("Characteristic UUID", latex_code(message["uuid"]))
                 paragraph("Operation", latex_escape(message["operation"]))
                 paragraph("Direction", latex_escape(message["sender"] + " to " + message["receiver"]))
-                lines.extend(["", latex_escape(message["description"]), ""])
                 payload(message["payload"], f"Payload for BLE message {message['name']}",
                         f"tab:protocol:{model.name}:ble:{service['name']}:{message['name']}")
 

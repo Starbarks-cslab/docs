@@ -1,6 +1,7 @@
-"""LaTeX fragments for ``projdsl`` requirements models, ready to ``\\input`` in a report."""
+"""LaTeX fragments for requirements and use-case models, ready to ``\\input`` in a report."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .dsl.rendering import OutputRenderer, RenderRequest
@@ -67,8 +68,13 @@ def _attributes(requirement, parents: dict[int, list[str]]) -> str:
 
 
 def _longtable(model, kind: str, caption: str, label: str,
-               columns: list[tuple[str, float]], rows: list[list[str]], empty: str) -> str:
-    """Stand-alone ``longtable`` with a repeated header (needs longtable, booktabs, array)."""
+               columns: list[tuple[str, float]], rows: list[list[str]], empty: str,
+               continued: frozenset[int] = frozenset()) -> str:
+    """Stand-alone ``longtable`` with a repeated header (needs longtable, booktabs, array).
+
+    ``continued`` holds the indexes of rows that continue the entry above them: they get no
+    extra space before them, so one entry can span several rows (and page breaks).
+    """
     count = len(columns)
     spec = " ".join(
         rf">{{\raggedright\arraybackslash}}p{{{width:.2f}\linewidth}}" for _, width in columns
@@ -97,8 +103,8 @@ def _longtable(model, kind: str, caption: str, label: str,
     if not rows:
         lines.append(rf"\multicolumn{{{count}}}{{@{{}}l}}{{\textit{{{empty}}}}} \\")
     for index, row in enumerate(rows):
-        if index:
-            # Space only between rows: a trailing \addlinespace before \end{longtable}
+        if index and index not in continued:
+            # Space only between entries: a trailing \addlinespace before \end{longtable}
             # breaks pdflatex ("Infinite glue shrinkage") when the table ends at a page break.
             lines.append(r"\addlinespace")
         lines.append(" & ".join(row) + r" \\")
@@ -157,6 +163,83 @@ def hazards_table(model) -> str:
         [("ID", 0.11), ("Hazard", 0.38), ("Risk", 0.31), ("Mitigated by", 0.12)],
         rows, "No hazards defined.",
     )
+
+
+def _words(name: str) -> str:
+    """``MainControllerUseCases`` -> ``Main Controller Use Cases``."""
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
+
+
+def _use_case_details(use_case) -> list[str]:
+    """Cell texts for one use case: bold title, description and trigger first, then one per
+    scenario field that is set. Each becomes its own table row, so a long use case can break
+    across pages between them."""
+    first = [rf"\textbf{{{latex_escape(use_case.title or use_case.name)}}}"]
+    if use_case.description:
+        first.append(latex_escape(use_case.description))
+    if use_case.trigger:
+        first.append(rf"\textbf{{Trigger:}} {latex_escape(use_case.trigger)}")
+    cells = [r" \newline ".join(first)]
+    lists = [
+        ("Preconditions", use_case.preconditions, False),
+        ("Main scenario", use_case.mainScenario, True),
+        ("Extensions", use_case.extensions, False),
+        ("Minimal guarantee", use_case.minimalGuarantee, False),
+        ("Success guarantee", use_case.successGuarantee, False),
+    ]
+    for label, items, numbered in lists:
+        if items:
+            cells.append(r" \newline ".join([rf"\textbf{{{label}:}}"] + [
+                (f"{number}.~" if numbered else r"\textbullet~") + latex_escape(item)
+                for number, item in enumerate(items, 1)
+            ]))
+    return cells
+
+
+def use_cases_table(model) -> str:
+    """Return the use cases of a ``UCModel`` as a stand-alone ``longtable``."""
+    use_cases = list(model.contains)
+    actors_of: dict[int, list[str]] = {}
+    for actor in model.actor:
+        for use_case in actor.acts:
+            actors_of.setdefault(id(use_case), []).append(actor.name)
+    included_by: dict[int, list[str]] = {}
+    for use_case in use_cases:
+        for included in use_case.include:
+            included_by.setdefault(id(included), []).append(use_case.name)
+    rows = []
+    continued: set[int] = set()
+    for use_case in use_cases:
+        links = [
+            ("Actors", actors_of.get(id(use_case), [])),
+            ("Includes", [u.name for u in use_case.include]),
+            ("Included by", included_by.get(id(use_case), [])),
+            ("Refines", [use_case.refine.name] if use_case.refine else []),
+        ]
+        relations = r" \newline ".join(
+            rf"\textbf{{{label}:}} {_id_list(names)}" for label, names in links if names
+        ) or "--"
+        first, *rest = _use_case_details(use_case)
+        rows.append([_id(use_case.name), first, relations])
+        for cell in rest:
+            continued.add(len(rows))
+            rows.append(["", cell, ""])
+    return _longtable(
+        model, "use-case", f"{_words(model.name)}", f"tab:uc:{model.name}",
+        [("ID", 0.13), ("Use Case", 0.55), ("Relations", 0.24)],
+        rows, "No use cases defined.", frozenset(continued),
+    )
+
+
+class UseCasesLatexRenderer(OutputRenderer):
+    """Writes ``<Name>.usecase.tex``: the use-case table, to place after the diagram."""
+
+    def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
+        destination = Path(f"{request.target_base}.tex")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with open(destination, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(use_cases_table(model))
+        return (destination,)
 
 
 class RequirementsLatexRenderer(OutputRenderer):
