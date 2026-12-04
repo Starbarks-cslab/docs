@@ -235,3 +235,15 @@ __marimo__/
 04_report/*.fdb_latexmk
 04_report/*.synctex.gz
 04_report/*.pdf
+
+# LaTeX presentation build files (the PDF is kept)
+04_report/presentation_*/*.aux
+04_report/presentation_*/*.log
+04_report/presentation_*/*.nav
+04_report/presentation_*/*.out
+04_report/presentation_*/*.snm
+04_report/presentation_*/*.toc
+04_report/presentation_*/*.vrb
+04_report/presentation_*/*.fls
+04_report/presentation_*/*.fdb_latexmk
+04_report/presentation_*/*.synctex.gz
