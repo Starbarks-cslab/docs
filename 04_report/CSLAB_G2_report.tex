@@ -107,7 +107,7 @@
 
 Each acronym is expanded the first time it is used in the text. The following is
 the list of acronyms that could not be expanded at their first use, because it is
-in a figure, a table, a heading or text generated from the models: ADC (Analog-to-Digital Converter), API (Application Programming Interface), ATT (Attribute Protocol), BLE (Bluetooth Low Energy), CCW (Counterclockwise), CRUD (Create, Read, Update and Delete), CSLAB (Critical Systems Lab), CW (Clockwise), GATT (Generic Attribute Profile), GPIO (General-Purpose Input/Output), ID (Identifier), IP (Internet Protocol), IR (Infrared), JSON (JavaScript Object Notation), LCD (Liquid Crystal Display), LE (Low Energy), MCU (Microcontroller Unit), MQTT (Message Queuing Telemetry Transport), MTU (Maximum Transmission Unit), PWM (Pulse-Width Modulation), REST (Representational State Transfer), SQL (Structured Query Language), TLS (Transport Layer Security), USB (Universal Serial Bus), UUID (Universally Unique Identifier), WWW (World Wide Web).
+in a figure, a table, a heading or text generated from the models: ADC (Analog-to-Digital Converter), API (Application Programming Interface), ATT (Attribute Protocol), BLE (Bluetooth Low Energy), CCW (Counterclockwise), CRUD (Create, Read, Update and Delete), CSLAB (Critical Systems Lab), CW (Clockwise), GATT (Generic Attribute Profile), GPIO (General-Purpose Input/Output), ID (Identifier), IP (Internet Protocol), IR (Infrared), JSON (JavaScript Object Notation), LCD (Liquid Crystal Display), LE (Low Energy), MCU (Microcontroller Unit), MQTT (Message Queuing Telemetry Transport), MTU (Maximum Transmission Unit), PWM (Pulse-Width Modulation), REST (Representational State Transfer), SQL (Structured Query Language), TLS (Transport Layer Security), USB (Universal Serial Bus), WWW (World Wide Web).
 
 {\small
 \begin{longtable}{@{}>{\bfseries}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.77\linewidth}@{}}
@@ -657,6 +657,10 @@ brokers and the routes between the participants and the brokers are listed below
 \newcommand{\protocolTopicsIntro}{Each MQTT topic below is described by its topic
 name, publisher, subscribers, routes and delivery settings (quality of service (QoS) and retain), followed
 by its payload fields.}
+\newcommand{\protocolBleIntro}{The BLE service below is described by its service
+universally unique identifier (UUID) and the roles of its participants: the main controller is the central and each
+module controller is a peripheral. Each message of the service is then described by
+its characteristic UUID, operation and direction, followed by its payload fields.}
 
 \input{\gendir/CapsuleDispenser.protocol.tex}
 

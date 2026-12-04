@@ -153,6 +153,7 @@ def test_protocol_latex_contains_contract_and_escapes_text(tmp_path):
         r"\caption{MQTT brokers}",
         r"\caption{MQTT routes}",
         r"Main & Main \& central \\",
+        r"\caption{BLE service Control}",
         r"\caption{BLE message dispense}",
         r"Direction & Main to Module \\",
         r"Direction & Module to Main \\",
