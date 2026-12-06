@@ -156,7 +156,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0002"
         {
-            description "The WWW server is unavailable and a selection cannot be recorded. Mitigation: do not dispense without confirmed registration, inform the user, and report the fault when possible. Coverage: SPECIFIED."
+            description "The server is unavailable, preventing budget refresh or timely outcome reporting. Mitigation: offline dispense behavior remains unspecified until machine-side behavior is designed; the server does not create a pending dispense request. Coverage: TBD."
             risk {
                 description "Users cannot obtain capsules while the server is unreachable, interrupting the service."
                 likelihood MEDIUM
@@ -165,7 +165,7 @@ ReqModel MainController
         },
         Hazard "H_MAIN_0003"
         {
-            description "A flavor is depleted but remains available for selection or is reported as in stock. Mitigation: cross-check sensor observations and inventory counts, reject empty-stock requests, and warn at the configured threshold. Coverage: SPECIFIED."
+            description "A flavor is depleted but remains available for selection or is reported as in stock. Mitigation: derive capsule count from periodic weight using sensor tolerance and unit weight, reject empty-stock selections, and warn at the configured threshold. Coverage: SPECIFIED."
             risk {
                 description "A user selects a flavor that cannot be dispensed and receives no capsule."
                 likelihood HIGH
