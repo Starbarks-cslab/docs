@@ -22,7 +22,6 @@ ramde = "core.cli:main"
 # Runtime discovery and model dispatch use src/core/dsl/registry.py.
 [project.entry-points.textx_languages]
 cddsl = "core.languages:cddsl"
-cmdsl = "core.languages:cmdsl"
 capsuledsl = "core.languages:capsuledsl"
 projdsl = "core.languages:projdsl"
 ucdsl = "core.languages:ucdsl"
@@ -33,8 +32,6 @@ protocol = "core.languages:protocol"
 [project.entry-points.textx_generators]
 cddsl_plantuml = "core.generators:cddsl_plantuml"
 cddsl_svg = "core.generators:cddsl_svg"
-cmdsl_plantuml = "core.generators:cmdsl_plantuml"
-cmdsl_svg = "core.generators:cmdsl_svg"
 capsuledsl_plantuml = "core.generators:capsuledsl_plantuml"
 capsuledsl_svg = "core.generators:capsuledsl_svg"
 projdsl_plantuml = "core.generators:projdsl_plantuml"

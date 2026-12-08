@@ -7,7 +7,7 @@ UCModel ServerUseCases {
             mainScenario ("The server checks the credentials.", "The server returns the authentication result.")
             extensions ("If the credentials are invalid, the server rejects the request.")
             successGuarantee ("A valid user is authenticated.")
-            refine "Server.R_SRV_0007"
+            refine "Server.R_SRV_0001"
         },
         UseCase "UC_SRV_0002" {
             title "Read Remaining Budget"
