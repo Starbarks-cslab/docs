@@ -2,7 +2,8 @@ Protocol CapsuleDispenser {
     participants {
         participant Main description "ESP32-S3 main controller.",
         participant Module description "ESP32-C3 module controller.",
-        participant Server description "Server monitor and event processor."
+        participant Server description "Server monitor and event processor. Device messages use credentials assigned to the registered device; credential provisioning and wire format remain to be defined.",
+        participant Dashboard description "Administrative and real-time monitoring dashboard."
     }
     mqtt {
         brokers {
@@ -12,6 +13,7 @@ Protocol CapsuleDispenser {
         routes {
             route MainPrimary primary from Main to Mosquitto via "Tailscale Funnel",
             route ModulePrimary primary from Module to Mosquitto via "Tailscale Funnel",
+            route ServerPrimary primary from Server to Mosquitto,
             route MainFallback fallback from Main to EMQX,
             route ServerBridge bridge from Server to Mosquitto bridgeTo EMQX
                 description "Forward topics, deduplicate deliveries and reject invalid identities."
@@ -37,17 +39,16 @@ Protocol CapsuleDispenser {
                 routes (ModulePrimary, ServerBridge)
                 qos 1
                 retain true
-                description "Reports module stock and health."
+                description "Reports module weight and health. The server accepts only strictly newer observations and derives capsule count as floor(max(0, weightGrams - sensorTolerance) / unitWeight); stock is not transmitted."
                 payload json {
                     field dispenserId string required description "Registered dispenser ID matching the topic.",
                     field moduleId string required description "Registered module ID matching the topic.",
                     field timestamp string required description "Observation time.",
                     field flavorId string required description "Assigned flavor.",
                     field weightGrams number required description "Calibrated weight in grams.",
-                    field stock integer required description "Estimated nonnegative capsule count.",
                     field state string required values ("idle", "dispensing", "fault") description "Module state.",
-                    field fault string required description "Module fault code, or none."
-                } example "{\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"flavorId\":\"espresso\",\"weightGrams\":120.5,\"stock\":12,\"state\":\"idle\",\"fault\":\"none\"}"
+                    field fault string optional description "Module fault code when state is fault."
+                } example "{\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"flavorId\":\"espresso\",\"weightGrams\":120.5,\"state\":\"idle\"}"
             },
             topic operationEvent "capsule-dispenser/v1/{dispenserId}/events" {
                 publisher Main
@@ -55,19 +56,54 @@ Protocol CapsuleDispenser {
                 routes (MainPrimary, MainFallback, ServerBridge)
                 qos 1
                 retain false
-                description "Reports dispenses, refills and faults."
+                description "Reports dispense outcomes, refills and faults after the machine has made its own dispense decision. The server records outcomes and updates accounting; it does not command or authorize a dispense."
                 payload json {
                     field eventId string required description "Unique immutable ID for deduplication.",
                     field dispenserId string required description "Registered dispenser ID matching the topic.",
                     field moduleId string required description "Module involved.",
                     field timestamp string required description "Event time.",
                     field kind string required values ("dispenseSucceeded", "dispenseFailed", "refillConfirmed", "faultRaised", "faultCleared") description "Confirmed outcome, not a servo command.",
-                    field requestId string optional description "Required for dispense outcomes; matches the request and BLE command.",
-                    field userId string optional description "Required for dispense outcomes; authenticated user, not card credentials.",
+                    field cardIdentifier string optional description "Required for dispense outcomes; the server resolves it to the internal user.",
                     field flavorId string required description "Module flavor.",
                     field quantity integer required description "One for success, added count for refill, zero for failure or fault.",
                     field fault string optional description "Fault or failure code."
-                } example "{\"eventId\":\"event-001\",\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"kind\":\"dispenseSucceeded\",\"requestId\":\"request-001\",\"userId\":\"user-1\",\"flavorId\":\"espresso\",\"quantity\":1}"
+                } example "{\"eventId\":\"event-001\",\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"kind\":\"dispenseSucceeded\",\"cardIdentifier\":\"card-identifier\",\"flavorId\":\"espresso\",\"quantity\":1}"
+            },
+            topic serverStatus "capsule-dispenser/v1/server/status" {
+                publisher Server
+                subscribers (Dashboard)
+                routes (ServerPrimary)
+                qos 1
+                retain true
+                description "Server connection state, including the offline last will."
+                payload json {
+                    field status string required values ("online", "offline") description "MQTT connection state."
+                } example "{\"status\":\"online\"}"
+            },
+            topic serverHeartbeat "capsule-dispenser/v1/server/heartbeat" {
+                publisher Server
+                subscribers (Dashboard)
+                routes (ServerPrimary)
+                qos 0
+                retain false
+                description "Periodic server health. deviceCount is omitted when the database is unavailable."
+                payload json {
+                    field uptimeSeconds integer required description "Server uptime in seconds.",
+                    field restPort integer required description "REST API port.",
+                    field database string required values ("up", "down") description "Database health.",
+                    field deviceCount integer optional description "Number of registered devices."
+                } example "{\"uptimeSeconds\":120,\"restPort\":18080,\"database\":\"up\",\"deviceCount\":2}"
+            },
+            topic devicesChanged "capsule-dispenser/v1/server/devices/changed" {
+                publisher Server
+                subscribers (Dashboard)
+                routes (ServerPrimary)
+                qos 1
+                retain false
+                description "Invalidates the dashboard cache after committed device state, warning or registration changes. The dashboard reloads authoritative data over REST, including on reconnect."
+                payload json {
+                    field deviceId string required description "ID of the device whose data changed."
+                } example "{\"deviceId\":\"dispenser-1\"}"
             }
         }
     }
@@ -78,27 +114,26 @@ Protocol CapsuleDispenser {
             description "Draft GATT service: Main is central and Module peripheral. Bind connections to registered identities; negotiate MTU or define framing for JSON exceeding the default ATT payload."
             messages {
                 message dispenseCommand "a5e10001-2dc5-4e77-8f08-6b6b9d915001" write {
-                    description "Requests one capsule from the module."
+                    description "Local machine-to-module command after the dispenser has made its dispense decision. Its identifier is only for correlating the BLE command and outcome; it is not a server-side dispense request."
                     payload json {
-                        field requestId string required description "Immutable request ID for retries and status.",
+                        field requestId string required description "Local immutable ID for correlating retries and status.",
                         field dispenserId string required description "Owning dispenser ID.",
                         field moduleId string required description "Target module ID."
-                    } example "{\"requestId\":\"request-001\",\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\"}"
+                    } example "{\"requestId\":\"local-command-001\",\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\"}"
                 },
                 message moduleStatus "a5e10002-2dc5-4e77-8f08-6b6b9d915001" indicate {
-                    description "Reports module stock, health and dispense results."
+                    description "Reports module weight, health and dispense results."
                     payload json {
                         field dispenserId string required description "Owning dispenser ID.",
                         field moduleId string required description "Reporting module ID.",
-                        field requestId string optional description "Required for dispense outcomes; correlates the command.",
+                        field requestId string optional description "Local BLE command correlation ID; not included in the server event.",
                         field timestamp string required description "Firmware-synchronized observation time.",
                         field state string required values ("idle", "dispensing", "dispenseSucceeded", "dispenseFailed", "refillConfirmed", "fault") description "Module state or confirmed outcome.",
                         field weightGrams number required description "Weight in grams.",
-                        field stock integer required description "Estimated nonnegative capsule count.",
                         field quantity integer optional description "Confirmed refill quantity when state is refillConfirmed.",
                         field irDetected boolean required description "IR sensor detected capsule passage.",
                         field fault string required description "Peripheral fault code, or none."
-                    } example "{\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\",\"requestId\":\"request-001\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"state\":\"dispenseSucceeded\",\"weightGrams\":110.5,\"stock\":11,\"irDetected\":true,\"fault\":\"none\"}"
+                    } example "{\"dispenserId\":\"dispenser-1\",\"moduleId\":\"module-1\",\"requestId\":\"local-command-001\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"state\":\"dispenseSucceeded\",\"weightGrams\":110.5,\"irDetected\":true,\"fault\":\"none\"}"
                 }
             }
         }

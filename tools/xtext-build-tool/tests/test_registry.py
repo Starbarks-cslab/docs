@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from core.data import cddsl, projdsl, smdsl, ucdsl
-from core.data.presentation.capsuledispensers import CapsuleDispensersPumlRenderer
+from core.data import capsuledsl, cmdsl, projdsl, smdsl, ucdsl
+from core.data.presentation.capsules import CapsuleDomainPumlRenderer
+from core.data.presentation.coffeemachines import CoffeeMachinesPumlRenderer
 from core.data.presentation.statemachines import StateMachinesPumlRenderer
 from core.data.presentation.usecases import UseCasesPumlRenderer
 from core.dsl import registry
@@ -31,19 +32,26 @@ class CapsuleDispenserModel:
     pass
 
 
+class CapsuleSystemModel:
+    pass
+
+
 class SomethingElse:
     pass
 
 
 def test_builtin_specs_are_registered():
-    assert set(registry.DSL_REGISTRY) == {"cddsl", "projdsl", "smdsl", "ucdsl", "rest", "protocol"}
-    assert registry.DSL_REGISTRY["cddsl"] is cddsl.SPEC
+    assert set(registry.DSL_REGISTRY) == {"capsuledsl", "cmdsl", "projdsl", "smdsl", "ucdsl", "rest", "protocol"}
+    assert registry.DSL_REGISTRY["cmdsl"] is cmdsl.SPEC
+    assert registry.DSL_REGISTRY["capsuledsl"] is capsuledsl.SPEC
 
 
 @pytest.mark.parametrize(
     "name, pattern, grammar, root_type, renderer, outputs, defaults",
     [
-        ("cddsl", "*.domain", "domain.tx", "CapsuleDispenserModel", CapsuleDispensersPumlRenderer,
+        ("capsuledsl", "*.capsuledomain", "capsule_domain.tx", "CapsuleSystemModel", CapsuleDomainPumlRenderer,
+         {"diagram"}, ("diagram",)),
+        ("cmdsl", "*.domain", "domain.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer,
          {"diagram"}, ("diagram",)),
         ("projdsl", "*.requirements", "requirements.tx", "ReqModel", None,
          {"pdf", "srs", "latex"}, ("pdf", "srs")),
@@ -70,7 +78,8 @@ def test_spec_fields(name, pattern, grammar, root_type, renderer, outputs, defau
 
 
 def test_dsl_for_model_dispatches_by_root_type():
-    assert registry.dsl_for_model(CapsuleDispenserModel()).name == "cddsl"
+    assert registry.dsl_for_model(CapsuleSystemModel()).name == "capsuledsl"
+    assert registry.dsl_for_model(CoffeeMachineModel()).name == "cmdsl"
     assert registry.dsl_for_model(ReqModel()).name == "projdsl"
     assert registry.dsl_for_model(UCModel()).name == "ucdsl"
     assert registry.dsl_for_model(StateMachineModel()).name == "smdsl"

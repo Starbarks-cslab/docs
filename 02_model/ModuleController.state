@@ -1,0 +1,26 @@
+StateMachineModel "Module Controller" {
+    initial "Idle"
+    states {
+        State "Idle",
+        State "Measuring",
+        State "Dispensing",
+        State "Verifying",
+        State "Fault"
+    }
+    transitions {
+        "Idle" -> "Measuring"
+            trigger "WeightRequest",
+        "Measuring" -> "Idle"
+            trigger "WeightReported",
+        "Idle" -> "Dispensing"
+            trigger "DispenseRequest",
+        "Dispensing" -> "Verifying"
+            trigger "ServoComplete",
+        "Verifying" -> "Idle"
+            trigger "Verified",
+        "Verifying" -> "Fault"
+            trigger "VerificationFailed",
+        "Fault" -> "Idle"
+            trigger "FaultCleared"
+    }
+}

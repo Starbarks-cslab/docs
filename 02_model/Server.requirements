@@ -66,28 +66,6 @@ ReqModel Server
             type FUNCTIONALITY
             author "Tiago B."
         },
-        Requirement "R_SRV_0007"
-        {
-            title "Authenticate with Valid Card Credentials"
-            WHEN "a login request containing valid card credentials is received", THE SYSTEM SHALL "authenticate the associated user and return an authentication result.";
-            status DRAFT
-            priority HIGH
-            verificationMethod TEST
-            type FUNCTIONALITY
-            author "Gabriel R."
-            mitigates ("H_SRV_0001")
-        },
-        Requirement "R_SRV_0008"
-        {
-            title "Reject Invalid Card Credentials"
-            IF "the submitted card credentials are unknown or invalid" THEN THE SYSTEM SHALL "reject the login request and not authenticate a user.";
-            status DRAFT
-            priority HIGH
-            verificationMethod TEST
-            type FUNCTIONALITY
-            author "Gabriel R."
-            mitigates ("H_SRV_0001")
-        },
         Requirement "R_SRV_0009"
         {
             title "Retrieve Device Warnings"
@@ -100,8 +78,8 @@ ReqModel Server
         },
         Requirement "R_SRV_0010"
         {
-            title "Update Device Stock from Events"
-            WHEN "the server receives a valid successful-dispense or confirmed-refill event for a known device and flavor", THE SYSTEM SHALL "decrease the recorded stock for the dispensed quantity or increase it by the confirmed refill quantity, respectively, and persist the updated count.";
+            title "Use Periodic Weight Status as Stock Source"
+            WHEN "a valid, newer module status is received", THE SYSTEM SHALL "store its measured weight as the stock source and derive the capsule count as floor(max(0, weightGrams - sensorTolerance) / unitWeight); dispense and refill events SHALL NOT modify measured weight.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -111,8 +89,8 @@ ReqModel Server
         },
         Requirement "R_SRV_0011"
         {
-            title "Deduct Budget for Successful Dispense"
-            WHEN "the server receives a confirmed successful-dispense event associated with a user's request", THE SYSTEM SHALL "decrement that user's remaining capsule budget by one.";
+            title "Update Accounting for Successful Dispense"
+            WHEN "the server receives a valid successful-dispense event containing a card identifier", THE SYSTEM SHALL "resolve the identifier to the associated user and decrement the recorded remaining capsule budget by one, without allowing it below zero and without authorizing or commanding the dispense.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -123,7 +101,7 @@ ReqModel Server
         Requirement "R_SRV_0012"
         {
             title "Keep Budget for Failed Dispense"
-            IF "the server receives a failed-dispense event" THEN THE SYSTEM SHALL "not decrement the user's capsule budget for that request.";
+            IF "the server receives a valid failed-dispense event" THEN THE SYSTEM SHALL "record the event without decrementing the user's capsule budget.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -133,8 +111,8 @@ ReqModel Server
         },
         Requirement "R_SRV_0013"
         {
-            title "Generate Warnings from Device Events"
-            WHEN "a valid device event changes stock or reports a device fault", THE SYSTEM SHALL "evaluate the updated stock against the configured low-stock threshold, create or update applicable low-stock or fault warnings, and persist their state.";
+            title "Generate Warnings from Their Authoritative Sources"
+            WHEN "a valid module status reports stock at or below its configured low-stock threshold or a device event reports a fault", THE SYSTEM SHALL "create or update the corresponding low-stock or fault warning and persist its state.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -145,7 +123,7 @@ ReqModel Server
         Requirement "R_SRV_0014"
         {
             title "Resolve Cleared Warnings"
-            IF "a valid event shows that a low-stock or fault condition has cleared" THEN THE SYSTEM SHALL "mark the corresponding warning as resolved.";
+            IF "a newer module status shows stock above the low-stock threshold or a fault-cleared event is received" THEN THE SYSTEM SHALL "mark the corresponding warning as resolved.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -155,8 +133,8 @@ ReqModel Server
         },
         Requirement "R_SRV_0015"
         {
-            title "Receive Device Status"
-            IF "a device status message is received" THEN THE SYSTEM SHALL "process the status and update the device state accordingly.";
+            title "Accept Only Newer Module Status"
+            IF "a valid module status has a timestamp strictly newer than the stored module status and all relevant recorded events" THEN THE SYSTEM SHALL "update the module's measured weight, state and status timestamp and mark its weight observation confirmed.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -166,7 +144,7 @@ ReqModel Server
         Requirement "R_SRV_0016"
         {
             title "Reject Invalid Device Status"
-            IF "a received status message is malformed, invalid, or identifies an unknown device" THEN THE SYSTEM SHALL "flag the message as invalid and leave stored device records and status unchanged.";
+            IF "a received status message is malformed, invalid, identifies an unknown device or module, or is not newer than the stored status" THEN THE SYSTEM SHALL "reject or ignore it without replacing the stored module observation.";
             status DRAFT
             priority HIGH
             verificationMethod TEST
@@ -194,6 +172,17 @@ ReqModel Server
             type RELIABILITY
             author "Gabriel R."
             mitigates ("H_SRV_0003")
+        },
+        Requirement "R_SRV_0019"
+        {
+            title "Authenticate Device-Originated Messages"
+            WHEN "a device-originated event or status message is received", THE SYSTEM SHALL "authenticate it with credentials assigned to the registered device and verify that the message identifies that device before processing it.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel R."
+            mitigates ("H_SRV_0001")
         }
     }
     // Risk assessments (likelihood, severity) are drafts: review them.
