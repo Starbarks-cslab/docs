@@ -1,0 +1,52 @@
+CapsuleSystemModel:
+    'CapsuleSystemModel' name=EString '{'
+        'budgets' '{' budgets+=UserBudget[','] '}'
+        'dispensers' '{' dispensers+=Dispenser[','] '}'
+    '}'
+;
+
+Dispenser:
+    'Dispenser' name=EString '{'
+        'modules' '{' modules+=CapsuleModule[','] '}'
+        'policy' policy=DispensePolicy
+    '}'
+;
+
+CapsuleModule:
+    'CapsuleModule' name=EString '{'
+        'flavorId' flavorId=EString
+        'stock' stock=INT
+        'capacity' capacity=INT
+        'lowStockThreshold' lowStockThreshold=INT
+        'capsuleWeightGrams' capsuleWeightGrams=FLOAT
+        'weightToleranceGrams' weightToleranceGrams=FLOAT
+        'servoClosedAngleDegrees' servoClosedAngleDegrees=INT
+        'servoOpenAngleDegrees' servoOpenAngleDegrees=INT
+        'dispenseTimeoutSeconds' dispenseTimeoutSeconds=FLOAT
+        'weightSensorHealthy' weightSensorHealthy=BOOL
+        'irSensorHealthy' irSensorHealthy=BOOL
+        'state' state=ModuleState
+    '}'
+;
+
+ModuleState: 'IDLE' | 'DISPENSING' | 'FAULT';
+
+UserBudget:
+    'UserBudget' name=EString '{'
+        'limit' limit=INT
+        'remaining' remaining=INT
+    '}'
+;
+
+DispensePolicy:
+    'DispensePolicy' '{'
+        'maxConcurrentDispenses' maxConcurrentDispenses=INT
+        'requestTimeoutSeconds' requestTimeoutSeconds=FLOAT
+        'requireServerAuthorization' requireServerAuthorization=BOOL
+        'requireWeightVerification' requireWeightVerification=BOOL
+        'requireIrConfirmation' requireIrConfirmation=BOOL
+    '}'
+;
+
+EString: STRING | ID;
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

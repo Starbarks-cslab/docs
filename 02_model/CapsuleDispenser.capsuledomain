@@ -1,0 +1,53 @@
+CapsuleSystemModel "Smart Coffee Capsules Dispenser" {
+    budgets {
+        UserBudget "user-001" {
+            limit 3
+            remaining 3
+        },
+        UserBudget "user-002" {
+            limit 3
+            remaining 0
+        }
+    }
+    dispensers {
+        Dispenser "dispenser-1" {
+            modules {
+                CapsuleModule "espresso-module" {
+                    flavorId "espresso"
+                    stock 12
+                    capacity 15
+                    lowStockThreshold 5
+                    capsuleWeightGrams 7.2
+                    weightToleranceGrams 1.0
+                    servoClosedAngleDegrees 0
+                    servoOpenAngleDegrees 65
+                    dispenseTimeoutSeconds 4.0
+                    weightSensorHealthy true
+                    irSensorHealthy true
+                    state IDLE
+                },
+                CapsuleModule "decaf-module" {
+                    flavorId "decaf"
+                    stock 12
+                    capacity 15
+                    lowStockThreshold 5
+                    capsuleWeightGrams 7.0
+                    weightToleranceGrams 1.0
+                    servoClosedAngleDegrees 0
+                    servoOpenAngleDegrees 65
+                    dispenseTimeoutSeconds 4.0
+                    weightSensorHealthy true
+                    irSensorHealthy true
+                    state IDLE
+                }
+            }
+            policy DispensePolicy {
+                maxConcurrentDispenses 1
+                requestTimeoutSeconds 8.0
+                requireServerAuthorization true
+                requireWeightVerification true
+                requireIrConfirmation true
+            }
+        }
+    }
+}
