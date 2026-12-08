@@ -1,0 +1,52 @@
+UCModel ModuleControllerUseCases {
+    contains {
+        UseCase "UC_MOD_0001" {
+            title "Request Capsule"
+            boundary "Main Controller"
+            trigger "An authenticated user submits a flavor selection."
+            preconditions ("The user has an authenticated session.", "A flavor has been selected.")
+            mainScenario ("The main controller sends the user identifier, flavor, dispenser identifier, and selection time to the WWW server.", "The WWW server confirms the registration.", "The main controller requests the capsule weight and one capsule from the module controller.", "The main controller checks the dispense result.")
+            extensions ("If the WWW server does not confirm registration, the main controller does not request a dispense.")
+            minimalGuarantee ("The main controller does not request a dispense unless the WWW server confirms registration.")
+            successGuarantee ("The selection is registered and the main controller receives a verified dispense result.")
+            include ("UC_MOD_0002", "UC_MOD_0003", "UC_MOD_0004")
+        },
+        UseCase "UC_MOD_0002" {
+            title "Get Capsule Weight"
+            boundary "Module Controller"
+            description "The module controller reads the total capsule weight for a flavor."
+            trigger "The main controller requests the capsule weight."
+            mainScenario ("The module controller reads the load cell for the requested flavor.", "The module controller sends the weight to the main controller.")
+            minimalGuarantee ("The module controller reports the measured weight.")
+            successGuarantee ("The main controller receives the total capsule weight for the requested flavor.")
+            refine "ModuleController.R_MOD_0001"
+        },
+        UseCase "UC_MOD_0003" {
+            title "Dispense Capsule"
+            boundary "Module Controller"
+            description "The module controller moves the servo to release one capsule."
+            trigger "The main controller requests one capsule."
+            preconditions ("The requested flavor has capsules available.")
+            mainScenario ("The module controller moves the servo for the requested flavor.", "The servo releases one capsule.")
+            minimalGuarantee ("The module controller moves the servo only for the requested flavor.")
+            successGuarantee ("One capsule is released.")
+            refine "ModuleController.R_MOD_0002"
+        },
+        UseCase "UC_MOD_0004" {
+            title "Was Capsule Dispensed"
+            boundary "Module Controller"
+            description "The module controller checks the weight change after a dispense."
+            trigger "The servo completes a dispense attempt."
+            mainScenario ("The module controller reads the total capsule weight after the servo moves.", "The controller compares the weight change with one capsule weight within the configured tolerance.", "The controller sends the result to the main controller.")
+            extensions ("If the weight change is outside the configured tolerance, the controller reports a failed dispense.")
+            minimalGuarantee ("The controller does not report success unless the weight check passes.")
+            successGuarantee ("The main controller receives a verified dispense result.")
+            refine "ModuleController.R_MOD_0003"
+        }
+    }
+    actor {
+        Actor User {
+            acts ("UC_MOD_0001")
+        }
+    }
+}

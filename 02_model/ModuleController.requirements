@@ -15,6 +15,26 @@ ReqModel ModuleController
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
             mitigates ("H_MOD_0001")
+        },
+        Requirement "R_MOD_0002"
+        {
+            title "Dispense a Requested Capsule"
+            WHEN "the main controller requests one capsule", THE SYSTEM SHALL "move the servo to release one capsule of the requested flavor.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
+        },
+        Requirement "R_MOD_0003"
+        {
+            title "Verify Capsule Dispensing by Weight"
+            WHEN "the module controller attempts to dispense one capsule", THE SYSTEM SHALL "compare the total capsule weight before and after the servo moves and report success only when the decrease matches one capsule weight within the configured tolerance.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
         }
     }
     // Risk assessments (likelihood, severity) are drafts: review them.

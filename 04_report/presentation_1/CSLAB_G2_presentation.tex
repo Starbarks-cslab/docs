@@ -1,0 +1,401 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{beaver}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\graphicspath{{figures/}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Smart Coffee Capsules Dispenser}
+\subtitle{CSLAB Group 2 -- First Delivery}
+\author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
+\date{4 December 2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------------------
+\begin{frame}
+  \titlepage
+  \vspace{-1.5em}
+  \begin{center}
+    \includegraphics[height=0.3\textheight]{starbarks.png}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Outline}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{enumerate}
+      \item The system and its architecture
+      \item Requirements specification (RAMDE)
+      \item Technology rationale (CSLAB, COMCS)
+      \item Sensors and actuators (CSLAB)
+    \end{enumerate}
+    \column{0.5\textwidth}
+    \begin{enumerate}
+      \setcounter{enumi}{4}
+      \item First iteration of the RT system (RTESY)
+      \item Next steps
+      \item Configuration management
+    \end{enumerate}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section{System and Architecture}
+
+\begin{frame}{The system}
+  \begin{itemize}
+    \item Registered users identify themselves with an \textbf{NFC card}, select a
+          capsule \textbf{flavor} and receive \textbf{one capsule}.
+    \item A central \textbf{server} keeps track of user budgets, stock and faults
+          across several dispensers.
+    \item Each dispenser has:
+    \begin{itemize}
+      \item one \textbf{main controller} (ESP32-S3): user interface, authentication,
+            communication with the server;
+      \item one \textbf{module controller} per flavor (ESP32-C3): scale, servo-driven
+            dispenser and IR check.
+    \end{itemize}
+  \end{itemize}
+  \vfill
+  \begin{block}{Key design decision}
+    One self-contained module per flavor: adding a flavor means adding a module,
+    without changing the main controller hardware.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Deployment}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+    \centering
+    \includegraphics[height=0.82\textheight,keepaspectratio]{SYS_Deployment_Diagram.png}
+    \column{0.45\textwidth}
+    \small
+    \begin{itemize}
+      \item \textbf{BLE} between the main controller and its modules: short range,
+            low power, no cabling between modules.
+      \item \textbf{MQTT} for telemetry, events and status: publish/subscribe, the
+            server subscribes once.
+      \item \textbf{HTTPS} (REST) for operations that need an immediate answer:
+            authentication, budget, preferences.
+      \item \textbf{Tailscale Funnel} exposes the server without a public IP or port
+            forwarding.
+      \item \textbf{EMQX} cloud broker as MQTT fallback (planned to be removed).
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Capsule dispenser components}
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{CD_Component_Diagram.png}
+\end{frame}
+
+\begin{frame}{Server components}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{SRV_Component_Diagram.png}
+  \vfill
+  \small
+  Raspberry Pi~5 running the web server (REST endpoints), the Mosquitto MQTT broker
+  and an SQLite database with the user and device tables.
+\end{frame}
+
+% ===========================================================================
+\section{Requirements (RAMDE)}
+
+\begin{frame}{Model-driven approach}
+  \begin{itemize}
+    \item Modelling languages defined as \textbf{textX} grammars
+          (\texttt{01\_metamodels}): use cases, requirements, state machines,
+          domain model, protocol, REST API.
+    \item \textbf{OCL constraints} checked on every model.
+    \item Models in \texttt{02\_model}: one file per system part and language,
+          e.g.\ \texttt{MainController.requirements}.
+    \item The RAMDE build tool generates:
+    \begin{itemize}
+      \item PlantUML diagrams rendered to PNG;
+      \item \LaTeX{} tables for use cases, requirements, hazards, protocol and REST.
+    \end{itemize}
+  \end{itemize}
+  \vfill
+  \begin{block}{Key design decision}
+    The models are the single source of truth: the report tables and diagrams are
+    generated, so the documentation always matches the models.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Requirements and hazards}
+  \begin{columns}[T]
+    \column{0.42\textwidth}
+    \centering
+    \begin{tabular}{@{}lccc@{}}
+      \toprule
+      \textbf{Part} & \textbf{Req.} & \textbf{Haz.} & \textbf{UC} \\
+      \midrule
+      Main Controller   & 13 & 6  & 10 \\
+      Module Controller & 3  & 1  & 4  \\
+      Server            & 18 & 7  & 7  \\
+      \midrule
+      \textbf{Total}    & \textbf{34} & \textbf{14} & \textbf{21} \\
+      \bottomrule
+    \end{tabular}
+    \column{0.58\textwidth}
+    \small
+    \begin{itemize}
+      \item Requirements written in \textbf{EARS}
+            (WHEN / IF\ldots THEN / WHILE).
+      \item Each requirement has priority, type and verification method.
+      \item \textbf{Traceability}: requirements \emph{mitigate} hazards; use cases
+            \emph{refine} requirements.
+      \item Hazards carry likelihood and severity.
+    \end{itemize}
+  \end{columns}
+  \vfill
+  \begin{exampleblock}{Example: R\_MAIN\_0002 -- Reject an Invalid Card}
+    IF the submitted card identifier is unknown or invalid THEN THE SYSTEM SHALL
+    deny access to the user. \hfill \emph{Mitigates H\_MAIN\_0001}
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Use cases: Main Controller}
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{MainController.usecase.png}
+\end{frame}
+
+\begin{frame}{Use cases: Module Controller}
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{ModuleController.usecase.png}
+\end{frame}
+
+\begin{frame}{Use cases: Server}
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Server.usecase.png}
+\end{frame}
+
+% ===========================================================================
+\section{Technology Rationale (CSLAB, COMCS)}
+
+\begin{frame}{Computing platforms}
+  \small
+  \begin{tabular}{@{}L{0.13\textwidth}L{0.17\textwidth}L{0.28\textwidth}L{0.32\textwidth}@{}}
+    \toprule
+    \textbf{Device} & \textbf{Role} & \textbf{Key features} & \textbf{Why} \\
+    \midrule
+    ESP32-S3 & Main controller (one per dispenser) &
+      Dual-core LX7, 240\,MHz, Wi-Fi, BLE~5, many GPIOs &
+      Runs the main taskset; Wi-Fi for HTTPS and MQTT, BLE to the modules, enough
+      GPIOs for the user interface. \\
+    \addlinespace
+    ESP32-C3 & Module controller (one per flavor) &
+      Single-core RISC-V, 160\,MHz, Wi-Fi, BLE~5, low cost &
+      A module only reads a scale and an IR sensor and drives a servo; low cost keeps
+      adding modules affordable. \\
+    \addlinespace
+    Raspberry Pi~5 & Server &
+      Quad-core Cortex-A76, Linux, Ethernet and Wi-Fi &
+      Full Linux stack (web server, Mosquitto, SQLite) on one low-power device. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Communication technologies}
+  \small
+  \begin{tabular}{@{}L{0.16\textwidth}L{0.22\textwidth}L{0.56\textwidth}@{}}
+    \toprule
+    \textbf{Technology} & \textbf{Between} & \textbf{Why} \\
+    \midrule
+    BLE & Main and its modules &
+      Short range, low power, built into both ESP32 chips; no cabling between
+      modules. \\
+    Wi-Fi & Controllers and network & Built in; dispensers sit indoors within coverage. \\
+    MQTT (Mosquitto) & Controllers and server &
+      Lightweight publish/subscribe for sensor data, events and status. \\
+    HTTPS / REST & Main and server &
+      Request/response for authentication and budget checks; TLS protects user data. \\
+    Tailscale Funnel & Internet and server &
+      Public access without a public IP or port forwarding; TLS handled by the service. \\
+    SQLite & Server & Embedded, serverless, no administration; enough for the data volume. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Protocol contract}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{MQTT topics} (QoS~1)
+    \begin{itemize}
+      \item \texttt{mainStatus}: main controller connection and health (retained)
+      \item \texttt{moduleStatus}: module stock and health (retained)
+      \item \texttt{operationEvent}: dispenses, refills and faults
+    \end{itemize}
+    \textbf{BLE service} \texttt{ModuleControl}
+    \begin{itemize}
+      \item \texttt{dispenseCommand}: main $\rightarrow$ module (write)
+      \item \texttt{moduleStatus}: module $\rightarrow$ main (indicate)
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{REST API}: 16 endpoints
+    \begin{itemize}
+      \item authentication with the card credential
+      \item users and capsule budgets
+      \item devices, warnings and module thresholds
+    \end{itemize}
+    \vfill
+    \begin{block}{Key design decision}
+      \small Telemetry over MQTT, operations that need an answer over HTTPS,
+      local control over BLE.
+    \end{block}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section{Sensors and Actuators (CSLAB)}
+
+\begin{frame}{Sensors and input devices}
+  \small
+  \begin{tabular}{@{}L{0.2\textwidth}L{0.12\textwidth}L{0.21\textwidth}L{0.37\textwidth}@{}}
+    \toprule
+    \textbf{Sensor} & \textbf{Where} & \textbf{Interface} & \textbf{Why} \\
+    \midrule
+    NFC card reader & Main & USB, keyboard emulation &
+      Fast contactless login with existing cards; no reader-specific driver. \\
+    Rotary encoder & Main & GPIO, quadrature, interrupts &
+      Fast, intuitive selection with a single control. \\
+    OK and CANCEL buttons & Main & GPIO, interrupts &
+      Explicit confirmation prevents accidental dispensing. \\
+    Load cell + HX711 & Module & Two-wire serial &
+      Capsule count from weight; 24-bit ADC resolves a single capsule. \\
+    IR sensor & Module & GPIO, digital &
+      Confirms each dispense independently of the scale. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Actuators and output devices}
+  \small
+  \begin{tabular}{@{}L{0.2\textwidth}L{0.12\textwidth}L{0.21\textwidth}L{0.37\textwidth}@{}}
+    \toprule
+    \textbf{Actuator} & \textbf{Where} & \textbf{Interface} & \textbf{Why} \\
+    \midrule
+    Servo motor & Module & PWM position &
+      Moves a gate a known angle and back, releasing exactly one capsule;
+      inexpensive. \\
+    LCD & Main & Display output &
+      Clear confirmation or rejection of each action. \\
+    Green and red status LEDs & Main & GPIO, on/off &
+      Status visible from a distance; minimal cost and power. \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{block}{Key design decision}
+    Two independent checks on every dispense: the IR sensor detects the capsule
+    leaving, and the scale confirms the stock change.
+  \end{block}
+\end{frame}
+
+% ===========================================================================
+\section{Real-Time System (RTESY)}
+
+\begin{frame}{ESP32-S3: main controller taskset}
+  \small
+  \begin{tabular}{@{}lL{0.19\textwidth}L{0.3\textwidth}L{0.21\textwidth}l@{}}
+    \toprule
+    \textbf{ID} & \textbf{Task} & \textbf{Description} & \textbf{Components} & \textbf{Type} \\
+    \midrule
+    S3-01 & User Input & User input; buttons cause interrupts &
+      NFC, encoder, buttons & Aperiodic \\
+    S3-02 & Data Dispatcher & Sends sensor data & MQTT & Aperiodic \\
+    S3-03 & Service Dispatcher & Authentication, payment, events, preferences &
+      HTTPS & Aperiodic \\
+    S3-04 & Module Receiver & Receives data from the modules & BLE & Aperiodic \\
+    S3-05 & Status and Logging & Updates peripherals with the status &
+      Serial, LEDs, LCD & Periodic \\
+    S3-06 & Built-In Self-Tests & Verifies the peripheral status &
+      All peripherals & Periodic \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{ESP32-C3: module controller taskset}
+  \small
+  \begin{tabular}{@{}lL{0.19\textwidth}L{0.3\textwidth}L{0.21\textwidth}l@{}}
+    \toprule
+    \textbf{ID} & \textbf{Task} & \textbf{Description} & \textbf{Components} & \textbf{Type} \\
+    \midrule
+    C3-01 & Sensors & Reads the sensor data & Load cell & Periodic \\
+    C3-02 & Dispenser & Dispenses a capsule & Servo motor & Aperiodic \\
+    C3-03 & Check Dispenser & Verifies the capsule was dispensed & IR sensor & Aperiodic \\
+    C3-04 & Built-In Self-Tests & Verifies the peripheral status &
+      All peripherals & Periodic \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{block}{Key design decision}
+    Event-driven work (user input, messages, dispensing) is aperiodic; monitoring
+    (sensors, status, self-tests) is periodic.
+  \end{block}
+\end{frame}
+
+% ===========================================================================
+\section{Next Steps}
+
+\begin{frame}{Next steps}
+  \begin{itemize}
+    \item \textbf{Operation modes} on both controllers:
+    \begin{itemize}
+      \item \emph{Idle}: less power and fewer messages; built-in self-tests run only
+            here;
+      \item \emph{Working}: full performance for the user.
+    \end{itemize}
+    \item \textbf{RAMDE}: domain model and state machines for the operation modes.
+    \item \textbf{COMCS}: remove the EMQX fallback; adapt communication to the mode
+          to save power and reduce network noise.
+    \item \textbf{RTESY}: implement the modes; study the feasibility of a
+          camera-guided robotic arm (position control, coordinates, computer vision).
+    \item \textbf{CCSAR}: RISC-V assembly libraries on the ESP32-C3 for sensors and
+          actuators.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\section{Configuration Management}
+
+\begin{frame}{Configuration management}
+  \begin{itemize}
+    \item GitHub organization:
+          \url{https://github.com/Starbucks-vComics}
+    \begin{itemize}
+      \item \texttt{docs}: models, tooling and report;
+            \texttt{server};
+            \texttt{main-controller};
+            \texttt{module-controller}.
+    \end{itemize}
+    \item Planning board:
+          \url{https://github.com/orgs/Starbucks-vComics/projects/2/views/1}
+    \item CI/CD (GitHub Actions) on every push and pull request:
+    \begin{enumerate}
+      \item validate the models (grammars and OCL);
+      \item generate diagrams, documentation and the report PDF;
+      \item publish to GitHub Pages:
+            \url{https://starbucks-vcomics.github.io/docs/}
+    \end{enumerate}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}
+  \begin{center}
+    {\Huge Questions?}\\[2em]
+    \includegraphics[height=0.5\textheight]{starbarks.png}
+  \end{center}
+\end{frame}
+
+\end{document}

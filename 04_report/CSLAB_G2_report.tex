@@ -16,6 +16,12 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
+% Cross-references that give both the number and the name of the target, e.g.
+% \secref{sec:x} -> "Section 1.1 Configuration Management".
+\newcommand{\secnum}[1]{\ref{#1} \emph{\nameref{#1}}}
+\newcommand{\secref}[1]{Section~\secnum{#1}}
+\newcommand{\chapref}[1]{Chapter~\secnum{#1}}
+
 \newcommand{\gendir}{../build/report-artifacts}
 \newcommand{\archdir}{../03_architecture}  % hand-maintained architecture diagrams
 \graphicspath{{../build/report-artifacts/}}
@@ -53,6 +59,7 @@
 \newcommand{\fullpagefigure}[3]{%
   \par\vfill
   \begin{center}
+    \captionsetup{type=figure}% hyperref anchor at the figure: avoids the hypcap warning
     \includegraphics[width=\linewidth,
       height=\dimexpr\pagegoal-\pagetotal-4\baselineskip\relax,
       keepaspectratio]{#1}
@@ -70,27 +77,218 @@
     \end{figure}}{\missingartifact{#1}}}
 
 \title{\textbf{Smart Coffee Capsules Dispenser}\\[0.5em]
-  \large CSLAB Group 2 Report}
+  \large CSLAB Group 2 Report\\[2em]
+  \includegraphics[width=0.5\linewidth]{starbarks.png}}
 \author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
-\date{\today}
+\date{4 December 2026}
 
 \begin{document}
 
 \maketitle
 \tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{Modification History}\addcontentsline{toc}{chapter}{Modification History}
+
+\begin{table}[H]
+  \centering
+  \caption{Modification history}\label{tab:history}
+  \begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{0.55\linewidth}@{}}
+    \toprule
+    \textbf{Version} & \textbf{Date} & \textbf{Changes} \\
+    \midrule
+    1 & 4 December 2026 & Initial version. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\chapter*{Acronyms}\addcontentsline{toc}{chapter}{Acronyms}
+
+Each acronym is expanded the first time it is used in the text. The following is
+the list of acronyms that could not be expanded at their first use, because it is
+in a figure, a table, a heading or text generated from the models: ADC (Analog-to-Digital Converter), API (Application Programming Interface), ATT (Attribute Protocol), BLE (Bluetooth Low Energy), CCW (Counterclockwise), CRUD (Create, Read, Update and Delete), CSLAB (Critical Systems Lab), CW (Clockwise), GATT (Generic Attribute Profile), GPIO (General-Purpose Input/Output), ID (Identifier), IP (Internet Protocol), IR (Infrared), JSON (JavaScript Object Notation), LCD (Liquid Crystal Display), LE (Low Energy), MCU (Microcontroller Unit), MQTT (Message Queuing Telemetry Transport), MTU (Maximum Transmission Unit), PWM (Pulse-Width Modulation), REST (Representational State Transfer), SQL (Structured Query Language), TLS (Transport Layer Security), USB (Universal Serial Bus), WWW (World Wide Web).
+
+{\small
+\begin{longtable}{@{}>{\bfseries}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.77\linewidth}@{}}
+\caption{Acronyms}\label{tab:acronyms} \\
+\toprule
+\textbf{Acronym} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Acronym} & \textbf{Definition} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+ADC & Analog-to-Digital Converter \\
+API & Application Programming Interface \\
+ATT & Attribute Protocol \\
+BLE & Bluetooth Low Energy \\
+CCSAR & Critical Computer Systems Architectures \\
+CCW & Counterclockwise \\
+CI/CD & Continuous Integration and Continuous Deployment \\
+COMCS & Communication Technologies for Critical Systems \\
+CRUD & Create, Read, Update and Delete \\
+CSLAB & Critical Systems Lab \\
+CW & Clockwise \\
+EARS & Easy Approach to Requirements Syntax \\
+GATT & Generic Attribute Profile \\
+GPIO & General-Purpose Input/Output \\
+HTTP & Hypertext Transfer Protocol \\
+HTTPS & Hypertext Transfer Protocol Secure \\
+ID & Identifier \\
+IP & Internet Protocol \\
+IR & Infrared \\
+JSON & JavaScript Object Notation \\
+LCD & Liquid Crystal Display \\
+LE & Low Energy \\
+LED & Light-Emitting Diode \\
+MCU & Microcontroller Unit \\
+MQTT & Message Queuing Telemetry Transport \\
+MTU & Maximum Transmission Unit \\
+NFC & Near-Field Communication \\
+OCL & Object Constraint Language \\
+PDF & Portable Document Format \\
+PNG & Portable Network Graphics \\
+PWM & Pulse-Width Modulation \\
+QoS & Quality of Service \\
+RAMDE & Requirements and Model-driven Engineering \\
+REST & Representational State Transfer \\
+RISC & Reduced Instruction Set Computer \\
+RTESY & Real-time and Embedded Systems \\
+SQL & Structured Query Language \\
+TLS & Transport Layer Security \\
+URL & Uniform Resource Locator \\
+USB & Universal Serial Bus \\
+UUID & Universally Unique Identifier \\
+WSN & Wireless Sensor Network \\
+WWW & World Wide Web \\
+\end{longtable}
+}
 
 \chapter{Introduction}
 
-
 This report describes the Smart Coffee Capsules Dispenser developed by Group~2.
-Registered users identify themselves with an NFC card, select a capsule flavor and
+Registered users identify themselves with a near-field communication (NFC) card, select a capsule flavor and
 receive one capsule, while a central server keeps track of user budgets, stock and
-faults across several dispensers. This chapter presents the system architecture;
-the following chapters cover the work done for each course: RAMDE
-(Chapter~\ref{ch:ramde}), COMCS (Chapter~\ref{ch:comcs}), RTESY
-(Chapter~\ref{ch:rtesy}) and CCSAR (Chapter~\ref{ch:ccsar}).
+faults across several dispensers.
 
-\section{Architecture}
+This chapter has three sections. \secref{sec:intro:cm} describes how the
+project is managed: the repositories, the planning board and the continuous integration and continuous deployment (CI/CD) pipeline
+that validates the models and builds this report. \secref{sec:intro:planned}
+summarizes the work planned for each course. \secref{sec:intro:arch} presents
+the system architecture: how the system is deployed and the components of the
+capsule dispenser and the server.
+
+The following chapters cover the work done for each course:
+\chapref{ch:ramde} (Requirements and Model-driven Engineering),
+\chapref{ch:comcs} (Communication Technologies for Critical Systems),
+\chapref{ch:rtesy} (Real-time and Embedded Systems) and
+\chapref{ch:ccsar} (Critical Computer Systems Architectures). Sections \secnum{sec:ramde:mc} to~\secnum{sec:ramde:server}
+(pages \pageref{sec:ramde:mc}--\pageref{pg:ramde:gen:end}) and Sections
+\secnum{sec:comcs:protocol} and~\secnum{sec:comcs:rest} (pages
+\pageref{sec:comcs:protocol}--\pageref{pg:comcs:gen:end}) are almost completely
+generated from the system models. They are useful as a reference and make the
+system and its behavior easier to understand, but they contain little concentrated
+analysis. Please treat them as supplementary material rather than as the main
+source of insight.
+
+\section{Configuration Management}\label{sec:intro:cm}
+
+This section describes where the project artifacts are kept, how the work is
+planned, and how the documentation is built and published.
+
+\subsection{Repositories}
+
+All project artifacts are kept under version control in the
+\href{https://github.com/Starbucks-vComics}{Starbucks-vComics} GitHub organization
+(\url{https://github.com/Starbucks-vComics}), which holds the following
+repositories:
+
+\begin{itemize}
+  \item \href{https://github.com/Starbucks-vComics/docs}{docs}: the system models
+        (metamodels and model files), the tooling that validates them and generates
+        the documentation, and the source of this report.
+  \item \href{https://github.com/Starbucks-vComics/server}{server}: the server that
+        handles user authentication and keeps the system data (see
+        Sections~\secnum{sec:intro:server}, \secnum{sec:ramde:server}
+        and~\secnum{sec:comcs:rest}).
+  \item \href{https://github.com/Starbucks-vComics/main-controller}{main-controller}:
+        the application that runs on the ESP32-S3 main controller of each
+        dispenser (see Sections~\secnum{sec:comcs:mcu} and~\secnum{sec:rtesy:s3}).
+  \item \href{https://github.com/Starbucks-vComics/module-controller}{module-controller}:
+        the application that runs on the ESP32-C3 module controller of each
+        capsule flavor (see Sections~\secnum{sec:comcs:mcu} and~\secnum{sec:rtesy:c3}).
+\end{itemize}
+
+\subsection{Planning}
+
+The work is planned and tracked on a GitHub Projects board shared by all
+repositories of the organization:
+\url{https://github.com/orgs/Starbucks-vComics/projects/2/views/1}.
+
+\subsection{CI/CD}
+
+A GitHub Actions pipeline in the docs repository runs on every push and pull
+request. It first validates the models against their metamodels and Object Constraint Language (OCL)
+constraints. If validation passes, it generates the diagrams and model
+documentation, and in parallel generates the report artifacts (tables of
+requirements, hazards, use cases, protocol messages and REST endpoints) and
+compiles this report to Portable Document Format (PDF). Both outputs are kept as build artifacts. On the
+default branch, the pipeline also publishes the generated documentation and the
+report to GitHub Pages, at
+\url{https://starbucks-vcomics.github.io/docs/}.
+
+\section{Planned Work}\label{sec:intro:planned}
+
+This section summarizes the work planned for the next phase of the project in each
+course.
+
+\subsection{RAMDE}
+
+The domain model of the system (\secref{sec:ramde:domain}) will be created,
+together with state machines for the main controller and the module controllers.
+The state machines will model the two operation modes planned for the controllers,
+Idle and Working, the transitions between them, and the behavior allowed in each
+mode, such as running the built-in self-tests only in Idle mode.
+
+\subsection{COMCS}
+
+We plan to remove the MQTT fallback through the EMQX cloud broker. This feature
+adds little to the project: it concerns the server infrastructure rather than the
+embedded devices. More server-side work would mostly repeat well-known topics, such
+as REST APIs, databases and logging, which we have already practiced and which
+offer little to learn. The project will benefit more from features closer to the
+embedded devices.
+
+One such feature is to adapt communication to the operation mode of the
+controllers. In Idle mode, the controllers can report less often and keep radios
+off or in low-power states between messages, which saves power and reduces traffic
+on the Wi-Fi and BLE networks. In Working mode, they communicate as needed to serve
+the user with full performance.
+
+The robotic arm under study (\secref{sec:rtesy:future}) would also bring more
+critical communications. Position commands, camera data and feedback from the
+servo motors would have to be exchanged within tight time limits, which would push
+the communication links closer to their limits and help us better understand the
+real-time requirements of such systems.
+
+\subsection{RTESY}
+
+The operation modes, Idle and Working, will be introduced in the software of both
+controllers, as described in \secref{sec:rtesy:future}. The feasibility of a
+robotic arm, described in the same section, will also be studied.
+
+\subsection{CCSAR}
+
+We plan to develop libraries in assembly for RISC-V, the open reduced instruction set computer (RISC) architecture, that run on the ESP32-C3 module
+controller to read the sensor data and control the actuators.
+
+\section{Architecture}\label{sec:intro:arch}
 
 The system has three kinds of nodes: capsule dispensers, a server, and the network
 services that connect them. The following subsections show how these nodes are
@@ -100,20 +298,20 @@ deployed and the components inside each dispenser and the server.
 \subsection{System Deployment}
 Figure~\ref{fig:intro:deployment} shows how the system is deployed. Each capsule
 dispenser has a main controller and one module per flavor, linked by BLE. The
-controllers reach the server over MQTT and HTTPS through Tailscale Funnel, with an
+controllers reach the server over MQTT and Hypertext Transfer Protocol Secure (HTTPS) through Tailscale Funnel, with an
 EMQX cloud broker as the MQTT fallback.
 \fullpagefigure{\archdir/SYS_Deployment_Diagram.png}{System deployment diagram}{fig:intro:deployment}
 
 \begin{landscapepage}
 \subsection{Capsule Dispenser}
 Figure~\ref{fig:intro:dispenser} shows the components of a capsule dispenser: the
-ESP32-S3 main controller with the user interface, status LEDs and NFC card reader,
+ESP32-S3 main controller with the user interface, status light-emitting diodes (LEDs) and NFC card reader,
 and the modules, each with an ESP32-C3, a scale and a servo-driven dispenser.
 \fullpagefigure{\archdir/CD_Component_Diagram.png}{Capsule dispenser component diagram}{fig:intro:dispenser}
 \end{landscapepage}
 
 \begin{landscapepage}
-\subsection{Server}
+\subsection{Server}\label{sec:intro:server}
 Figure~\ref{fig:intro:server} shows the components of the server: a web server
 exposing the REST endpoints, a Mosquitto MQTT broker, and an SQLite database with the
 user and device tables.
@@ -124,40 +322,139 @@ user and device tables.
 \chapter{RAMDE}\label{ch:ramde}
 
 
-This chapter presents the models of the system. The use-case diagrams and the
-requirement and hazard tables are generated from the models in \texttt{02\_model} by
-the RAMDE build tool, so the report always matches the models. Each system part
-(Main Controller, Module Controller and Server) has its own use cases, requirements
-and hazards.
+This chapter presents the models of the system. Each system part (Main Controller,
+Module Controller and Server) has its own use cases, requirements and hazards.
 
-\section{Domain Model}
+The modeling languages are defined as grammars in
+\href{https://textx.github.io/textX/}{textX}, a Python tool for building
+domain-specific languages. The metamodels are kept in the \texttt{01\_metamodels}
+folder of the docs repository: one textX grammar (\texttt{.tx}) per language, such
+as use cases, requirements, state machines, the domain model, the communication
+protocol and the REST API, most with OCL constraints (\texttt{.ocl}) that the models
+must also satisfy. The models of the system are kept in the \texttt{02\_model}
+folder, one file per system part and language, such as
+\texttt{MainController.usecase} or \texttt{Server.requirements}.
+
+The RAMDE build tool, kept in the \texttt{tools} folder of the same repository,
+parses each model with textX and checks it against its OCL constraints. It then
+presents the models in two ways. Diagrams, such as the use-case diagrams, are
+exported to PlantUML and rendered to Portable Network Graphics (PNG) images. Textual information, such as the
+requirements and hazards, is exported to LaTeX tables. This report includes these
+images and \texttt{.tex} files directly, so it always matches the models.
+
+\section{Domain Model}\label{sec:ramde:domain}
 The domain model describes the main concepts of the system and their relations.
-\IfGenerated{SmartCoffeeCapsulesDispenser.domain.png}
+\IfGenerated{CapsuleDispenser.capsuledomain.png}
   {It is shown in Figure~\ref{fig:ramde:domain}.}
-  {It has not been modelled yet.}
-\generatedfigure{SmartCoffeeCapsulesDispenser.domain.png}{Domain model}{fig:ramde:domain}
+  {It has not been modeled yet.}
+\generatedfigure{CapsuleDispenser.capsuledomain.png}{Domain model}{fig:ramde:domain}
+
+\subsection{Concepts and Behavior}
+
+The model represents each dispenser as a collection of flavor modules and one
+dispense policy. User budgets belong to the system, so every dispenser uses the
+same remaining allowance for a given user. Each module records its current stock,
+capacity, low-stock threshold, capsule weight and measurement tolerance, servo
+positions, dispense timeout, sensor health, and operating state. These values
+affect whether a request can run and whether the result can be confirmed.
+
+\begin{longtable}{@{}p{0.22\linewidth} p{0.70\linewidth}@{}}
+\caption{Capsule-domain elements and behavior variables}\label{tab:capsule-domain-elements} \\
+\toprule
+\textbf{Element} & \textbf{Modeled attributes and effect} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Element} & \textbf{Modeled attributes and effect} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+System & Contains shared user budgets and dispensers. User identifiers are unique across the system. \\
+Dispenser & Contains flavor modules and one dispense policy. Module and flavor identifiers are unique within the dispenser. \\
+Capsule module & Flavor, stock, capacity, warning threshold, capsule weight, weight tolerance, closed and open servo angles, dispense timeout, sensor health, and state. These values define availability and dispense verification. \\
+User budget & User identifier, configured limit, and remaining allowance. Derived eligibility is true only when the remaining allowance is positive. \\
+Dispense policy & Maximum concurrent dispenses, request timeout, and required server authorization, weight verification, and infrared (IR) confirmation. \\
+\end{longtable}
+
+A module is available for dispensing only when stock is positive, its state is
+\texttt{IDLE}, and both sensors are healthy. A module reports low stock when its
+stock is at or below its configured threshold. A successful dispense must be
+confirmed by weight verification and IR passage confirmation; only a confirmed
+success reduces stock and the associated user's remaining budget by one. A
+failed dispense does not reduce the user's budget. These dispense outcomes are
+system-level behavior specified by the controller and server requirements and
+protocol; this domain model defines configuration and eligibility constraints,
+not runtime state transitions.
+
+\subsection{Invariants and Constraints}
+
+The OCL constraints reject configurations outside these limits:
+
+\begin{longtable}{@{}p{0.28\linewidth} p{0.64\linewidth}@{}}
+\caption{Domain invariants and operating bounds}\label{tab:capsule-domain-invariants} \\
+\toprule
+\textbf{Scope} & \textbf{Required constraint} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Scope} & \textbf{Required constraint} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Model and dispenser & At least one dispenser and module are present. System, dispenser, module, flavor, and user identifiers are non-empty and unique in their scope. User budgets are shared across dispensers. \\
+Stock & Capacity is positive and stock stays between zero and capacity. The low-stock threshold is nonnegative and below capacity. \\
+Measurement & Capsule weight is positive. Weight tolerance is nonnegative and smaller than one capsule weight. \\
+Actuator & Both servo angles are within 0--180 degrees and are different. The module dispense timeout is positive. \\
+Sensors and state & An idle module must have healthy weight and IR sensors. \\
+User budget & The limit and remaining budget are nonnegative, and remaining budget does not exceed the limit. \\
+Dispense policy & Only one dispense can run at a time. The request timeout is positive and is at least as long as every module dispense timeout. Server authorization, weight verification, and IR confirmation are mandatory. \\
+\end{longtable}
+
+The sample model uses illustrative stock, weights, servo positions, tolerances,
+and timeouts. These values require measurement on the target hardware before
+deployment. The model validation confirms that the sample respects its declared
+constraints; it does not replace hardware calibration or runtime checks.
 
 \clearpage
-\section{Main Controller}
+\begin{landscapepage}
+\section{Main Controller}\label{sec:ramde:mc}
 The Main Controller runs on the ESP32-S3 of each dispenser. It handles user
 authentication and flavor selection, checks the user's budget with the server, and
 commands the modules to dispense.
 
+\subsection{Main Controller State Machine}
+\IfGenerated{MainController.state.png}
+  {\fullpagefigure{\gendir/MainController.state.png}{Main Controller state machine}{fig:ramde:mc:state}}
+  {\missingartifact{MainController.state.png}}
+
 \subsection{Main Controller Use Cases}
 \IfGenerated{MainController.usecase.png}
   {Figure~\ref{fig:ramde:mc:uc} shows the use cases of the Main Controller and the
-   requirements they refine.}
-  {The use cases of the Main Controller have not been modelled yet.}
-\generatedfigure{MainController.usecase.png}{Main Controller use cases}{fig:ramde:mc:uc}
+   requirements they refine.
+   \fullpagefigure{\gendir/MainController.usecase.png}{Main Controller use cases}{fig:ramde:mc:uc}}
+  {The use cases of the Main Controller have not been modeled yet.
+   \missingartifact{MainController.usecase.png}}
+
+\Needspace{10\baselineskip}
+\IfGenerated{MainController.usecase.tex}
+  {Table~\ref{tab:uc:MainControllerUseCases} details each use case of the Main Controller.}{}
+\generatedtable{MainController.usecase.tex}
+\end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Main Controller Requirements}
 The requirements of the Main Controller are listed in
-Table~\ref{tab:req:MainController}. Each requirement is written as an EARS statement
+Table~\ref{tab:req:MainController}. Each requirement is written as an Easy Approach to Requirements Syntax (EARS) statement
 and lists the hazards it mitigates.
 \generatedtable{MainController.requirements.tex}
 
-\needspace{12\baselineskip}
+\Needspace{12\baselineskip}
 \subsection{Main Controller Hazards}
 The hazards of the Main Controller are listed in Table~\ref{tab:haz:MainController},
 together with their risk (likelihood and severity) and the requirements that mitigate
@@ -165,18 +462,29 @@ them.
 \generatedtable{MainController.hazards.tex}
 \end{requirementspage}
 
-\clearpage
+\begin{landscapepage}
 \section{Module Controller}
 The Module Controller runs on the ESP32-C3 of each flavor module. It weighs the
 capsules in stock, drives the servo that dispenses a capsule, and confirms each
 dispense with the IR sensor.
 
+\subsection{Module Controller State Machine}
+\IfGenerated{ModuleController.state.png}
+  {\fullpagefigure{\gendir/ModuleController.state.png}{Module Controller state machine}{fig:ramde:modc:state}}
+  {\missingartifact{ModuleController.state.png}}
+
 \subsection{Module Controller Use Cases}
 \IfGenerated{ModuleController.usecase.png}
   {Figure~\ref{fig:ramde:modc:uc} shows the use cases of the Module Controller and the
    requirements they refine.}
-  {The use cases of the Module Controller have not been modelled yet.}
+  {The use cases of the Module Controller have not been modeled yet.}
 \generatedfigure{ModuleController.usecase.png}{Module Controller use cases}{fig:ramde:modc:uc}
+
+\Needspace{10\baselineskip}
+\IfGenerated{ModuleController.usecase.tex}
+  {Table~\ref{tab:uc:ModuleControllerUseCases} details each use case of the Module Controller.}{}
+\generatedtable{ModuleController.usecase.tex}
+\end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Module Controller Requirements}
@@ -184,7 +492,7 @@ The requirements of the Module Controller are listed in
 Table~\ref{tab:req:ModuleController}.
 \generatedtable{ModuleController.requirements.tex}
 
-\needspace{12\baselineskip}
+\Needspace{12\baselineskip}
 \subsection{Module Controller Hazards}
 The hazards of the Module Controller are listed in
 Table~\ref{tab:haz:ModuleController}, together with their risk and the requirements
@@ -193,7 +501,7 @@ that mitigate them.
 \end{requirementspage}
 
 \clearpage
-\section{Server}
+\section{Server}\label{sec:ramde:server}
 The Server runs on a Raspberry Pi~5 and serves all dispensers. It authenticates
 users, manages user budgets and devices, records stock events and raises warnings.
 
@@ -201,19 +509,27 @@ users, manages user budgets and devices, records stock events and raises warning
 \IfGenerated{Server.usecase.png}
   {Figure~\ref{fig:ramde:srv:uc} shows the use cases of the Server and the
    requirements they refine.}
-  {The use cases of the Server have not been modelled yet.}
+  {The use cases of the Server have not been modeled yet.}
 \generatedfigure{Server.usecase.png}{Server use cases}{fig:ramde:srv:uc}
+
+\begin{landscapepage}
+\Needspace{10\baselineskip}
+\IfGenerated{Server.usecase.tex}
+  {Table~\ref{tab:uc:ServerUseCases} details each use case of the Server.}{}
+\generatedtable{Server.usecase.tex}
+\end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Server Requirements}
 The requirements of the Server are listed in Table~\ref{tab:req:Server}.
 \generatedtable{Server.requirements.tex}
 
-\needspace{12\baselineskip}
+\Needspace{12\baselineskip}
 \subsection{Server Hazards}
 The hazards of the Server are listed in Table~\ref{tab:haz:Server}, together with
 their risk and the requirements that mitigate them.
 \generatedtable{Server.hazards.tex}
+\label{pg:ramde:gen:end}
 \end{requirementspage}
 
 
@@ -231,7 +547,7 @@ This section lists the physical components of the system: the microcontrollers a
 computing platforms, the sensors and input devices, and the actuators and output
 devices, each with the reason it was chosen.
 
-\subsection{Microcontrollers}
+\subsection{Microcontrollers}\label{sec:comcs:mcu}
 
 Each dispenser has one main controller and one module controller per capsule
 flavor. A single server serves all dispensers. The microcontrollers and computing
@@ -335,7 +651,7 @@ connect to the microcontrollers.
       Position control moves a gate a known angle and back, releasing exactly one capsule;
       inexpensive and driven directly by the MCU's PWM. \\
     \addlinespace
-    LCD Display & Main \mbox{(ESP32-S3)} & Display output & Shows menus, results and faults &
+    LCD & Main \mbox{(ESP32-S3)} & Display output & Shows menus, results and faults &
       Gives the user clear confirmation or rejection of each action (R\_MAIN\_0010). \\
     \addlinespace
     Green and Red Status LEDs & Main \mbox{(ESP32-S3)} & GPIO, on/off & Show the dispenser state at a glance &
@@ -400,22 +716,47 @@ nodes and Figure~\ref{fig:intro:server} (Server component diagram) for the serve
   \end{tabular}
 \end{table}
 
-\section{MQTT and BLE Protocol Contract}
+\section{MQTT and BLE Protocol Contract}\label{sec:comcs:protocol}
 
-The following contract is generated from
-\texttt{02\_model/CapsuleDispenser.protocol}. It models MQTT communication from
-the main and module controllers to the server's Mosquitto broker, the main
-controller's EMQX fallback and the server bridge, as well as BLE commands and
-status between the main controller and its modules. The HTTPS/REST interface is
-modelled separately in \texttt{Server.rest}.
+This section specifies the messages the system exchanges over MQTT and BLE. Over
+MQTT, the main and module controllers publish to the server's Mosquitto broker, with
+the EMQX cloud broker as the main controller's fallback and a server bridge between
+the two. Over BLE, the main controller sends commands to its modules and receives
+their status. The following subsections list the protocol participants, the MQTT
+brokers and the routes between them, and then each MQTT topic and BLE characteristic
+with its payload fields. The HTTPS/REST interface is described
+separately in \secref{sec:comcs:rest}.
+
+% Introductions the generated contract places after its Participants,
+% MQTT Brokers and Routes, and MQTT Topics headings.
+\newcommand{\protocolParticipantsIntro}{The protocol has three participants: the
+main controller of each dispenser, its module controllers and the server. They are
+listed in the table below.}
+\newcommand{\protocolMqttIntro}{The controllers publish to the Mosquitto broker on
+the server through Tailscale Funnel. The main controller falls back to the EMQX cloud
+broker when Mosquitto is unreachable, and the server bridges the two brokers. The
+brokers and the routes between the participants and the brokers are listed below.}
+\newcommand{\protocolTopicsIntro}{Each MQTT topic below is described by its topic
+name, publisher, subscribers, routes and delivery settings (quality of service (QoS) and retain), followed
+by its payload fields.}
+\newcommand{\protocolBleIntro}{The BLE service below is described by its service
+universally unique identifier (UUID) and the roles of its participants: the main controller is the central and each
+module controller is a peripheral. Each message of the service is then described by
+its characteristic UUID, operation and direction, followed by its payload fields.}
 
 \input{\gendir/CapsuleDispenser.protocol.tex}
 
-\section{REST API Endpoints}
+\Needspace{16\baselineskip}
+\section{REST API Endpoints}\label{sec:comcs:rest}
 
-The following endpoint summary is generated from \texttt{02\_model/Server.rest}.
-
-\input{\gendir/Server.rest.tex}
+\IfGenerated{Server.rest.tex}
+  {Table~\ref{tab:rest:ServerApi:endpoints} below is a summary of the REST API that the
+   Server exposes over HTTPS. For each endpoint it gives the Hypertext Transfer Protocol (HTTP) method, the path, its
+   purpose and the response codes it can return. All paths are relative to the base Uniform Resource Locator (URL)
+   shown before the table.\par}
+  {The REST API has not been modeled yet.}
+\generatedtable{Server.rest.tex}
+\label{pg:comcs:gen:end}
 
 
 \chapter{RTESY}\label{ch:rtesy}
@@ -432,7 +773,7 @@ microcontroller and the components or interfaces each task uses; see
 Figure~\ref{fig:intro:dispenser} (Capsule dispenser component diagram) for these
 components.
 
-\subsection{ESP32-S3: Main Controller Taskset}
+\subsection{ESP32-S3: Main Controller Taskset}\label{sec:rtesy:s3}
 
 The tasks of the ESP32-S3 main controller are detailed in Table~\ref{tab:rtesy:s3}.
 They handle user input, communication with the server and the modules, status
@@ -461,7 +802,7 @@ reporting, and built-in self-tests.
     S3-04 & Module Receiver & Receives data from the modules. & BLE & Aperiodic \\
     \addlinespace
     S3-05 & Status and Logging & Updates the peripherals with the current status. &
-      Serial Console \newline LEDs \newline LCD Display & Periodic \\
+      Serial Console \newline LEDs \newline LCD & Periodic \\
     \addlinespace
     S3-06 & Built-In Self-Tests & Periodically verifies the peripheral status. & All peripherals & Periodic \\
     \bottomrule
@@ -469,7 +810,7 @@ reporting, and built-in self-tests.
 \end{table}
 
 \needspace{18\baselineskip}
-\subsection{ESP32-C3: Module Controller Taskset}
+\subsection{ESP32-C3: Module Controller Taskset}\label{sec:rtesy:c3}
 
 The tasks of each ESP32-C3 module controller are detailed in Table~\ref{tab:rtesy:c3}.
 They read the scale, dispense and verify capsules, and run built-in self-tests.
@@ -496,6 +837,26 @@ They read the scale, dispense and verify capsules, and run built-in self-tests.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\section{Future Work}\label{sec:rtesy:future}
+
+We plan to introduce operation modes. Both the main controller and the module
+controllers will have two modes: Idle and Working.
+
+\begin{description}
+  \item[Idle] Ideally, the controllers consume less power and send fewer
+        messages. The built-in self-tests (tasks S3-06 and C3-04) run only in
+        this mode, so that they do not disturb the normal operation of the
+        system.
+  \item[Working] The controllers run at full performance. We will investigate
+        whether disabling or limiting non-critical features, such as constant
+        data reporting over MQTT, improves system performance in this mode.
+\end{description}
+
+We will also consider whether it is feasible to build a robotic arm, driven by
+servo motors and guided by a camera. The arm would lead to a richer taskset, with
+more periodic tasks for position control, coordinate calculation and computer
+vision.
 
 
 \chapter{CCSAR}\label{ch:ccsar}
