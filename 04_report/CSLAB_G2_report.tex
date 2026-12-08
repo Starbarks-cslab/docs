@@ -428,6 +428,11 @@ The Main Controller runs on the ESP32-S3 of each dispenser. It handles user
 authentication and flavor selection, checks the user's budget with the server, and
 commands the modules to dispense.
 
+\subsection{Main Controller State Machine}
+\IfGenerated{MainController.state.png}
+  {\fullpagefigure{\gendir/MainController.state.png}{Main Controller state machine}{fig:ramde:mc:state}}
+  {\missingartifact{MainController.state.png}}
+
 \subsection{Main Controller Use Cases}
 \IfGenerated{MainController.usecase.png}
   {Figure~\ref{fig:ramde:mc:uc} shows the use cases of the Main Controller and the
@@ -462,6 +467,11 @@ them.
 The Module Controller runs on the ESP32-C3 of each flavor module. It weighs the
 capsules in stock, drives the servo that dispenses a capsule, and confirms each
 dispense with the IR sensor.
+
+\subsection{Module Controller State Machine}
+\IfGenerated{ModuleController.state.png}
+  {\fullpagefigure{\gendir/ModuleController.state.png}{Module Controller state machine}{fig:ramde:modc:state}}
+  {\missingartifact{ModuleController.state.png}}
 
 \subsection{Module Controller Use Cases}
 \IfGenerated{ModuleController.usecase.png}

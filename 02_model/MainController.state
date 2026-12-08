@@ -1,0 +1,38 @@
+StateMachineModel "Main Controller" {
+    initial "Idle"
+    states {
+        State "Idle",
+        State "Authenticating",
+        State "Selecting",
+        State "CheckingBudget",
+        State "Dispensing",
+        State "Reporting",
+        State "Fault"
+    }
+    transitions {
+        "Idle" -> "Authenticating"
+            trigger "CardPresented",
+        "Authenticating" -> "Selecting"
+            trigger "ValidCard",
+        "Authenticating" -> "Idle"
+            trigger "InvalidCard",
+        "Selecting" -> "CheckingBudget"
+            trigger "FlavorChosen",
+        "CheckingBudget" -> "Dispensing"
+            trigger "BudgetAndStockOK",
+        "CheckingBudget" -> "Selecting"
+            trigger "BudgetRejected",
+        "CheckingBudget" -> "Selecting"
+            trigger "FlavorOutOfStock",
+        "CheckingBudget" -> "Fault"
+            trigger "ServerUnavailable",
+        "Dispensing" -> "Reporting"
+            trigger "DispenseSuccess",
+        "Dispensing" -> "Fault"
+            trigger "DispenseFailure",
+        "Reporting" -> "Idle"
+            trigger "EventSent",
+        "Fault" -> "Idle"
+            trigger "RecoveryComplete"
+    }
+}
