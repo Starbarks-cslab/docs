@@ -9,10 +9,10 @@
     :root { --ink: #242a2a; --muted: #65716f; --line: #dce3df; --green: #16765c; --soft: #e4f3eb; --coral: #d8523d; }
     * { box-sizing: border-box; }
     body { margin: 0; color: var(--ink); background: #fafcfb; font-family: "IBM Plex Sans", "Trebuchet MS", sans-serif; font-size: 14px; letter-spacing: 0; }
-    button, select { font: inherit; }
+    button { font: inherit; }
     button { cursor: pointer; border: 1px solid var(--line); background: white; color: var(--ink); border-radius: 4px; }
     button:hover { border-color: var(--green); background: var(--soft); }
-    button:focus-visible, select:focus-visible { outline: 3px solid #e6a438; outline-offset: 2px; }
+    button:focus-visible { outline: 3px solid #e6a438; outline-offset: 2px; }
     button:disabled { cursor: default; opacity: .45; }
     header { padding: 22px 28px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 18px; background: white; }
     .brand { margin: 0 0 5px; font-size: 11px; font-weight: 700; color: var(--green); }
@@ -35,12 +35,9 @@
     .dot.active { background: var(--green); } .dot.available { background: #e6a438; }
     .side-section { padding: 16px 0; border-bottom: 1px solid var(--line); }
     .side-section h2 { margin-bottom: 12px; }
-    select { width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: white; color: var(--ink); }
-    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; gap: 8px; }
-    .metrics dt { font-size: 11px; color: var(--muted); } .metrics dd { margin: 4px 0 0; font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
-    #state-behavior { display: grid; gap: 5px; margin: 0; }
-    #state-behavior dt { color: var(--muted); font-size: 11px; }
-    #state-behavior dd { margin: 0 0 4px; overflow-wrap: anywhere; }
+    #state-behavior, #dispenser { display: grid; gap: 5px; margin: 0; }
+    #state-behavior dt, #dispenser dt { color: var(--muted); font-size: 11px; }
+    #state-behavior dd, #dispenser dd { margin: 0 0 4px; overflow-wrap: anywhere; }
     #transitions { display: grid; gap: 6px; }
     .event { width: 100%; text-align: left; padding: 9px 11px; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: center; }
     .event svg { width: 16px; height: 16px; color: var(--green); } .event span { overflow-wrap: anywhere; }
@@ -83,9 +80,7 @@
         <div class="legend"><span><i class="dot active"></i>Current</span><span><i class="dot available"></i>Available</span><span><i class="dot"></i>Inactive</span></div>
       </section>
       <aside>
-        <section class="side-section" id="recipe-section"><h2>Recipe</h2><select id="recipe" aria-label="Selected recipe"></select>
-          <dl class="metrics"><div><dt>Water / ml</dt><dd id="water">-</dd></div><div><dt>Beans / g</dt><dd id="beans">-</dd></div><div><dt>Target / C</dt><dd id="temperature">-</dd></div></dl>
-        </section>
+        <section class="side-section" id="dispenser-section"><h2 id="dispenser-name"></h2><dl id="dispenser"></dl></section>
         <section class="side-section"><h2>State behavior</h2><dl id="state-behavior"></dl></section>
         <section class="side-section"><h2>Available events</h2><div id="transitions"></div><p id="message" role="status" aria-live="polite"></p></section>
       </aside>
@@ -99,7 +94,7 @@
     const MODEL = JSON.parse(document.getElementById("model-data").textContent);
     class Simulator {
       constructor() { this.reset(); }
-      reset() { this.state = MODEL.initial; this.recipe = null; this.history = []; this.total = 0; }
+      reset() { this.state = MODEL.initial; this.history = []; this.total = 0; }
       available() { return MODEL.transitions.filter(item => item.source === this.state); }
       step(number) {
         const choices = this.available();
@@ -109,7 +104,6 @@
       }
     }
     const simulator = new Simulator();
-    const recipes = MODEL.machines.flatMap(machine => machine.recipes.map(recipe => ({ machine: machine.name, recipe })));
     const element = id => document.getElementById(id);
     const icons = () => { if (window.lucide) window.lucide.createIcons(); };
     const text = (tag, value) => { const node = document.createElement(tag); node.textContent = value; return node; };
@@ -120,11 +114,15 @@
       item.satisfies.length && "satisfies " + item.satisfies.join(", ")
     ].filter(Boolean).join("\n");
     element("model-name").textContent = MODEL.name; document.title = MODEL.name + " | RAMDE";
-    element("recipe-section").hidden = !recipes.length;
-    element("recipe").append(new Option("No recipe selected", ""));
-    recipes.forEach((item, index) => element("recipe").append(new Option(
-      MODEL.machines.length > 1 ? item.machine + " / " + item.recipe.name : item.recipe.name, String(index)
-    )));
+    element("dispenser-section").hidden = !MODEL.dispenser;
+    if (MODEL.dispenser) {
+      element("dispenser-name").textContent = MODEL.dispenser.name;
+      element("dispenser").append(text("dt", "Main controller"), text("dd", MODEL.dispenser.mainController));
+      MODEL.dispenser.moduleControllers.forEach(module => element("dispenser").append(
+        text("dt", "Module controller " + module.name),
+        text("dd", "Servo " + module.servo + (module.irSensor ? " \u00b7 IR sensor " + module.irSensor : " \u00b7 no IR sensor"))
+      ));
+    }
     let graph = null;
     if (window.cytoscape) {
       const stateIds = new Map(MODEL.states.map((state, index) => [state, "state-" + index]));
@@ -182,8 +180,6 @@
         button.append(icon, label); button.onclick = () => follow(item); element("transitions").append(button);
       });
       if (!simulator.available().length) element("transitions").append(text("span", "No outgoing events"));
-      const selected = simulator.recipe;
-      for (const [id, key] of [["water", "waterMl"], ["beans", "beansG"], ["temperature", "temperatureC"]]) element(id).textContent = selected ? selected[key] : "-";
       const state = simulator.state.toLowerCase();
       element("history").replaceChildren();
       simulator.history.forEach((item, index) => {
@@ -199,8 +195,7 @@
       } else { element("message").textContent = "Graph library unavailable. Check your network connection."; }
       icons();
     }
-    element("recipe").onchange = event => { simulator.recipe = event.target.value === "" ? null : recipes[Number(event.target.value)].recipe; render(); };
-    element("reset").onclick = () => { simulator.reset(); element("recipe").value = ""; element("message").textContent = ""; render(); };
+    element("reset").onclick = () => { simulator.reset(); element("message").textContent = ""; render(); };
     element("fit").onclick = () => { if (graph) graph.fit(undefined, 35); };
     for (const [id, factor] of [["zoom-in", 1.25], ["zoom-out", .8]]) element(id).onclick = () => {
       if (graph) graph.zoom({ level: Math.max(graph.minZoom(), Math.min(graph.maxZoom(), graph.zoom() * factor)), renderedPosition: { x: graph.width() / 2, y: graph.height() / 2 } });

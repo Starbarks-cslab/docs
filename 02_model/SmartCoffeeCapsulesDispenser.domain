@@ -1,0 +1,12 @@
+CapsuleDispenserModel SmartCoffeeCapsulesDispenser {
+    MainController Main
+
+    ModuleController ModuleA {
+        Servo ServoA
+        IRSensor IRSensorA
+    }
+
+    ModuleController ModuleB {
+        Servo ServoB
+    }
+}

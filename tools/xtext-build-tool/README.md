@@ -175,14 +175,14 @@ quoted clauses are complete or testable requirements.
 
 ## Code Generation
 
-Code generation uses Jinja templates to transform the coffee-machine state and domain models into both a standalone Python CLI simulator and an interactive HTML visualization. See [Code generation](01_documentation/architecture/08-code-generation.md).
+Code generation uses Jinja templates to transform the capsule-dispenser state and domain models into both a standalone Python CLI simulator and an interactive HTML visualization. See [Code generation](01_documentation/architecture/08-code-generation.md).
 
 ```sh
-ramde generate /path/to/machine.state --domain /path/to/machine.domain
-python3 generated/coffee_machine.py
+ramde generate /path/to/dispenser.state --domain /path/to/dispenser.domain
+python3 generated/capsule_dispenser.py
 ```
 
-Browser interface: [generated/coffee_machine.html](generated/coffee_machine.html).
+Browser interface: [generated/capsule_dispenser.html](generated/capsule_dispenser.html).
 
 ## Adding a DSL
 

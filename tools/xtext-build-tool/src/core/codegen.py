@@ -42,28 +42,22 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
         }
         for state in state_model.states
     }
-    machines = []
+    dispenser = None
     if domain_model is not None:
-        if type(domain_model).__name__ != "CoffeeMachineModel":
-            raise ValueError("Expected a CoffeeMachineModel")
-        for machine in domain_model.machines:
-            machines.append({
-                "name": machine.name,
-                "components": [
-                    {"name": component.name, "type": type(component).__name__}
-                    for component in machine.components
-                ],
-                "recipes": [
-                    {"name": recipe.name, "kind": recipe.kind,
-                     "waterMl": recipe.waterMl, "beansG": recipe.beansG,
-                     "temperatureC": recipe.temperatureC}
-                    for recipe in machine.recipes
-                ],
-                "maintenance": {
-                    "maxCupsBeforeCleaning": machine.maintenance.maxCupsBeforeCleaning,
-                    "rinseDurationSeconds": machine.maintenance.rinseDurationSeconds,
-                },
-            })
+        if type(domain_model).__name__ != "CapsuleDispenserModel":
+            raise ValueError("Expected a CapsuleDispenserModel")
+        dispenser = {
+            "name": domain_model.name,
+            "mainController": domain_model.mainController.name,
+            "moduleControllers": [
+                {
+                    "name": module.name,
+                    "servo": module.servo.name,
+                    "irSensor": module.irSensor.name if module.irSensor is not None else None,
+                }
+                for module in domain_model.moduleControllers
+            ],
+        }
     data = {
         "name": state_model.name,
         "initial": state_model.initial.name,
@@ -71,7 +65,7 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
         "finals": [state.name for state in state_model.finals],
         "state_details": state_details,
         "transitions": transitions,
-        "machines": machines,
+        "dispenser": dispenser,
     }
     environment = Environment(
         loader=PackageLoader("core", "templates"), undefined=StrictUndefined,

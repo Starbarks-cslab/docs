@@ -1,33 +1,32 @@
-# Code Generation: Coffee-Machine Simulators
+# Code Generation: Capsule-Dispenser Simulators
 
 ## Approach
 
 ```mermaid
 flowchart LR
-    SM[CoffeeMachine.state] --> TX[textX model loading]
-    CM[CoffeeMachine.domain] --> TX
+    SM[CapsuleDispenser.state] --> TX[textX model loading]
+    CM[CapsuleDispenser.domain] --> TX
     TX --> V[Python validation and optional OCL]
     V --> DATA[Serializable model projection]
     DATA --> J[Jinja simulator.py.j2]
-    J --> PY[generated/coffee_machine.py]
+    J --> PY[generated/capsule_dispenser.py]
     PY --> CLI[Standalone CLI]
     DATA --> H[Jinja visualizer.html.j2]
-    H --> HTML[generated/coffee_machine.html]
+    H --> HTML[generated/capsule_dispenser.html]
     HTML --> WEB[Interactive browser visualization]
 ```
 
 ## Source Models
 
-The state model defines self-test,
-beverage selection, resource checks, grinding, heating, brewing, dispensing,
-cleaning, cancellation, and fault recovery
+The state model defines the states, transitions, and behaviours that the
+simulators step through.
 
-![Coffee-machine state model](../generated/codegen/CoffeeMachine.state.svg)
+![Capsule-dispenser state model](../generated/codegen/CapsuleDispenser.state.svg)
 
-The domain model supplies the machine name,
-component names and types, recipes, and settings.
+The domain model supplies the dispenser name, its main controller, and each
+module controller with its servo and optional IR sensor.
 
-![Coffee-machine domain model](../generated/codegen/CoffeeMachine.domain.svg)
+![Capsule-dispenser domain model](../generated/codegen/CapsuleDispenser.domain.svg)
 
 ## Metamodel
 
@@ -41,21 +40,13 @@ Before generating with a domain model, `ramde generate` invokes the existing OCL
 ## Run and Regenerate
 
 ```sh
-ramde generate /path/to/machine.state --domain /path/to/machine.domain
-python3 generated/coffee_machine.py
+ramde generate /path/to/dispenser.state --domain /path/to/dispenser.domain
+python3 generated/capsule_dispenser.py
 ```
 
 Example commands inside the simulator:
 
 ```text
-recipes
-recipe Espresso
-1
-1
-1
-1
-1
-1
 1
 1
 domain

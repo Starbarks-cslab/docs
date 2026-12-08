@@ -135,11 +135,11 @@ def build_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines,
 @click.argument("state_model", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
     "--domain", type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="Coffee-machine domain model supplying recipes and components.",
+    help="Capsule-dispenser domain model supplying the controllers and their parts.",
 )
 @click.option(
     "-o", "--out", "output", type=click.Path(dir_okay=False, path_type=Path),
-    default="generated/coffee_machine.py", show_default=True,
+    default="generated/capsule_dispenser.py", show_default=True,
     help="Output basename; generates sibling .py and .html files.",
 )
 @click.option(

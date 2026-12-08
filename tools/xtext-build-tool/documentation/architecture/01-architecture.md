@@ -19,12 +19,12 @@ flowchart LR
     subgraph L4["4 · Language semantics"]
         D1["data/projdsl.py<br/>defaults + validation"]
         D2["data/ucdsl.py<br/>scope providers + validation"]
-        D3["data/cmdsl.py<br/>local connections + domain constraints"]
+        D3["data/cddsl.py<br/>capsule-dispenser structure + name checks"]
     end
     subgraph L5["5 · Presentation"]
         E1["data/presentation/requirements.py"]
         E2["data/presentation/usecases.py"]
-        E4["data/presentation/coffeemachines.py"]
+        E4["data/presentation/capsuledispensers.py"]
         E3["plantuml/common.py<br/>header, Links, sanitize"]
     end
     subgraph L6["6 · External rendering"]

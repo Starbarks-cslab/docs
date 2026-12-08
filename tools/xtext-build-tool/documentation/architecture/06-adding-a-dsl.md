@@ -58,10 +58,10 @@ smdsl_svg = "core.generators:smdsl_svg"
 
 ## 5. Model and verify
 
-Add `03_models/CoffeeMachine.state`, then:
+Add `03_models/CapsuleDispenser.state`, then:
 
 ```sh
-textx check 03_models/CoffeeMachine.state
+textx check 03_models/CapsuleDispenser.state
 ramde build      # Writes the registered default output(s)
 ```
 
