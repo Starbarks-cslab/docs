@@ -1,40 +1,28 @@
 RestApi ServerApi {
     baseUrl "https://server.example.invalid/api/v1"
     endpoints {
-        endpoint login POST "/auth/login" {
-            description "Authenticate with a card credential."
-            headers {
-                header "Content-Type" "application/json",
-                header "Accept" "application/json"
-            }
-            body "{\"cardCredential\":\"<card-credential>\"}"
-            responses {
-                response 200 description "Authentication succeeded." body "{\"accessToken\":\"<access-token>\",\"userId\":\"<user-id>\"}",
-                response 401 description "The card credential is unknown or invalid."
-            }
-        },
         endpoint listUsers GET "/users" {
             description "List users. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
-                response 200 description "Users returned." body "{\"items\":[{\"userId\":\"<user-id>\",\"cardIdentifier\":\"<card-identifier>\"}]}",
+                response 200 description "Users returned." body "{\"items\":[{\"userId\":\"<user-id>\",\"name\":\"Example User\",\"cardIdentifier\":\"<card-identifier>\",\"capsuleBudget\":0,\"isAdmin\":false,\"isActive\":true}]}",
                 response 401 description "Authentication is required.",
                 response 403 description "The caller lacks administrative permission."
             }
         },
         endpoint createUser POST "/users" {
-            description "Create a user. Requires administrative permission."
+            description "Create an active user with a generated ID and zero budget. The admin role defaults to false. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Content-Type" "application/json",
                 header "Accept" "application/json"
             }
-            body "{\"cardIdentifier\":\"<card-identifier>\"}"
+            body "{\"name\":\"Example User\",\"cardIdentifier\":\"<card-identifier>\",\"isAdmin\":false}"
             responses {
-                response 201 description "User created." body "{\"userId\":\"<user-id>\",\"cardIdentifier\":\"<card-identifier>\"}",
+                response 201 description "User created." body "{\"userId\":\"<user-id>\",\"name\":\"Example User\",\"cardIdentifier\":\"<card-identifier>\",\"capsuleBudget\":0,\"isAdmin\":false,\"isActive\":true}",
                 response 400 description "The user data is invalid.",
                 response 401 description "Authentication is required.",
                 response 403 description "The caller lacks administrative permission."
@@ -43,26 +31,26 @@ RestApi ServerApi {
         endpoint getUser GET "/users/{userId}" {
             description "Retrieve a user. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
-                response 200 description "User returned." body "{\"userId\":\"<user-id>\",\"cardIdentifier\":\"<card-identifier>\"}",
+                response 200 description "User returned." body "{\"userId\":\"<user-id>\",\"name\":\"Example User\",\"cardIdentifier\":\"<card-identifier>\",\"capsuleBudget\":0,\"isAdmin\":false,\"isActive\":true}",
                 response 401 description "Authentication is required.",
                 response 403 description "The caller lacks administrative permission.",
                 response 404 description "The user does not exist."
             }
         },
         endpoint updateUser PUT "/users/{userId}" {
-            description "Update a user. Requires administrative permission."
+            description "Update supplied name, card identifier, admin role or active status. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Content-Type" "application/json",
                 header "Accept" "application/json"
             }
-            body "{\"cardIdentifier\":\"<card-identifier>\"}"
+            body "{\"name\":\"Updated User\",\"isAdmin\":true,\"isActive\":true}"
             responses {
-                response 200 description "User updated." body "{\"userId\":\"<user-id>\",\"cardIdentifier\":\"<card-identifier>\"}",
+                response 200 description "User updated." body "{\"userId\":\"<user-id>\",\"name\":\"Updated User\",\"cardIdentifier\":\"<card-identifier>\",\"capsuleBudget\":0,\"isAdmin\":true,\"isActive\":true}",
                 response 400 description "The user data is invalid.",
                 response 401 description "Authentication is required.",
                 response 403 description "The caller lacks administrative permission.",
@@ -72,7 +60,7 @@ RestApi ServerApi {
         endpoint deleteUser DELETE "/users/{userId}" {
             description "Delete a user. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>"
+                header "X-Card-Identifier" "<card-identifier>"
             }
             responses {
                 response 204 description "User deleted.",
@@ -84,7 +72,7 @@ RestApi ServerApi {
         endpoint getMyBudget GET "/users/me/budget" {
             description "Read the authenticated user's remaining capsule budget."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
@@ -95,7 +83,7 @@ RestApi ServerApi {
         endpoint setUserBudget PUT "/users/{userId}/budget" {
             description "Define or update a user's capsule budget. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Content-Type" "application/json",
                 header "Accept" "application/json"
             }
@@ -111,7 +99,7 @@ RestApi ServerApi {
         endpoint listDevices GET "/devices" {
             description "List devices. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
@@ -123,7 +111,7 @@ RestApi ServerApi {
         endpoint createDevice POST "/devices" {
             description "Create a device record. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Content-Type" "application/json",
                 header "Accept" "application/json"
             }
@@ -138,7 +126,7 @@ RestApi ServerApi {
         endpoint getDevice GET "/devices/{deviceId}" {
             description "Retrieve a device record. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
@@ -151,7 +139,7 @@ RestApi ServerApi {
         endpoint updateDevice PUT "/devices/{deviceId}" {
             description "Update a device record. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Content-Type" "application/json",
                 header "Accept" "application/json"
             }
@@ -167,7 +155,7 @@ RestApi ServerApi {
         endpoint deleteDevice DELETE "/devices/{deviceId}" {
             description "Delete a device record. Requires administrative permission."
             headers {
-                header "Authorization" "Bearer <access-token>"
+                header "X-Card-Identifier" "<card-identifier>"
             }
             responses {
                 response 204 description "Device deleted.",
@@ -179,7 +167,7 @@ RestApi ServerApi {
         endpoint getDeviceWarnings GET "/devices/{deviceId}/warnings" {
             description "Retrieve recorded warnings for a device."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
@@ -192,7 +180,7 @@ RestApi ServerApi {
         endpoint getModuleThresholds GET "/devices/{deviceId}/modules/{moduleId}/thresholds" {
             description "Read configuration for a device module."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Accept" "application/json"
             }
             responses {
@@ -205,7 +193,7 @@ RestApi ServerApi {
         endpoint updateModuleThresholds PUT "/devices/{deviceId}/modules/{moduleId}/thresholds" {
             description "Configure low-stock threshold, sensor tolerance, and verification interval for a device module."
             headers {
-                header "Authorization" "Bearer <access-token>",
+                header "X-Card-Identifier" "<card-identifier>",
                 header "Content-Type" "application/json",
                 header "Accept" "application/json"
             }
