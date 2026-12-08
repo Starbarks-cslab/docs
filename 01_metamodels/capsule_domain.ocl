@@ -1,0 +1,55 @@
+package capsuledsl
+
+context CapsuleSystemModel
+inv NonEmptyName: self.name <> ''
+inv HasAtLeastOneDispenser: not self.dispensers->isEmpty()
+inv UniqueUserBudgets: self.budgets->isUnique(b | b.name)
+inv NonEmptyUserIds: self.budgets->forAll(b | b.name <> '')
+inv UniqueDispenserNames: self.dispensers->isUnique(d | d.name)
+
+context Dispenser
+inv NonEmptyName: self.name <> ''
+inv HasAtLeastOneModule: not self.modules->isEmpty()
+inv UniqueModuleNames: self.modules->isUnique(m | m.name)
+inv UniqueFlavorIds: self.modules->isUnique(m | m.flavorId)
+inv ConcurrencyFitsModules: self.policy.maxConcurrentDispenses <= self.modules->size()
+inv RequestTimeoutCoversModules:
+  self.modules->forAll(m | self.policy.requestTimeoutSeconds >= m.dispenseTimeoutSeconds)
+
+context CapsuleModule
+inv NonEmptyName: self.name <> ''
+inv NonEmptyFlavorId: self.flavorId <> ''
+inv PositiveCapacity: self.capacity > 0
+inv StockWithinCapacity: self.stock >= 0 and self.stock <= self.capacity
+inv LowStockThresholdWithinCapacity:
+  self.lowStockThreshold >= 0 and self.lowStockThreshold < self.capacity
+inv PositiveCapsuleWeight: self.capsuleWeightGrams > 0
+inv WeightToleranceBelowCapsuleWeight:
+  self.weightToleranceGrams >= 0 and self.weightToleranceGrams < self.capsuleWeightGrams
+inv ServoAnglesWithinRange:
+  self.servoClosedAngleDegrees >= 0 and self.servoClosedAngleDegrees <= 180
+  and self.servoOpenAngleDegrees >= 0 and self.servoOpenAngleDegrees <= 180
+  and self.servoOpenAngleDegrees <> self.servoClosedAngleDegrees
+inv PositiveDispenseTimeout: self.dispenseTimeoutSeconds > 0
+inv IdleModuleSensorsAvailable:
+  self.state = 'IDLE' implies self.weightSensorHealthy and self.irSensorHealthy
+
+def: availableForDispense : Boolean =
+  self.stock > 0 and self.state = 'IDLE'
+  and self.weightSensorHealthy and self.irSensorHealthy
+def: lowStock : Boolean = self.stock <= self.lowStockThreshold
+
+context UserBudget
+inv NonEmptyUserId: self.name <> ''
+inv NonNegativeLimit: self.limit >= 0
+inv RemainingBudgetWithinLimit: self.remaining >= 0 and self.remaining <= self.limit
+def: canAuthorizeDispense : Boolean = self.remaining > 0
+
+context DispensePolicy
+inv OneDispenseAtATime: self.maxConcurrentDispenses = 1
+inv PositiveRequestTimeout: self.requestTimeoutSeconds > 0
+inv AuthorizationRequired: self.requireServerAuthorization
+inv WeightVerificationRequired: self.requireWeightVerification
+inv IRConfirmationRequired: self.requireIrConfirmation
+
+endpackage

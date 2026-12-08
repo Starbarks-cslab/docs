@@ -344,10 +344,82 @@ images and \texttt{.tex} files directly, so it always matches the models.
 
 \section{Domain Model}\label{sec:ramde:domain}
 The domain model describes the main concepts of the system and their relations.
-\IfGenerated{SmartCoffeeCapsulesDispenser.domain.png}
+\IfGenerated{CapsuleDispenser.capsuledomain.png}
   {It is shown in Figure~\ref{fig:ramde:domain}.}
   {It has not been modeled yet.}
-\generatedfigure{SmartCoffeeCapsulesDispenser.domain.png}{Domain model}{fig:ramde:domain}
+\generatedfigure{CapsuleDispenser.capsuledomain.png}{Domain model}{fig:ramde:domain}
+
+\subsection{Concepts and Behavior}
+
+The model represents each dispenser as a collection of flavor modules and one
+dispense policy. User budgets belong to the system, so every dispenser uses the
+same remaining allowance for a given user. Each module records its current stock,
+capacity, low-stock threshold, capsule weight and measurement tolerance, servo
+positions, dispense timeout, sensor health, and operating state. These values
+affect whether a request can run and whether the result can be confirmed.
+
+\begin{longtable}{@{}p{0.22\linewidth} p{0.70\linewidth}@{}}
+\caption{Capsule-domain elements and behavior variables}\label{tab:capsule-domain-elements} \\
+\toprule
+\textbf{Element} & \textbf{Modeled attributes and effect} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Element} & \textbf{Modeled attributes and effect} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+System & Contains shared user budgets and dispensers. User identifiers are unique across the system. \\
+Dispenser & Contains flavor modules and one dispense policy. Module and flavor identifiers are unique within the dispenser. \\
+Capsule module & Flavor, stock, capacity, warning threshold, capsule weight, weight tolerance, closed and open servo angles, dispense timeout, sensor health, and state. These values define availability and dispense verification. \\
+User budget & User identifier, configured limit, and remaining allowance. Derived eligibility is true only when the remaining allowance is positive. \\
+Dispense policy & Maximum concurrent dispenses, request timeout, and required server authorization, weight verification, and infrared (IR) confirmation. \\
+\end{longtable}
+
+A module is available for dispensing only when stock is positive, its state is
+\texttt{IDLE}, and both sensors are healthy. A module reports low stock when its
+stock is at or below its configured threshold. A successful dispense must be
+confirmed by weight verification and IR passage confirmation; only a confirmed
+success reduces stock and the associated user's remaining budget by one. A
+failed dispense does not reduce the user's budget. These dispense outcomes are
+system-level behavior specified by the controller and server requirements and
+protocol; this domain model defines configuration and eligibility constraints,
+not runtime state transitions.
+
+\subsection{Invariants and Constraints}
+
+The OCL constraints reject configurations outside these limits:
+
+\begin{longtable}{@{}p{0.28\linewidth} p{0.64\linewidth}@{}}
+\caption{Domain invariants and operating bounds}\label{tab:capsule-domain-invariants} \\
+\toprule
+\textbf{Scope} & \textbf{Required constraint} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Scope} & \textbf{Required constraint} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+Model and dispenser & At least one dispenser and module are present. System, dispenser, module, flavor, and user identifiers are non-empty and unique in their scope. User budgets are shared across dispensers. \\
+Stock & Capacity is positive and stock stays between zero and capacity. The low-stock threshold is nonnegative and below capacity. \\
+Measurement & Capsule weight is positive. Weight tolerance is nonnegative and smaller than one capsule weight. \\
+Actuator & Both servo angles are within 0--180 degrees and are different. The module dispense timeout is positive. \\
+Sensors and state & An idle module must have healthy weight and IR sensors. \\
+User budget & The limit and remaining budget are nonnegative, and remaining budget does not exceed the limit. \\
+Dispense policy & Only one dispense can run at a time. The request timeout is positive and is at least as long as every module dispense timeout. Server authorization, weight verification, and IR confirmation are mandatory. \\
+\end{longtable}
+
+The sample model uses illustrative stock, weights, servo positions, tolerances,
+and timeouts. These values require measurement on the target hardware before
+deployment. The model validation confirms that the sample respects its declared
+constraints; it does not replace hardware calibration or runtime checks.
 
 \clearpage
 \begin{landscapepage}
