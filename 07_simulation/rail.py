@@ -67,9 +67,59 @@ def _box(cls, x0, x1, y0, y1, z0, z1, extra=""):
             f'{(z1 - z0) / 2 * MM:.6f}" {extra}/>')
 
 
+EXPORT = os.path.join(HERE, "..", "06_cad", "01_single", "export")
+# CAD parts drawn in the scene: name -> colour. The rocker's turns with the servo.
+DRAWN = {"rails": "0.62 0.88 0.80 0.4", "stand": "0.10 0.10 0.11 1", "servo": "0.18 0.37 0.69 1",
+         "load_cell": "0.79 0.80 0.82 1", "ir_sensor": "0.10 0.25 0.60 1", "breadboard": "0.93 0.93 0.90 1",
+         "mcu": "0.08 0.08 0.09 1", "rocker": "0.85 0.65 0.29 1"}
+CABLE_R = 1.2          # mm, drawn radius of a cable (a bundle of jumper wires)
+CABLE_STEPS = 14
+LYING = (0.7071068, 0.0, 0.7071068, 0.0)   # a capsule lying on the table
+
+
+def park(p, i):
+    """Where capsule `i` lies on the table when it is not in the module (mm)."""
+    return (p.stand_x[1] + 40.0 + 45.0 * (i % 3), 40.0 + 45.0 * (i // 3), p.ground_z + p.rim_r)
+
+
+def cables(p):
+    """The wiring, for the picture only: name -> (colour, start, hang, end) in mm. Each
+    is drawn as a curve from `start` to `end` that sags towards `hang`. The cables do
+    not collide and carry no force: in the real module they must hang slack, because
+    the servo, the exit sensor and the free end of the load cell are on the weighed side."""
+    bx, bz, face = sum(p.bb_x) / 2, p.bb_z, p.bb_y[1]
+    servo = (p.servo_body_x[1], p.pivot_y, p.servo_body_z[0] + 3)
+    sensor = (0.0, p.ir_board_y[0] - 6, p.ir_board_z0 + 3)
+    cell = (p.lc_w / 2, p.lc_y0 + p.lc_pad_l + 8, (p.lc_bottom_z + p.lc_top_z) / 2)
+    usb = (bx, face + 3, bz[0] - 12)
+    side = p.stand_x[1] + 60
+    return {
+        "servo": ("0.85 0.45 0.10 1", servo, (servo[0] - 5, -50, bz[0] + 10), (bx + 18, face, bz[0] + 45)),
+        "exit sensor": ("0.20 0.65 0.30 1", sensor, (0, -45, bz[0] - 5), (bx - 18, face, bz[0] + 45)),
+        "load cell": ("0.75 0.15 0.15 1", cell, (cell[0] + 12, cell[1] + 8, bz[1] - 5), (bx, face, bz[1] - 12)),
+        "usb": ("0.15 0.15 0.15 1", usb, (bx + 10, face + 25, p.ground_z + 2), (side, face + 10, p.ground_z + 3)),
+    }
+
+
+def _cable_geoms(p):
+    out = []
+    for colour, a, h, b in cables(p).values():
+        pts = []
+        for k in range(CABLE_STEPS + 1):
+            t = k / CABLE_STEPS
+            pts.append(tuple(((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * h[i] + t * t * b[i]) * MM for i in range(3)))
+        for u, v in zip(pts, pts[1:]):
+            out.append(f'<geom type="capsule" size="{CABLE_R * MM}" fromto="{" ".join(f"{c:.5f}" for c in u + v)}" '
+                       f'rgba="{colour}" contype="0" conaffinity="0"/>')
+    return "".join(out)
+
+
 def build_xml(p=P, friction=0.3, guard=True):
-    """MJCF text: the rails, the rocker on its hinge (joint `servo`, 0 at rest) and
-    the capsules, parked beside the module until they are put in."""
+    """MJCF text: the whole module on the table. The rails, the rocker on its hinge
+    (joint `servo`, 0 at rest), the stand, the load cell and the servo collide as
+    boxes and cylinders. With the nominal dimensions and the CAD build's STL files in
+    place, the parts are drawn from those files and the boxes are hidden. The
+    capsules lie on the table beside the module until they are put in."""
     z0, z1 = p.rail_z0, p.rail_z1
     gx, sx, front = p.groove_hx, p.slot_hx, p.groove_w + p.lip_t
     rails = [_box("rail", -gx - p.wall, gx + p.wall, -p.back_t, 0, z0, z1)]           # back wall
@@ -94,19 +144,38 @@ def build_xml(p=P, friction=0.3, guard=True):
                       f'{s * p.pin_x * MM:.6f} {(p.pin_tip - py) * MM:.6f} {zp * MM:.6f}"/>')
     rocker.append(_box("rocker", -p.pin_x - 3, p.pin_x + 3, -2, 2, -p.shelf_t - pz, zp + 3,
                        'contype="0" conaffinity="0"'))                                 # the arm, for the picture
+    # The parts the capsules never touch in the rails, but may land on or roll against.
+    sx0, sx1 = p.stand_x
+    yb = p.stand_back_y
+    fixed = [_box("rail", sx0, sx1, yb, p.stand_base_y, p.ground_z, p.ground_z + p.stand_base_t),
+             _box("rail", sx0, sx1, yb, yb + p.stand_wall_t, p.ground_z, p.lc_bottom_z),
+             _box("rail", -p.stand_arm_hx, p.stand_arm_hx, yb, p.stand_arm_y1,
+                  p.lc_bottom_z - p.stand_arm_t, p.lc_bottom_z),
+             _box("rail", -p.lc_w / 2, p.lc_w / 2, p.lc_y0, p.lc_y1, p.lc_bottom_z, p.lc_top_z),
+             _box("rail", *p.servo_body_x, *p.servo_body_y, *p.servo_body_z)]
+    drawn = p == P and all(os.path.exists(os.path.join(EXPORT, n + ".stl")) for n in DRAWN)
+    meshes, pictures, rocker_picture = "", "", ""
+    hidden = 'group="3"' if drawn else ""
+    if drawn:
+        meshes = "".join(f'<mesh name="{n}" file="{os.path.join(EXPORT, n + ".stl").replace(os.sep, "/")}" '
+                         f'scale="{MM} {MM} {MM}"/>' for n in DRAWN)
+        pictures = "".join(f'<geom type="mesh" mesh="{n}" rgba="{c}" contype="0" conaffinity="0"/>'
+                           for n, c in DRAWN.items() if n != "rocker") + _cable_geoms(p)
+        rocker_picture = (f'<geom type="mesh" mesh="rocker" rgba="{DRAWN["rocker"]}" contype="0" conaffinity="0" '
+                          f'mass="0" pos="0 {-py * MM:.6f} {-pz * MM:.6f}"/>')
     capsule_mesh, rim_z = scene._capsule_body(p)
     rim_mass, body_mass = 0.1 * p.capsule_mass_g / 1000, 0.9 * p.capsule_mass_g / 1000
     capsules = "".join(f"""
-    <body name="capsule_{i}" pos="{0.2 + 0.05 * i} 0.2 {(z0 - 100) * MM}">
+    <body name="capsule_{i}" pos="{" ".join(f"{c * MM:.6f}" for c in park(p, i))}" quat="{" ".join(map(str, LYING))}">
       <freejoint/>
       <geom class="capsule" type="cylinder" size="{p.rim_r * MM} {p.capsule_rim_t / 2 * MM}" pos="0 0 {rim_z * MM}"
             mass="{rim_mass}"/>
       <geom class="capsule" type="mesh" mesh="capsule_body" mass="{body_mass}"/>
       <geom class="edge" type="cylinder" size="{p.rim_r * MM} {EDGE_T / 2 * MM}" pos="0 0 {rim_z * MM}"/>
     </body>""" for i in range(p.n_capsules))
-    mid = (z0 + z1) / 2
-    eye = (-0.30, 0.42, (mid + 60) * MM)
-    target = (0.0, 0.0, (mid - 10) * MM)
+    mid = (p.ground_z + z1) / 2
+    eye = (-0.42, 0.50, (mid + 120) * MM)
+    target = (0.02, -0.02, (mid - 10) * MM)
     return f"""
 <mujoco model="capsule_dispenser_rail">
   <compiler angle="radian"/>
@@ -114,22 +183,25 @@ def build_xml(p=P, friction=0.3, guard=True):
   <visual><global offwidth="1280" offheight="960"/><map znear="0.01"/></visual>
   <default>
     <geom friction="{friction} 0.005 0.0001" solref="0.001 1"/>
-    <default class="rail"><geom contype="0" conaffinity="1" rgba="0.6 0.75 0.9 0.35"/></default>
-    <default class="rocker"><geom contype="0" conaffinity="1" density="{scene.PRINT_DENSITY}" rgba="0.85 0.65 0.29 1"/></default>
+    <default class="rail"><geom contype="0" conaffinity="1" rgba="0.6 0.75 0.9 0.35" {hidden}/></default>
+    <default class="rocker"><geom contype="0" conaffinity="1" density="{scene.PRINT_DENSITY}" rgba="0.85 0.65 0.29 1" {hidden}/></default>
     <default class="capsule"><geom contype="1" conaffinity="0" rgba="0.35 0.6 0.7 1"/></default>
     <default class="edge"><geom contype="2" conaffinity="2" mass="0.000001" group="3"/></default>
   </default>
-  <asset>{capsule_mesh}</asset>
+  <asset>{capsule_mesh}{meshes}</asset>
   <worldbody>
     <light pos="-0.3 0.5 0.8" dir="0.3 -0.5 -0.8" diffuse="0.8 0.8 0.8"/>
     <light pos="0.4 0.3 0.3" dir="-0.4 -0.3 -0.2" diffuse="0.35 0.35 0.35" castshadow="false"/>
     <camera name="overview" pos="{eye[0]} {eye[1]} {eye[2]:.4f}" xyaxes="{scene.look_at(eye, target)}"/>
-    <geom name="table" type="plane" size="0.6 0.6 0.01" pos="0 0 {(z0 - 100) * MM}" conaffinity="1" contype="0"
+    <geom name="table" type="plane" size="0.6 0.6 0.01" pos="0 0 {p.ground_z * MM}" conaffinity="1" contype="0"
           rgba="0.82 0.82 0.80 1"/>
     {chr(10).join(rails)}
+    {chr(10).join(fixed)}
+    {pictures}
     <body name="rocker" pos="0 {py * MM:.6f} {pz * MM:.6f}">
       <joint name="servo" type="hinge" axis="-1 0 0" armature="0.00001" damping="0.0005"/>
       {chr(10).join(rocker)}
+      {rocker_picture}
     </body>
     {capsules}
   </worldbody>
@@ -144,16 +216,23 @@ def build_xml(p=P, friction=0.3, guard=True):
 ON_SIDE = (math.cos(-math.pi / 4), math.sin(-math.pi / 4), 0.0, 0.0)
 
 
-def run_trial(p=P, friction=0.3, speed_scale=None, seed=0, loading="stacked", on_step=None, cycles=None):
+def run_trial(p=P, friction=0.3, speed_scale=None, seed=0, loading="stacked", on_step=None, cycles=None,
+              built=None):
     """Fill the rails, then run one release cycle per capsule.
+
+    A released capsule falls onto the stand's base. It is taken away (put back on the
+    table beside the module) before the next cycle, as a user would.
 
     Returns `loaded` (capsules standing in the rails after the fill), `per_cycle`
     (capsules released by each cycle), `jams` (cycles in which the servo did not reach
     a target) and `left` (capsules still in the rails at the end).
     """
     rng = random.Random(seed)
-    model = mujoco.MjModel.from_xml_string(build_xml(p, friction))
-    data = mujoco.MjData(model)
+    if built:   # the viewer's model, reset by the caller
+        model, data = built
+    else:
+        model = mujoco.MjModel.from_xml_string(build_xml(p, friction))
+        data = mujoco.MjData(model)
     dt = model.opt.timestep
     speed = p.servo_speed_rad_s * (speed_scale or p.rocker_speed_fraction)
     qadr = model.joint("servo").qposadr[0]
@@ -191,6 +270,19 @@ def run_trial(p=P, friction=0.3, speed_scale=None, seed=0, loading="stacked", on
         return [b for b, _, _ in caps if data.xpos[b][2] > p.rail_z0 * MM
                 and abs(data.xpos[b][0]) < p.groove_hx * MM and abs(data.xpos[b][1]) < 0.01]
 
+    filled = set()
+
+    def out():
+        """Capsules that were put in the rails and have left them."""
+        return {i for i in filled if data.xpos[caps[i][0]][2] < below}
+
+    def take(which):
+        for i in which:
+            _, q, v = caps[i]
+            data.qpos[q:q + 3] = [c * MM for c in park(p, i)]
+            data.qpos[q + 3:q + 7] = LYING
+            data.qvel[v:v + 6] = 0
+
     mujoco.mj_forward(model, data)
     if loading == "stacked":
         for i in range(p.n_capsules):
@@ -200,13 +292,15 @@ def run_trial(p=P, friction=0.3, speed_scale=None, seed=0, loading="stacked", on
             put(i, p.rail_z1 - p.rim_r + 5.0)   # the rim just inside the top of the grooves
             step(DROP_EVERY_S)
     step(SETTLE_S)
+    filled.update(range(p.n_capsules))
     loaded = len(in_rails())
-    per_cycle, jams = [], []
+    per_cycle, jams, taken = [], [], set()
     for cycle in range(cycles or p.n_capsules):
-        before = sum(1 for b, _, _ in caps if data.xpos[b][2] < below)
+        take(out() - taken)
+        taken |= out()
         jammed = drive(math.radians(p.swing_deg))
         jammed = drive(0.0) or jammed
-        per_cycle.append(sum(1 for b, _, _ in caps if data.xpos[b][2] < below) - before)
+        per_cycle.append(len(out() - taken))
         if jammed:
             jams.append(cycle + 1)
     return {"loaded": loaded, "per_cycle": per_cycle, "jams": jams, "left": len(in_rails()),
@@ -262,35 +356,64 @@ def sweep(seeds, loading):
 
 
 def view(args):
+    """Show one fill and its release cycles in a window. The script, not the viewer,
+    advances the simulation, so the viewer's own pause and reset controls have no
+    effect; these keys do."""
     import time
 
     import mujoco.viewer
 
-    state = {"viewer": None, "n": 0, "t0": None}
+    friction = getattr(args, "friction", 0.3)
+    model = mujoco.MjModel.from_xml_string(build_xml(P, friction))
+    data = mujoco.MjData(model)
+    redraw = max(1, round(0.01 / model.opt.timestep))  # every 10 ms of simulated time
+    state = {"paused": False, "restart": False, "n": 0, "t0": 0.0}
 
-    def on_step(model, data):
-        if state["viewer"] is None:
-            state["viewer"] = mujoco.viewer.launch_passive(model, data)
-            state["t0"] = time.time() - data.time
-        state["n"] += 1
-        if state["n"] % 20:
+    def on_key(key):
+        if key == run.KEY_SPACE:
+            state["paused"] = not state["paused"]
+        elif key in (run.KEY_R, run.KEY_BACKSPACE):
+            state["restart"] = True
+
+    print("Space: pause / resume    R or Backspace: restart    close the window to quit")
+    with mujoco.viewer.launch_passive(model, data, key_callback=on_key) as viewer:
+
+        def on_step(m, d):
+            state["n"] += 1
+            if state["n"] % redraw:
+                return True
+            viewer.sync()
+            if state["paused"]:
+                while state["paused"] and not state["restart"] and viewer.is_running():
+                    viewer.sync()
+                    time.sleep(0.02)
+                state["t0"] = time.time() - d.time  # do not rush to catch up afterwards
+            if not viewer.is_running():
+                return False
+            if state["restart"]:
+                raise run.Restart
+            lag = d.time - (time.time() - state["t0"])  # keep to real time
+            if lag > 0:
+                time.sleep(lag)
             return True
-        if not state["viewer"].is_running():
-            return False
-        state["viewer"].sync()
-        lag = data.time - (time.time() - state["t0"])
-        if lag > 0:
-            time.sleep(lag)
-        return True
 
-    try:
-        r = run_trial(seed=args.seed, loading=args.loading, on_step=on_step)
-    except KeyboardInterrupt:
-        return
-    print({k: r[k] for k in ("loaded", "per_cycle", "jams", "left")})
-    while state["viewer"].is_running():
-        state["viewer"].sync()
-        time.sleep(0.05)
+        while viewer.is_running():
+            state.update(restart=False, paused=False, n=0, t0=time.time())
+            mujoco.mj_resetData(model, data)
+            mujoco.mj_forward(model, data)
+            try:
+                r = run_trial(friction=friction, speed_scale=getattr(args, "speed", None), seed=args.seed,
+                              loading=args.loading, on_step=on_step, cycles=getattr(args, "cycles", None),
+                              built=(model, data))
+            except run.Restart:
+                continue
+            except KeyboardInterrupt:
+                return
+            print({k: r[k] for k in ("loaded", "per_cycle", "jams", "left")})
+            # Finished: wait for a restart or for the window to close.
+            while viewer.is_running() and not state["restart"]:
+                viewer.sync()
+                time.sleep(0.02)
 
 
 def render(path, args):

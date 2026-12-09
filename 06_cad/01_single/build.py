@@ -48,7 +48,8 @@ TIP_MARGIN = 10.0          # mm, centre of mass inside the footprint
 STAND_GAP = 5.0            # mm, least distance from the weighed parts to the stand
 SWING_STEPS = 5            # the rocker is tested at this many steps of its swing
 PRINTED = ("rails", "rocker", "stand")
-PICTURED = ("capsule", "servo", "load_cell")  # exported for pictures only
+PICTURED = ("capsule", "servo", "load_cell", "ir_sensor", "breadboard", "mcu")  # exported for pictures only
+BOUGHT = ("servo", "load_cell", "ir_sensor", "breadboard", "mcu")
 X = V(1, 0, 0)
 
 
@@ -121,8 +122,18 @@ class Module:
         za, zb = p.pin_window_z
         for s in (-1, 1):
             r = r.cut(box(s * p.pin_x - p.pin_r - w, s * p.pin_x + p.pin_r + w, -p.back_t - 1, 0, za, zb))
-        # Break-beam holes straight across the exit, below the shelf.
-        r = r.cut(cyl_x(p.ir_hole_d / 2, -hx - 1, hx + 1, p.ir_y, p.ir_z))
+        # Exit sensor: a cradle on the back of the wall for the board, and two holes
+        # through the wall for its LEDs.
+        cx, by0, by1 = p.ir_cradle_hx, p.ir_board_y[0] + p.ir_cradle_free, -p.back_t
+        zb = p.ir_board_z0
+        for s in (-1, 1):
+            x0, x1 = sorted((s * (cx - p.ir_cradle_ledge), s * (cx + p.ir_cradle_wall)))
+            r = r.fuse(box(x0, x1, by0, p.ir_board_y[1], zb - p.ir_cradle_below, zb))   # ledge, under the board only
+            x0, x1 = sorted((s * cx, s * (cx + p.ir_cradle_wall)))
+            r = r.fuse(box(x0, x1, by0, by1, zb - p.ir_cradle_below, zb + p.ir_cradle_above))  # wall
+        r = r.fuse(box(-cx, cx, by0, by0 + 4.0, zb - p.ir_cradle_below, zb - 1.5))      # tie across the far end
+        for s in (-1, 1):
+            r = r.cut(cyl_y(p.ir_hole_d / 2, -p.back_t - 1, 0, s * p.ir_led_x, p.ir_z))
 
         # The back wall carried sideways, and two posts for the servo's tabs.
         px0, px1 = p.servo_post_x
@@ -167,6 +178,15 @@ class Module:
         s = s.fuse(box(*p.servo_tab_x, *p.servo_body_y, *p.servo_tab_z))
         return s.fuse(cyl_x(2.4, p.servo_shaft_tip_x, p.servo_body_x[0], p.pivot_y, p.pivot_z))
 
+    def ir_sensor(self):
+        """Bought part, as a block: the board and its two LEDs."""
+        p = self.p
+        y0, y1 = p.ir_board_y
+        s = box(-p.ir_board_w / 2, p.ir_board_w / 2, y0, y1, p.ir_board_z0, p.ir_board_z0 + p.ir_board_t)
+        for side in (-1, 1):
+            s = s.fuse(cyl_y(p.ir_led_d / 2, y1, -p.ir_tip, side * p.ir_led_x, p.ir_z))
+        return s
+
     def load_cell(self):
         """Bought part, as a block, along y."""
         p = self.p
@@ -182,7 +202,29 @@ class Module:
         s = s.fuse(box(-p.stand_arm_hx, p.stand_arm_hx, y0, p.stand_arm_y1, p.lc_bottom_z - p.stand_arm_t, p.lc_bottom_z))
         for y in p.lc_fixed_holes_y:  # M5 screws from below
             s = s.cut(cyl(2.75, p.lc_bottom_z - p.stand_arm_t - 1, p.lc_bottom_z + 1, 0, y))
+        # Frame on the wall for the breadboard: a ledge under it and a ridge each side.
+        f, w = p.bb_fit, p.bb_frame_w
+        ya, yb = p.bb_y[0], p.bb_y[0] + p.bb_frame_h
+        s = s.fuse(box(p.bb_x[0] - f - w, p.bb_x[1] + f + w, ya, yb, p.bb_z[0] - f - w, p.bb_z[0] - f))
+        for x0, x1 in ((p.bb_x[0] - f - w, p.bb_x[0] - f), (p.bb_x[1] + f, p.bb_x[1] + f + w)):
+            s = s.fuse(box(x0, x1, ya, yb, p.bb_z[0] - f - w, p.bb_z[1]))
+        # Gap in the ledge for the USB plug.
+        mid = sum(p.bb_x) / 2
+        s = s.cut(box(mid - 8, mid + 8, ya, yb + 1, p.bb_z[0] - f - w - 1, p.bb_z[0] - f + 0.01))
         return s.removeSplitter()
+
+    def breadboard(self):
+        """Bought part, as a block, stuck to the wall by its adhesive back."""
+        p = self.p
+        return box(*p.bb_x, *p.bb_y, *p.bb_z)
+
+    def mcu(self):
+        """Bought part, as a block: the controller at the lower end of the breadboard,
+        its USB socket just past the end."""
+        p = self.p
+        mid = sum(p.bb_x) / 2
+        z0 = p.bb_z[0] - 1.5
+        return box(mid - p.mcu_w / 2, mid + p.mcu_w / 2, p.bb_y[1], p.bb_y[1] + p.mcu_t, z0, z0 + p.mcu_l)
 
 
 def centre_of_mass(shape):
@@ -203,7 +245,8 @@ def build(p):
         return problems
     m = Module(p)
 
-    fixed = {"rails": m.rails(), "servo": m.servo(), "load_cell": m.load_cell(), "stand": m.stand()}
+    fixed = {"rails": m.rails(), "servo": m.servo(), "load_cell": m.load_cell(), "stand": m.stand(),
+             "ir_sensor": m.ir_sensor(), "breadboard": m.breadboard(), "mcu": m.mcu()}
     capsules = m.capsules()
     placed = {**fixed, "rocker": m.rocker(), "capsules": capsules}
     for name in PRINTED:
@@ -222,27 +265,32 @@ def build(p):
 
     overlaps(placed, placed, "at rest")
     rocker_rails = gap(placed["rocker"], fixed["rails"])
+    rocker_sensor = gap(placed["rocker"], fixed["ir_sensor"])
     for step in range(1, SWING_STEPS + 1):
         deg = step * p.swing_deg / SWING_STEPS
         rocker = m.rocker(deg)
         overlaps({"rocker": rocker}, fixed, f"servo at {deg:g} degrees")
         rocker_rails = min(rocker_rails, gap(rocker, fixed["rails"]))
+        rocker_sensor = min(rocker_sensor, gap(rocker, fixed["ir_sensor"]))
 
     # The weighing path: everything hangs from the free end of the load cell.
-    weighed = ("rails", "rocker", "servo", "capsules")
+    weighed = ("rails", "rocker", "servo", "ir_sensor", "capsules")
     clearance = {"rails to load cell": gap(fixed["rails"], fixed["load_cell"]),
                  "load cell to stand": gap(fixed["load_cell"], fixed["stand"]),
-                 "weighed parts to stand": min(gap(placed[n], fixed["stand"]) for n in weighed),
+                 "weighed parts to stand": min(gap(placed[n], fixed[s]) for n in weighed
+                                               for s in ("stand", "breadboard", "mcu")),
                  "rocker to rails (whole swing)": rocker_rails,
                  "rocker to load cell": gap(placed["rocker"], fixed["load_cell"]),
                  "servo to rails": gap(fixed["servo"], fixed["rails"]),
+                 "rocker to exit sensor (whole swing)": rocker_sensor,
                  "servo to load cell": gap(fixed["servo"], fixed["load_cell"])}
     if clearance["rails to load cell"] > 1e-6:
         problems.append("the rails do not sit on the load cell")
     if clearance["load cell to stand"] > 1e-6:
         problems.append("the load cell does not sit on the stand")
     for name, least in (("weighed parts to stand", STAND_GAP), ("rocker to rails (whole swing)", 0.5),
-                        ("rocker to load cell", 5.0), ("servo to load cell", 3.0)):
+                        ("rocker to load cell", 5.0), ("servo to load cell", 3.0),
+                        ("rocker to exit sensor (whole swing)", 1.0)):
         if clearance[name] < least:
             problems.append(f"{name}: {clearance[name]:.2f} mm, needs {least:.2f} mm")
     if abs(fixed["stand"].BoundBox.ZMin - p.ground_z) > 1e-6:
@@ -253,6 +301,8 @@ def build(p):
     parts = [(placed[n].Volume * density, centre_of_mass(placed[n])) for n in PRINTED]
     parts.append((p.servo_mass_g, centre_of_mass(placed["servo"])))
     parts.append((p.lc_mass_g, centre_of_mass(placed["load_cell"])))
+    parts.append((p.ir_mass_g, centre_of_mass(placed["ir_sensor"])))
+    parts.append((p.bb_mass_g, centre_of_mass(placed["breadboard"])))
     tipping = {}
     for label, n in (("full", p.n_capsules), ("empty", 0)):
         loaded = parts + [(p.capsule_mass_g * n, centre_of_mass(capsules))]
@@ -262,11 +312,11 @@ def build(p):
         tipping[label] = (mass, com, margin)
         if margin < TIP_MARGIN:
             problems.append(f"{label}: centre of mass is only {margin:.1f} mm inside the footprint")
-    on_cell = sum(placed[n].Volume * density for n in ("rails", "rocker")) + p.servo_mass_g
+    on_cell = sum(placed[n].Volume * density for n in ("rails", "rocker")) + p.servo_mass_g + p.ir_mass_g
 
     print()
     print(f"{'part':<10} {'x':>7} {'y':>7} {'z':>7}  {'volume cm3':>10}")
-    for name in (*PRINTED, "servo", "load_cell"):
+    for name in (*PRINTED, *BOUGHT):
         shape = placed[name]
         bb = shape.BoundBox
         print(f"{name:<10} {bb.XLength:7.1f} {bb.YLength:7.1f} {bb.ZLength:7.1f}  {shape.Volume / 1000:10.1f}")
@@ -297,7 +347,7 @@ def build(p):
     os.makedirs(out, exist_ok=True)
     for old in os.listdir(out):
         os.remove(os.path.join(out, old))  # parts of an earlier design
-    to_export = {name: placed[name] for name in (*PRINTED, "servo", "load_cell")}
+    to_export = {name: placed[name] for name in (*PRINTED, *BOUGHT)}
     to_export["capsule"] = m.capsule()
     for name, shape in to_export.items():
         mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.05, AngularDeflection=0.2)
