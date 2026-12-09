@@ -40,7 +40,7 @@ The side walls go on past the capsules' noses and a 2 mm cover closes the front,
 
 ## Exit sensor
 
-The HW-201 module has its emitter and receiver side by side and detects IR reflected back at it. It sits in a cradle on the back of the rails, 12 mm below the shelf, with its two LEDs in two 5.6 mm holes through the back wall. A released capsule slides down the grooves with its foil facing the back wall, so the bright foil passes within 2 mm of the LEDs.
+The HW-201 module has its emitter and receiver side by side and detects IR reflected back at it. It sits in a cradle on the back of the rails, 13.5 mm below the shelf, with its two LEDs in two 5.6 mm holes through the back wall. A released capsule slides down the grooves with its foil facing the back wall, so the bright foil passes within 2 mm of the LEDs.
 
 - The board lies flat with the trimmer on top. It rests on a 2 mm ledge along each long edge; the solder joints hang between the ledges.
 - The LED tips stop 0.5 mm behind the groove, so a rim cannot catch on them.

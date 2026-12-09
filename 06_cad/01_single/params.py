@@ -76,7 +76,7 @@ class Params:
     ir_led_up: float = 0.55
     ir_hole_d: float = 5.6            # holes for the LEDs in the back wall
     ir_tip: float = 0.5               # LED tips behind the groove, so a rim cannot catch on them
-    ir_above_exit: float = 8.0        # LED axis above the bottom of the rails
+    ir_above_exit: float = 6.5        # LED axis above the bottom of the rails
     ir_board_play: float = 0.25       # board to the cradle wall, each side
     ir_cradle_wall: float = 2.0
     ir_cradle_ledge: float = 2.0      # the board rests on this much of each long edge
@@ -92,11 +92,11 @@ class Params:
     guard_slot_w: float = 6.0         # viewing slot: narrower than a finger and than the capsule's top
 
     # --- Rocker: shelf and pins on the servo shaft, behind the back wall -----------
-    shelf_hw: float = 8.0             # half width of the shelf
-    shelf_t: float = 3.0
-    shelf_front: float = 2.2          # front edge of the shelf at rest
+    shelf_hw: float = 9.0             # half width of the shelf
+    shelf_t: float = 5.0
+    shelf_front: float = 3.0          # front edge of the shelf at rest
     pin_x: float = 12.0               # the two pins, each side of the centre line
-    pin_r: float = 1.5
+    pin_r: float = 2.0
     pin_tip: float = -0.3             # tip of the pins at rest: just behind the groove
     # The stack settles this far onto the pins. With less than 2 mm the pins clip the
     # second rim on their way in (simulated: 0.8 mm jams every cycle).
