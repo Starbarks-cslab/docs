@@ -18,10 +18,10 @@ classDiagram
     }
     class projdsl_spec["data/projdsl.py SPEC"]
     class ucdsl_spec["data/ucdsl.py SPEC"]
-    class cmdsl_spec["data/cmdsl.py SPEC"]
+    class cddsl_spec["data/cddsl.py SPEC"]
     DSLSpec <|.. projdsl_spec
     DSLSpec <|.. ucdsl_spec
-    DSLSpec <|.. cmdsl_spec
+    DSLSpec <|.. cddsl_spec
 ```
 
 A spec contains a language's file pattern, grammar file (resolved against
@@ -60,7 +60,7 @@ sequenceDiagram
     participant S as QualifiedRequirementScope
     participant W as paths.workspace_files
     participant L as _load_projdsl (cached)
-    T->>S: resolve UseCase.refine "AutomaticCoffeeMachine.FR-04"
+    T->>S: resolve UseCase.refine "MainController.FR-04"
     S->>W: '*.requirements' files for this model
     loop each candidate file
         S->>L: metamodel_for_language('projdsl').model_from_file()

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ramde"
 version = "0.1.0"
-description = "Requirements, use-case, state-machine, coffee-machine domain, and REST API DSLs"
+description = "Requirements, use-case, state-machine, capsule-dispenser domain, and REST API DSLs"
 requires-python = ">=3.9"
 dependencies = [
     "textx>=4.0",
@@ -21,7 +21,7 @@ ramde = "core.cli:main"
 # Add textX entry points for every DSL module under src/core/data/.
 # Runtime discovery and model dispatch use src/core/dsl/registry.py.
 [project.entry-points.textx_languages]
-cmdsl = "core.languages:cmdsl"
+cddsl = "core.languages:cddsl"
 capsuledsl = "core.languages:capsuledsl"
 projdsl = "core.languages:projdsl"
 ucdsl = "core.languages:ucdsl"
@@ -30,8 +30,8 @@ rest = "core.languages:rest"
 protocol = "core.languages:protocol"
 
 [project.entry-points.textx_generators]
-cmdsl_plantuml = "core.generators:cmdsl_plantuml"
-cmdsl_svg = "core.generators:cmdsl_svg"
+cddsl_plantuml = "core.generators:cddsl_plantuml"
+cddsl_svg = "core.generators:cddsl_svg"
 capsuledsl_plantuml = "core.generators:capsuledsl_plantuml"
 capsuledsl_svg = "core.generators:capsuledsl_svg"
 projdsl_plantuml = "core.generators:projdsl_plantuml"

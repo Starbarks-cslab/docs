@@ -7,7 +7,6 @@ MODEL = json.loads({{ model_literal }})
 class Simulator:
     def __init__(self):
         self.state = MODEL["initial"]
-        self.recipe = None
 
     def available(self):
         return [item for item in MODEL["transitions"] if item["source"] == self.state]
@@ -18,14 +17,6 @@ class Simulator:
             raise ValueError("Choose an available transition number")
         self.state = choices[number - 1]["target"]
         return self.state
-
-    def select_recipe(self, name):
-        recipes = [recipe for machine in MODEL["machines"] for recipe in machine["recipes"]]
-        matches = [recipe for recipe in recipes if recipe["name"] == name]
-        if len(matches) != 1:
-            raise ValueError("Recipe must uniquely identify a modeled recipe")
-        self.recipe = matches[0]
-        return self.recipe
 
 
 def main():
@@ -41,8 +32,6 @@ def main():
             print("Satisfies:", ", ".join(details["satisfies"]))
         if details.get("final"):
             print("Final state")
-        if simulator.recipe:
-            print("Recipe:", simulator.recipe)
         for number, item in enumerate(simulator.available(), 1):
             description = item["event"] or "(unlabeled)"
             if item["guard"]:
@@ -53,9 +42,7 @@ def main():
                 description += " (satisfies {})".format(", ".join(item["satisfies"]))
             print("{}. {} -> {}".format(number, description, item["target"]))
         try:
-            command = input(
-                "Transition number, recipes, recipe <name>, domain, reset, or quit: "
-            ).strip()
+            command = input("Transition number, domain, reset, or quit: ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
             return
@@ -64,15 +51,10 @@ def main():
         if command == "reset":
             simulator = Simulator()
         elif command == "domain":
-            print(json.dumps(MODEL["machines"], indent=2))
-        elif command == "recipes":
-            for machine in MODEL["machines"]:
-                print(machine["name"], json.dumps(machine["recipes"], indent=2))
-        elif command.startswith("recipe "):
-            try:
-                simulator.select_recipe(command[7:])
-            except ValueError as error:
-                print(error)
+            if MODEL["dispenser"]:
+                print(json.dumps(MODEL["dispenser"], indent=2))
+            else:
+                print("No domain model was supplied")
         else:
             try:
                 simulator.step(int(command))
