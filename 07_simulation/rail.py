@@ -69,9 +69,9 @@ def _box(cls, x0, x1, y0, y1, z0, z1, extra=""):
 
 EXPORT = os.path.join(HERE, "..", "06_cad", "01_single", "export")
 # CAD parts drawn in the scene: name -> colour. The rocker's turns with the servo.
-DRAWN = {"rails": "0.62 0.88 0.80 0.4", "stand": "0.10 0.10 0.11 1", "servo": "0.18 0.37 0.69 1",
-         "load_cell": "0.79 0.80 0.82 1", "ir_sensor": "0.10 0.25 0.60 1", "breadboard": "0.93 0.93 0.90 1",
-         "mcu": "0.08 0.08 0.09 1", "rocker": "0.85 0.65 0.29 1"}
+DRAWN = {"rails": "0.62 0.88 0.80 0.4", "stand_base": "0.10 0.10 0.11 1", "stand_wall": "0.14 0.14 0.15 1", "stand_arm": "0.18 0.18 0.19 1", "servo": "0.18 0.37 0.69 1",
+         "load_cell": "0.79 0.80 0.82 1", "ir_sensor": "0.10 0.25 0.60 1",
+         "tray": "0.25 0.25 0.27 1", "rocker": "0.85 0.65 0.29 1"}
 CABLE_R = 1.2          # mm, drawn radius of a cable (a bundle of jumper wires)
 CABLE_STEPS = 14
 LYING = (0.7071068, 0.0, 0.7071068, 0.0)   # a capsule lying on the table
@@ -310,10 +310,10 @@ def run_trial(p=P, friction=0.3, speed_scale=None, seed=0, loading="stacked", on
 # name -> (how the value is applied, field, values)
 SWEEPS = {
     "loading: how the rails are filled": ("loading", None, list(LOADINGS)),
-    "groove_w (mm): groove width, front to back (a rim is 1.25)": ("param", "groove_w", [1.4, 1.6, 2.0, 2.4]),
+    "groove_w (mm): groove width, front to back, as simulated (a rim is 1.5)": ("param", "groove_w", [2.6, 3.1, 3.6, 4.0]),
     "rim_play (mm): groove bottom to the rim, each side": ("param", "rim_play", [0.2, 0.6, 1.2]),
     "pin_drop (mm): how far the stack settles onto the pins": ("param", "pin_drop", [0.8, 1.5, 2.5, 3.5]),
-    "swing_deg: servo travel": ("param", "swing_deg", [6.0, 8.0, 10.0, 14.0]),
+    "swing_deg: servo travel": ("param", "swing_deg", [10.0, 12.0, 13.0, 16.0]),
     "speed: fraction of the servo's rated speed": ("speed", None, [0.1, 0.25, 0.5, 1.0]),
     "friction: coefficient between all surfaces": ("friction", None, [0.15, 0.3, 0.5]),
 }
