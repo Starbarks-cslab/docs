@@ -1,12 +1,109 @@
 CapsuleDispenserModel SmartCoffeeCapsulesDispenser {
-    MainController Main
+    buildingAddress "Rua Dr. Antonio Bernardino de Almeida 431, 4249-015 Porto"
 
-    ModuleController ModuleA {
-        Servo ServoA
-        IRSensor IRSensorA
+    policy DispensePolicy {
+        maxConcurrentDispenses 1
+        requestTimeoutSeconds 8.0
+        requireBudgetCheck true
+        requireWeightVerification true
+        // ModuleB has no IR sensor, so IR confirmation cannot be mandatory.
+        requireIrConfirmation false
     }
 
-    ModuleController ModuleB {
-        Servo ServoB
+    Server CapsuleServer {
+        flavors {
+            Flavor espresso {
+                displayName "Espresso"
+                active true
+            },
+            Flavor decaf {
+                displayName "Decaf"
+                active true
+            }
+        }
+        capsules {
+            Capsule "nespresso-espresso" {
+                type NESPRESSO
+                flavor espresso
+            },
+            Capsule "nespresso-decaf" {
+                type NESPRESSO
+                flavor decaf
+            },
+            Capsule "dolce-gusto-espresso" {
+                type DOLCE_GUSTO
+                flavor espresso
+            }
+        }
+        users {
+            User "demo-admin" {
+                displayName "Demo Admin"
+                cardIdentifier "CARD-ADMIN-0001"
+                capsuleBudget 10
+                admin true
+                active true
+            },
+            User "demo-user" {
+                displayName "Demo User"
+                cardIdentifier "CARD-USER-0001"
+                capsuleBudget 9
+                admin false
+                active true
+            }
+        }
+        communication { (MAIN, HTTPS), (MODULE, HTTPS), (BROKER, MQTT) }
+    }
+
+    Broker MqttBroker {
+        communication { (SERVER, MQTT), (MAIN, MQTT), (MODULE, MQTT) }
+    }
+
+    MainController Main {
+        deviceId "dispenser-01"
+        connection PRIMARY
+        serviceState ENABLED
+        fault "none"
+        communication { (SERVER, HTTPS), (MODULE, BLE), (BROKER, MQTT) }
+
+        NFCReader CardReader
+        RotaryEncoder FlavorSelector
+        Button OkButton role OK
+        Button CancelButton role CANCEL
+        LCD StatusDisplay
+
+        ModuleController ModuleA {
+            capsule "nespresso-espresso"
+            unitWeightGrams 10.0
+            sensorToleranceGrams 0.5
+            lowStockThreshold 5
+            verificationIntervalSeconds 60
+            retryLimit 2
+            weightGrams 120.0
+            state IDLE
+            stockState CONFIRMED
+            fault "none"
+            communication { (SERVER, HTTPS), (MAIN, BLE), (BROKER, MQTT) }
+
+            Servo ServoA
+            LoadCell LoadCellA
+            IRSensor IRSensorA
+        }
+
+        ModuleController ModuleB {
+            capsule "nespresso-decaf"
+            unitWeightGrams 10.0
+            sensorToleranceGrams 0.5
+            lowStockThreshold 5
+            verificationIntervalSeconds 60
+            retryLimit 2
+            weightGrams 35.0
+            state IDLE
+            stockState CONFIRMED
+            fault "none"
+            communication { (SERVER, HTTPS), (MAIN, BLE), (BROKER, MQTT) }
+
+            Servo ServoB
+            LoadCell LoadCellB
+        }
     }
 }

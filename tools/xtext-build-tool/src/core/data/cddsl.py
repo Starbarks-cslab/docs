@@ -22,7 +22,14 @@ def _unique(objects, kind):
 
 
 def check_model(model, metamodel):
-    _unique(model.moduleControllers, "module controller")
+    _unique(model.mainControllers, "main controller")
+    _unique(
+        [module for main in model.mainControllers for module in main.moduleControllers],
+        "module controller",
+    )
+    _unique(model.server.flavors, "flavor")
+    _unique(model.server.capsules, "capsule")
+    _unique(model.server.users, "user")
 
 
 def configure(metamodel):
@@ -32,11 +39,11 @@ def configure(metamodel):
 SPEC = DSLSpec(
     name="cddsl",
     pattern="*.domain",
-    grammar="domain.tx",
+    grammar="domain/domain.tx",
     root_type="CapsuleDispenserModel",
-    description="Capsule-dispenser domain DSL (main controller, module controllers, servos, and IR sensors).",
+    description="Capsule-dispenser domain DSL (building, dispense policy, server with users, flavors and capsules, main and module controllers with their peripherals, a broker, and the communication pairs of each device).",
     configure=configure,
     renderer=CapsuleDispensersPumlRenderer(),
     output_renderers={"diagram": PlantUMLDiagramRenderer()},
-    ocl="domain.ocl",
+    ocl="domain/domain.ocl",
 )

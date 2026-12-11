@@ -1,0 +1,181 @@
+package cddsl
+
+-- ===================================================================== model
+context CapsuleDispenserModel
+
+-- Structure
+inv NonEmptyBuildingAddress: self.buildingAddress <> ''
+
+inv HasAtLeastOneMainController: not self.mainControllers->isEmpty()
+
+-- Naming
+inv UniqueMainControllerNames:
+  self.mainControllers->isUnique(c | c.name)
+
+inv UniqueDeviceIds:
+  self.mainControllers->isUnique(c | c.deviceId)
+
+inv ServerNameDistinct:
+  self.mainControllers->forAll(c | c.name <> self.server.name)
+
+inv UniqueModuleControllerNames:
+  self.mainControllers->collect(c | c.moduleControllers)->isUnique(m | m.name)
+
+inv ModuleControllerNamesDistinctFromMainControllers:
+  self.mainControllers->collect(c | c.moduleControllers)
+    ->forAll(m | self.mainControllers->forAll(c | c.name <> m.name))
+
+inv UniqueServoNames:
+  self.mainControllers->collect(c | c.moduleControllers)->isUnique(m | m.servo.name)
+
+inv UniqueLoadCellNames:
+  self.mainControllers->collect(c | c.moduleControllers)->isUnique(m | m.loadCell.name)
+
+inv UniqueIRSensorNames:
+  self.mainControllers->collect(c | c.moduleControllers)
+    ->select(m | not m.irSensor.oclIsUndefined())->isUnique(m | m.irSensor.name)
+
+-- Cross-element consistency
+inv ModuleCapsulesRegisteredOnServer:
+  self.mainControllers->collect(c | c.moduleControllers)
+    ->forAll(m | self.server.capsules->includes(m.capsule))
+
+inv ConcurrencyFitsModules:
+  self.policy.maxConcurrentDispenses
+    <= self.mainControllers->collect(c | c.moduleControllers)->size()
+
+inv IrConfirmationNeedsIrSensors:
+  self.policy.requireIrConfirmation implies
+    self.mainControllers->collect(c | c.moduleControllers)
+      ->forAll(m | not m.irSensor.oclIsUndefined())
+
+-- Communication: every (peer, protocol) pair must be mirrored by the peer.
+-- If the server lists (MODULE, HTTPS), every module must list (SERVER, HTTPS).
+inv ServerCommunicationIsMutual:
+  self.server.communication->forAll(e |
+    (e.peer = 'BROKER' implies self.broker.communication->exists(b | b.peer = 'SERVER' and b.protocol = e.protocol)) and
+    (e.peer = 'MAIN' implies self.mainControllers->forAll(c | c.communication->exists(b | b.peer = 'SERVER' and b.protocol = e.protocol))) and
+    (e.peer = 'MODULE' implies self.mainControllers->collect(c | c.moduleControllers)->forAll(m | m.communication->exists(b | b.peer = 'SERVER' and b.protocol = e.protocol))))
+
+inv BrokerCommunicationIsMutual:
+  self.broker.communication->forAll(e |
+    (e.peer = 'SERVER' implies self.server.communication->exists(b | b.peer = 'BROKER' and b.protocol = e.protocol)) and
+    (e.peer = 'MAIN' implies self.mainControllers->forAll(c | c.communication->exists(b | b.peer = 'BROKER' and b.protocol = e.protocol))) and
+    (e.peer = 'MODULE' implies self.mainControllers->collect(c | c.moduleControllers)->forAll(m | m.communication->exists(b | b.peer = 'BROKER' and b.protocol = e.protocol))))
+
+inv MainControllerCommunicationIsMutual:
+  self.mainControllers->collect(c | c.communication)->forAll(e |
+    (e.peer = 'SERVER' implies self.server.communication->exists(b | b.peer = 'MAIN' and b.protocol = e.protocol)) and
+    (e.peer = 'BROKER' implies self.broker.communication->exists(b | b.peer = 'MAIN' and b.protocol = e.protocol)) and
+    (e.peer = 'MODULE' implies self.mainControllers->collect(c | c.moduleControllers)->forAll(m | m.communication->exists(b | b.peer = 'MAIN' and b.protocol = e.protocol))))
+
+inv ModuleControllerCommunicationIsMutual:
+  self.mainControllers->collect(c | c.moduleControllers)->collect(m | m.communication)->forAll(e |
+    (e.peer = 'SERVER' implies self.server.communication->exists(b | b.peer = 'MODULE' and b.protocol = e.protocol)) and
+    (e.peer = 'BROKER' implies self.broker.communication->exists(b | b.peer = 'MODULE' and b.protocol = e.protocol)) and
+    (e.peer = 'MAIN' implies self.mainControllers->forAll(c | c.communication->exists(b | b.peer = 'MODULE' and b.protocol = e.protocol))))
+
+-- Derived values
+def: mainControllerCount : Integer = self.mainControllers->size()
+def: moduleCount : Integer = self.mainControllers->collect(c | c.moduleControllers)->size()
+
+-- ==================================================================== policy
+context DispensePolicy
+inv OneDispenseAtATime: self.maxConcurrentDispenses = 1
+inv PositiveRequestTimeout: self.requestTimeoutSeconds > 0
+inv BudgetCheckRequired: self.requireBudgetCheck
+inv WeightVerificationRequired: self.requireWeightVerification
+
+-- ==================================================================== server
+context Server
+inv MqttOnlyThroughBroker:
+  self.communication->forAll(e | e.protocol = 'MQTT' implies e.peer = 'BROKER')
+inv NoSelfCommunication: self.communication->forAll(e | e.peer <> 'SERVER')
+inv UniqueCommunicationPairs:
+  self.communication->forAll(a, b | a <> b implies (a.peer <> b.peer or a.protocol <> b.protocol))
+inv NonEmptyName: self.name <> ''
+inv HasAtLeastOneFlavor: not self.flavors->isEmpty()
+inv UniqueFlavorIds: self.flavors->isUnique(f | f.name)
+inv UniqueCapsuleIds: self.capsules->isUnique(c | c.name)
+inv OneCapsulePerTypeAndFlavor:
+  self.capsules->forAll(a, b | a <> b implies (a.type <> b.type or a.flavor <> b.flavor))
+inv CapsuleFlavorsRegistered: self.capsules->forAll(c | self.flavors->includes(c.flavor))
+inv UniqueUserIds: self.users->isUnique(u | u.name)
+inv UniqueCardIdentifiers: self.users->isUnique(u | u.cardIdentifier)
+inv HasActiveAdmin: self.users->exists(u | u.isAdmin and u.isActive)
+
+context Flavor
+inv NonEmptyId: self.name <> ''
+inv NonEmptyDisplayName: self.displayName <> ''
+
+context Capsule
+inv NonEmptyId: self.name <> ''
+
+context User
+inv NonEmptyId: self.name <> ''
+inv NonEmptyDisplayName: self.displayName <> ''
+inv NonEmptyCardIdentifier: self.cardIdentifier <> ''
+inv NonNegativeBudget: self.capsuleBudget >= 0
+def: canDispense : Boolean = self.isActive and self.capsuleBudget > 0
+
+-- ==================================================================== broker
+context Broker
+inv NonEmptyName: self.name <> ''
+inv NoSelfCommunication: self.communication->forAll(e | e.peer <> 'BROKER')
+inv UniqueCommunicationPairs:
+  self.communication->forAll(a, b | a <> b implies (a.peer <> b.peer or a.protocol <> b.protocol))
+inv SpeaksOnlyMqtt: self.communication->forAll(e | e.protocol = 'MQTT')
+
+-- =========================================================== main controller
+context MainController
+inv MqttOnlyThroughBroker:
+  self.communication->forAll(e | e.protocol = 'MQTT' implies e.peer = 'BROKER')
+inv NoSelfCommunication: self.communication->forAll(e | e.peer <> 'MAIN')
+inv UniqueCommunicationPairs:
+  self.communication->forAll(a, b | a <> b implies (a.peer <> b.peer or a.protocol <> b.protocol))
+inv TalksToServer: self.communication->exists(e | e.peer = 'SERVER')
+inv TalksToModules: self.communication->exists(e | e.peer = 'MODULE')
+inv NonEmptyDeviceId: self.deviceId <> ''
+inv NonEmptyFault: self.fault <> ''
+inv HasAtLeastOneModuleController: not self.moduleControllers->isEmpty()
+inv OneModulePerCapsule: self.moduleControllers->isUnique(m | m.capsule)
+inv FaultDisablesService:
+  self.fault <> 'none' implies self.serviceState = 'DISABLED'
+inv ExactlyOneOkButton: self.buttons->select(b | b.role = 'OK')->size() = 1
+inv ExactlyOneCancelButton: self.buttons->select(b | b.role = 'CANCEL')->size() = 1
+inv UniqueButtonNames: self.buttons->isUnique(b | b.name)
+
+def: moduleCount : Integer = self.moduleControllers->size()
+def: acceptsRequests : Boolean =
+  self.serviceState = 'ENABLED' and self.connection <> 'OFFLINE'
+
+-- ========================================================= module controller
+context ModuleController
+inv MqttOnlyThroughBroker:
+  self.communication->forAll(e | e.protocol = 'MQTT' implies e.peer = 'BROKER')
+inv NoSelfCommunication: self.communication->forAll(e | e.peer <> 'MODULE')
+inv UniqueCommunicationPairs:
+  self.communication->forAll(a, b | a <> b implies (a.peer <> b.peer or a.protocol <> b.protocol))
+inv TalksToMainController: self.communication->exists(e | e.peer = 'MAIN')
+inv ActiveFlavor: self.capsule.flavor.isActive
+inv PositiveUnitWeight: self.unitWeightGrams > 0
+inv ToleranceBelowUnitWeight:
+  self.sensorToleranceGrams >= 0 and self.sensorToleranceGrams < self.unitWeightGrams
+inv NonNegativeLowStockThreshold: self.lowStockThreshold >= 0
+inv PositiveVerificationInterval: self.verificationIntervalSeconds >= 1
+inv NonNegativeRetryLimit: self.retryLimit >= 0
+inv NonNegativeWeight: self.weightGrams >= 0
+inv NonEmptyFault: self.fault <> ''
+inv FaultMatchesState: (self.state = 'FAULT') = (self.fault <> 'none')
+inv FaultMakesStockUncertain:
+  self.state = 'FAULT' implies self.stockState <> 'CONFIRMED'
+
+-- Stock is derived from the measured weight, never stored.
+def: estimatedStock : Integer =
+  ((self.weightGrams - self.sensorToleranceGrams).max(0.0) / self.unitWeightGrams).floor()
+def: lowStock : Boolean = self.estimatedStock <= self.lowStockThreshold
+def: availableForDispense : Boolean =
+  self.state = 'IDLE' and self.stockState = 'CONFIRMED' and self.estimatedStock > 0
+def: verifiesDispense : Boolean = not self.irSensor.oclIsUndefined()
+
+endpackage

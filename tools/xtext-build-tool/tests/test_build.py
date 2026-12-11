@@ -42,7 +42,7 @@ def test_cli_switches_grammar_and_constraints_together(tmp_path):
     original = paths.metamodels_dir()
     alternate = tmp_path / "metamodels"
     shutil.copytree(original, alternate)
-    grammar = alternate / "requirements.tx"
+    grammar = alternate / "sysml" / "requirements.tx"
     grammar.write_text(grammar.read_text().replace("'ReqModel'", "'AltModel'", 1))
     project = Path(__file__).resolve().parents[1]
     source = project / "03_models/Example.requirements"
@@ -61,7 +61,7 @@ def test_cli_switches_grammar_and_constraints_together(tmp_path):
         assert result.exit_code == 0, result.output
         result = build(alternate, modified)
         assert result.exit_code == 0, result.output
-        assert ocl_file(SPEC) == alternate / "requirements.ocl"
+        assert ocl_file(SPEC) == alternate / "sysml" / "requirements.ocl"
         result = build(original, modified)
         assert result.exit_code != 0
         assert "FAIL" in result.output
@@ -76,7 +76,7 @@ def test_cli_switches_referenced_language_and_requirement_cache(tmp_path, monkey
     original = paths.metamodels_dir()
     alternate = tmp_path / "metamodels"
     shutil.copytree(original, alternate)
-    grammar = alternate / "requirements.tx"
+    grammar = alternate / "sysml" / "requirements.tx"
     grammar.write_text(grammar.read_text().replace("'ReqModel'", "'AltModel'", 1))
     models = tmp_path / "models"
     models.mkdir()
