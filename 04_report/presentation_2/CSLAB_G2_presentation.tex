@@ -1,0 +1,148 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{beaver}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\graphicspath{{figures/}{../presentation_1/figures/}{../../03_architecture/main_controller/}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Smart Coffee Capsules Dispenser}
+\subtitle{CSLAB Group 2 -- Second Delivery}
+\author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
+\date{11 December 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+  \vspace{-1.5em}
+  \begin{center}
+    \includegraphics[height=0.3\textheight]{starbarks.png}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Outline}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{enumerate}
+      \item Domain model and state machine
+      \item REST authentication server
+      \item Machine tasks and communication flows
+      \item Assembly drivers
+    \end{enumerate}
+    \column{0.5\textwidth}
+    \begin{enumerate}
+      \setcounter{enumi}{4}
+      \item Finalize machine flows
+      \item Integrate real module data into the main controller
+      \item Implement visualization of machine status and user selections
+    \end{enumerate}
+  \end{columns}
+\end{frame}
+
+\section{Domain model and state machine}
+
+\begin{frame}{Domain model and state machine}
+  % Add the second-delivery domain model and state machine here.
+\end{frame}
+
+\section{REST authentication server}
+
+\begin{frame}{REST authentication server}
+  % Add the second-delivery server content here.
+\end{frame}
+
+\section{Real-Time System (RTESY)}
+
+\begin{frame}{ESP32-S3: main controller taskset}
+  \small
+  \begin{tabular}{@{}L{0.19\textwidth}L{0.34\textwidth}L{0.22\textwidth}cc@{}}
+    \toprule
+    \textbf{Task} & \textbf{Responsibility} & \textbf{Activation} &
+      \textbf{Priority} & \textbf{Core} \\
+    \midrule
+    Machine state & Processes state, failure and recovery events & Queue & 7 & Either \\
+    User input & Authenticates cards and creates sessions & Queue & 6 & 1 \\
+    Module receiver & Validates BLE status and forwards it & Queue & 5 & 0 \\
+    Data dispatcher & Reports machine and module status & Queue / 30\,s & 4 & 0 \\
+    Status logging & Logs machine state and reason & Every 1\,s & 3 & 1 \\
+    Self-test & Checks Wi-Fi and BLE; reports failures & Every 10\,s & 2 & 1 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small The serial mock input driver is optional; authentication and reporting use
+  the service layer rather than a separate service dispatcher task.
+\end{frame}
+
+\begin{frame}{Main controller architecture}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Architecture.png}
+\end{frame}
+
+\begin{frame}{Startup sequence}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Startup.png}
+\end{frame}
+
+\begin{frame}{User input and card authentication}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_User_Input.png}
+\end{frame}
+
+\begin{frame}{Data dispatcher and status reporting}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Data_Dispatcher.png}
+\end{frame}
+
+\begin{frame}{Periodic self-test}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Self_Test.png}
+\end{frame}
+
+\begin{frame}{Periodic status logging}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Status_Logging.png}
+\end{frame}
+
+\begin{frame}{RTESY video}
+  \centering
+  \vfill
+  \href{https://youtu.be/EUI_k2o4v8Q}{\Large Watch the video on YouTube}
+  \vfill
+\end{frame}
+
+\section{Assembly drivers}
+
+\begin{frame}{Assembly drivers}
+  % Add the second-delivery assembly driver content here.
+\end{frame}
+
+\section{Next steps}
+
+\begin{frame}{Finalize machine flows}
+  % Add the planned machine flows here.
+\end{frame}
+
+\begin{frame}{Integrate real module data}
+  % Add the module data integration plan here.
+\end{frame}
+
+\begin{frame}{Machine status and user selections}
+  % Add the visualization plan here.
+\end{frame}
+
+\begin{frame}
+  \begin{center}
+    {\Huge Questions?}\\[2em]
+    \includegraphics[height=0.5\textheight]{starbarks.png}
+  \end{center}
+\end{frame}
+
+\end{document}

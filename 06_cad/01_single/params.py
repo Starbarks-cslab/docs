@@ -61,7 +61,29 @@ class Params:
     exit_guide: float = 20.0          # the grooves go on this far below the shelf
     top_room: float = 15.0            # rails above a full stack
     window_play: float = 0.8          # around the shelf and the pins where they pass the back wall
-    ir_hole_d: float = 5.2            # break-beam sensor holes across the exit (UNMEASURED)
+
+    # --- Exit sensor: HW-201 reflective IR module, behind the back wall below the shelf.
+    # Its two LEDs look forward through the back wall at the foil of a falling capsule,
+    # which passes within 2 mm of them. Board and LEDs are caliper measurements. ---
+    ir_led_d: float = 5.0             # both LEDs (measured 4.94 and 5.04)
+    ir_led_gap: float = 4.08          # clear gap between the two LEDs
+    ir_led_l: float = 8.4             # LED tip beyond the end of the board (measured 8.19 and 8.67)
+    ir_board_w: float = 14.0
+    ir_board_l: float = 35.64
+    ir_board_t: float = 1.11
+    # LED axis above the underside of the board: the leads straddle the board's end
+    # (1.99 over both), so the axis is in the middle of the board. The leads bend easily.
+    ir_led_up: float = 0.55
+    ir_hole_d: float = 5.6            # holes for the LEDs in the back wall
+    ir_tip: float = 0.5               # LED tips behind the groove, so a rim cannot catch on them
+    ir_above_exit: float = 6.5        # LED axis above the bottom of the rails
+    ir_board_play: float = 0.25       # board to the cradle wall, each side
+    ir_cradle_wall: float = 2.0
+    ir_cradle_ledge: float = 2.0      # the board rests on this much of each long edge
+    ir_cradle_below: float = 3.0      # cradle under the board; the solder joints hang between the ledges
+    ir_cradle_above: float = 3.0      # cradle walls above the underside of the board
+    ir_cradle_free: float = 6.0       # the pin end of the board sticks out this far, for the plug
+    ir_mass_g: float = 3.0            # (UNMEASURED)
 
     # --- Guard: the side walls carried forward and a front cover, so the bodies cannot
     # be reached, bent or pulled out. A narrow slot down the cover shows the level. ---
@@ -70,11 +92,11 @@ class Params:
     guard_slot_w: float = 6.0         # viewing slot: narrower than a finger and than the capsule's top
 
     # --- Rocker: shelf and pins on the servo shaft, behind the back wall -----------
-    shelf_hw: float = 8.0             # half width of the shelf
-    shelf_t: float = 3.0
-    shelf_front: float = 2.2          # front edge of the shelf at rest
+    shelf_hw: float = 9.0             # half width of the shelf
+    shelf_t: float = 5.0
+    shelf_front: float = 3.0          # front edge of the shelf at rest
     pin_x: float = 12.0               # the two pins, each side of the centre line
-    pin_r: float = 1.5
+    pin_r: float = 2.0
     pin_tip: float = -0.3             # tip of the pins at rest: just behind the groove
     # The stack settles this far onto the pins. With less than 2 mm the pins clip the
     # second rim on their way in (simulated: 0.8 mm jams every cycle).
@@ -130,6 +152,21 @@ class Params:
     stand_base_t: float = 4.0
     stand_base_front: float = 30.0    # base in front of the guard
     stand_base_side: float = 4.0      # base beyond the weighed parts, each side
+    # --- Electronics: a half-size breadboard on the front face of the stand's back wall,
+    # under the arm, with the microcontroller plugged in at its lower end, USB socket
+    # down. Not weighed. Breadboard outline and controller width are caliper measurements.
+    bb_w: float = 54.05
+    bb_l: float = 84.13
+    bb_t: float = 9.5                 # (UNMEASURED)
+    bb_fit: float = 0.3               # play in the frame
+    bb_below_arm: float = 2.0
+    bb_frame_w: float = 2.0           # frame on the wall that locates the breadboard
+    bb_frame_h: float = 3.0
+    bb_mass_g: float = 45.0           # with the controller (UNMEASURED)
+    mcu_w: float = 21.01              # ESP32-C3 board, over its pin rows
+    mcu_l: float = 22.5               # (UNMEASURED)
+    mcu_t: float = 4.0                # above the breadboard (UNMEASURED)
+    usb_room: float = 25.0            # under the breadboard, for the USB plug
     module_gap: float = 2.0           # between modules standing side by side
     print_density: float = 0.4        # g/cm3, PLA at a typical infill
 
@@ -187,13 +224,32 @@ class Params:
     def rail_z1(self):
         return self.n_capsules * self.pitch + self.top_room
 
-    @property
-    def ir_y(self):
-        return (self.lip_y1 + self.guard_y0) / 2
-
+    # --- Derived: exit sensor ----------------------------------------------------------
     @property
     def ir_z(self):
-        return self.rail_z0 + 8.0
+        """Height of the LEDs' axes."""
+        return self.rail_z0 + self.ir_above_exit
+
+    @property
+    def ir_led_x(self):
+        """The two LEDs, each side of the centre line."""
+        return (self.ir_led_gap + self.ir_led_d) / 2
+
+    @property
+    def ir_board_z0(self):
+        """Underside of the board (components and trimmer on top)."""
+        return self.ir_z - self.ir_led_up
+
+    @property
+    def ir_board_y(self):
+        """Pin end and LED end of the board."""
+        y1 = -self.ir_tip - self.ir_led_l
+        return (y1 - self.ir_board_l, y1)
+
+    @property
+    def ir_cradle_hx(self):
+        """Half width of the cradle between its walls."""
+        return self.ir_board_w / 2 + self.ir_board_play
 
     # --- Derived: rocker -------------------------------------------------------------
     @property
@@ -357,6 +413,23 @@ class Params:
         return (-self.rails_hx - self.stand_base_side, self.servo_body_x[1] + self.stand_base_side)
 
     @property
+    def bb_x(self):
+        """Left and right edges of the breadboard: centred on the stand."""
+        mid = sum(self.stand_x) / 2
+        return (mid - self.bb_w / 2, mid + self.bb_w / 2)
+
+    @property
+    def bb_y(self):
+        """Back (on the wall) and front faces of the breadboard."""
+        y = self.stand_back_y + self.stand_wall_t
+        return (y, y + self.bb_t)
+
+    @property
+    def bb_z(self):
+        z1 = self.lc_bottom_z - self.stand_arm_t - self.bb_below_arm
+        return (z1 - self.bb_l, z1)
+
+    @property
     def stand_base_y(self):
         return self.guard_y1 + self.stand_base_front
 
@@ -366,8 +439,8 @@ class Params:
 
     @property
     def dispensed_below_z(self):
-        """A capsule lower than this has left the module."""
-        return self.rail_z0 - self.capsule_rim_d
+        """A capsule whose centre is lower than this has left the rails."""
+        return self.rail_z0 - 10.0
 
     def check(self):
         """Return a list of problems with the dimensions (empty when they are consistent)."""
@@ -384,6 +457,10 @@ class Params:
              "the groove must be wider than one rim and narrower than two")
         need(self.slot_hx >= self.capsule_body_d_rim / 2 + 0.5, "the body has less than 0.5 mm in the slot")
         need(self.lip >= 1.5, "the lips cover less than 1.5 mm of the rim")
+        need(self.ir_z + self.ir_hole_d / 2 + 2 <= self.shelf_window_z[0],
+             "less than 2 mm of back wall between the sensor holes and the shelf opening")
+        need(self.ir_z - self.ir_hole_d / 2 - 2 >= self.rail_z0, "the sensor holes are too close to the bottom of the rails")
+        need(self.ir_board_y[1] <= -self.back_t - 2, "the sensor board is closer than 2 mm to the back wall")
         need(self.guard_gap >= 1.0, "the cover is less than 1 mm from the capsules")
         need(self.guard_slot_w < self.capsule_body_d_top, "a capsule's top fits through the viewing slot")
 
@@ -408,6 +485,11 @@ class Params:
         need(self.arm_z1 + 5 <= self.lc_bottom_z and self.flange_z[1] + 3 <= self.lc_bottom_z,
              "the load cell is too close above the rocker or the servo")
         need(self.stand_arm_t >= 8, "the stand's arm is thinner than 8 mm")
+        need(self.bb_z[0] >= self.ground_z + self.stand_base_t + self.usb_room,
+             "no room for the USB plug under the breadboard")
+        need(self.stand_x[0] + self.bb_frame_w <= self.bb_x[0] - self.bb_fit
+             and self.bb_x[1] + self.bb_fit <= self.stand_x[1] - self.bb_frame_w,
+             "the breadboard is wider than the stand's back wall")
         need(self.drop_room >= self.capsule_rim_d + 10, "a dispensed capsule does not fit under the rails")
         return problems
 
