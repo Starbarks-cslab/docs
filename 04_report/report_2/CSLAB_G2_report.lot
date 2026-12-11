@@ -1,0 +1,48 @@
+\contentsline {table}{\numberline {1}{\ignorespaces Modification history}}{6}{table.caption.5}%
+\contentsline {table}{\numberline {2}{\ignorespaces Acronyms}}{7}{table.0.2}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Capsule-domain elements and behavior variables}}{19}{table.2.1}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Domain invariants and operating bounds}}{20}{table.2.2}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Main Controller Use Cases}}{23}{table.2.3}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Main Controller Requirements}}{28}{table.2.4}%
+\contentsline {table}{\numberline {2.5}{\ignorespaces Main Controller Hazards}}{30}{table.2.5}%
+\contentsline {table}{\numberline {2.6}{\ignorespaces Module Controller Use Cases}}{33}{table.2.6}%
+\contentsline {table}{\numberline {2.7}{\ignorespaces Module Controller Requirements}}{36}{table.2.7}%
+\contentsline {table}{\numberline {2.8}{\ignorespaces Module Controller Hazards}}{36}{table.2.8}%
+\contentsline {table}{\numberline {2.9}{\ignorespaces Server Use Cases}}{38}{table.2.9}%
+\contentsline {table}{\numberline {2.10}{\ignorespaces Server Requirements}}{40}{table.2.10}%
+\contentsline {table}{\numberline {2.11}{\ignorespaces Server Hazards}}{42}{table.2.11}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Microcontrollers and computing platforms}}{44}{table.caption.40}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Sensors and input devices}}{45}{table.caption.41}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Actuators and output devices}}{46}{table.caption.42}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Communication and supporting technologies}}{47}{table.caption.43}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Protocol participants}}{48}{table.3.5}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces MQTT brokers}}{48}{table.3.6}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces MQTT routes}}{48}{table.3.7}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces MQTT topic mainStatus}}{49}{table.3.8}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces Payload for MQTT topic mainStatus}}{49}{table.3.9}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces MQTT topic moduleStatus}}{50}{table.3.10}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Payload for MQTT topic moduleStatus}}{50}{table.3.11}%
+\contentsline {table}{\numberline {3.12}{\ignorespaces MQTT topic operationEvent}}{51}{table.3.12}%
+\contentsline {table}{\numberline {3.13}{\ignorespaces Payload for MQTT topic operationEvent}}{51}{table.3.13}%
+\contentsline {table}{\numberline {3.14}{\ignorespaces MQTT topic serverStatus}}{52}{table.3.14}%
+\contentsline {table}{\numberline {3.15}{\ignorespaces Payload for MQTT topic serverStatus}}{52}{table.3.15}%
+\contentsline {table}{\numberline {3.16}{\ignorespaces MQTT topic serverHeartbeat}}{52}{table.3.16}%
+\contentsline {table}{\numberline {3.17}{\ignorespaces Payload for MQTT topic serverHeartbeat}}{52}{table.3.17}%
+\contentsline {table}{\numberline {3.18}{\ignorespaces MQTT topic devicesChanged}}{53}{table.3.18}%
+\contentsline {table}{\numberline {3.19}{\ignorespaces Payload for MQTT topic devicesChanged}}{53}{table.3.19}%
+\contentsline {table}{\numberline {3.20}{\ignorespaces BLE service ModuleControl}}{53}{table.3.20}%
+\contentsline {table}{\numberline {3.21}{\ignorespaces BLE message dispenseCommand}}{54}{table.3.21}%
+\contentsline {table}{\numberline {3.22}{\ignorespaces Payload for BLE message dispenseCommand}}{54}{table.3.22}%
+\contentsline {table}{\numberline {3.23}{\ignorespaces BLE message moduleStatus}}{54}{table.3.23}%
+\contentsline {table}{\numberline {3.24}{\ignorespaces Payload for BLE message moduleStatus}}{54}{table.3.24}%
+\contentsline {table}{\numberline {3.25}{\ignorespaces REST endpoints}}{55}{table.3.25}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces ESP32-S3 main controller taskset}}{60}{table.caption.56}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces ESP32-C3 module controller taskset}}{61}{table.caption.57}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces ESP32-S3 main controller taskset: scheduling parameters (times in ms)}}{61}{table.caption.58}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Module controller peripherals in the prototype}}{68}{table.caption.65}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Planned assembly routines of the module controller}}{68}{table.caption.66}%

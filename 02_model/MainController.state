@@ -1,38 +1,37 @@
 StateMachineModel "Main Controller" {
-    initial "Idle"
+    initial "Booting"
     states {
+        State "Booting",
         State "Idle",
-        State "Authenticating",
-        State "Selecting",
-        State "CheckingBudget",
-        State "Dispensing",
-        State "Reporting",
-        State "Fault"
+        State "Working",
+        State "Maintenance",
+        State "OutOfService"
     }
     transitions {
-        "Idle" -> "Authenticating"
-            trigger "CardPresented",
-        "Authenticating" -> "Selecting"
-            trigger "ValidCard",
-        "Authenticating" -> "Idle"
-            trigger "InvalidCard",
-        "Selecting" -> "CheckingBudget"
-            trigger "FlavorChosen",
-        "CheckingBudget" -> "Dispensing"
-            trigger "BudgetAndStockOK",
-        "CheckingBudget" -> "Selecting"
-            trigger "BudgetRejected",
-        "CheckingBudget" -> "Selecting"
-            trigger "FlavorOutOfStock",
-        "CheckingBudget" -> "Fault"
-            trigger "ServerUnavailable",
-        "Dispensing" -> "Reporting"
-            trigger "DispenseSuccess",
-        "Dispensing" -> "Fault"
-            trigger "DispenseFailure",
-        "Reporting" -> "Idle"
-            trigger "EventSent",
-        "Fault" -> "Idle"
-            trigger "RecoveryComplete"
+        "Booting" -> "Idle"
+            trigger "BootComplete",
+        "Idle" -> "Working"
+            trigger "WorkStarted",
+        "Working" -> "Idle"
+            trigger "WorkFinished",
+        "Idle" -> "Maintenance"
+            trigger "MaintenanceRequested",
+        "Booting" -> "OutOfService"
+            trigger "FailureReported",
+        "Idle" -> "OutOfService"
+            trigger "FailureReported",
+        "Working" -> "OutOfService"
+            trigger "FailureReported",
+        "Maintenance" -> "OutOfService"
+            trigger "FailureReported",
+        "OutOfService" -> "Booting"
+            trigger "RecoveryReported"
+            guard "failed before boot completed",
+        "OutOfService" -> "Idle"
+            trigger "RecoveryReported"
+            guard "failed in Idle or Working",
+        "OutOfService" -> "Maintenance"
+            trigger "RecoveryReported"
+            guard "failed in Maintenance"
     }
 }

@@ -1,0 +1,26 @@
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces System deployment diagram}}{12}{figure.caption.17}%
+\contentsline {figure}{\numberline {1.2}{\ignorespaces Capsule dispenser component diagram}}{13}{figure.caption.18}%
+\contentsline {figure}{\numberline {1.3}{\ignorespaces Server component diagram}}{14}{figure.caption.19}%
+\contentsline {figure}{\numberline {1.4}{\ignorespaces CAD models of the dispenser module, seen from the front, back and side. In (a), the last view shows the rocker, servo and exit sensor up close.}}{15}{figure.caption.23}%
+\contentsline {figure}{\numberline {1.5}{\ignorespaces MuJoCo simulation of both modules during a dispense cycle. On the right, the dual module has just released a capsule onto the table.}}{16}{figure.caption.25}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Domain model}}{19}{figure.caption.34}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Main Controller state machine}}{21}{figure.caption.35}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Main Controller use cases}}{22}{figure.caption.36}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Module Controller state machine}}{32}{figure.caption.37}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Module Controller use cases}}{33}{figure.caption.38}%
+\contentsline {figure}{\numberline {2.6}{\ignorespaces Server use cases}}{37}{figure.caption.39}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Swagger page of the REST API: system, user and device endpoints}}{57}{figure.caption.52}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Server dashboard}}{58}{figure.caption.53}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Virtual device: a fake dispenser that talks to the server over REST}}{58}{figure.caption.54}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Controller mock input: buttons and card input for the main controller over serial, with its log of the BLE connection to a module}}{59}{figure.caption.55}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Main controller: tasks and their sources}}{62}{figure.caption.59}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Main controller: startup sequence}}{63}{figure.caption.60}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Main controller: user input and card authentication}}{64}{figure.caption.61}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Main controller: data dispatcher and status reporting}}{65}{figure.caption.62}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Main controller: periodic self-test}}{66}{figure.caption.63}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Main controller: periodic status logging}}{66}{figure.caption.64}%
+\addvspace {10\p@ }

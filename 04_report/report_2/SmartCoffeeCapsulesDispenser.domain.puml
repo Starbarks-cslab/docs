@@ -1,0 +1,113 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+object "SmartCoffeeCapsulesDispenser" as dispenser_SmartCoffeeCapsulesDispenser <<CapsuleDispenserModel>> #FCF3CF
+dispenser_SmartCoffeeCapsulesDispenser : buildingAddress = "Rua Dr. Antonio Bernardino de Almeida 431, 4249-015 Porto"
+object "policy" as dispenser_SmartCoffeeCapsulesDispenser_policy <<DispensePolicy>> #E8DAEF
+dispenser_SmartCoffeeCapsulesDispenser_policy : maxConcurrentDispenses = 1
+dispenser_SmartCoffeeCapsulesDispenser_policy : requestTimeoutSeconds = 8.0
+dispenser_SmartCoffeeCapsulesDispenser_policy : requireBudgetCheck = true
+dispenser_SmartCoffeeCapsulesDispenser_policy : requireWeightVerification = true
+dispenser_SmartCoffeeCapsulesDispenser_policy : requireIrConfirmation = false
+dispenser_SmartCoffeeCapsulesDispenser *-- "1" dispenser_SmartCoffeeCapsulesDispenser_policy
+object "CapsuleServer" as server_CapsuleServer <<Server>> #FADBD8
+server_CapsuleServer : communication = [(MAIN, HTTPS), (MODULE, HTTPS), (BROKER, MQTT)]
+dispenser_SmartCoffeeCapsulesDispenser *-- "1" server_CapsuleServer
+object "MqttBroker" as broker_MqttBroker <<Broker>> #FADBD8
+broker_MqttBroker : communication = [(SERVER, MQTT), (MAIN, MQTT), (MODULE, MQTT)]
+dispenser_SmartCoffeeCapsulesDispenser *-- "1" broker_MqttBroker
+object "espresso" as flavor_0_espresso <<Flavor>> #E8DAEF
+flavor_0_espresso : displayName = "Espresso"
+flavor_0_espresso : isActive = true
+server_CapsuleServer *-- "1..*" flavor_0_espresso
+object "decaf" as flavor_1_decaf <<Flavor>> #E8DAEF
+flavor_1_decaf : displayName = "Decaf"
+flavor_1_decaf : isActive = true
+server_CapsuleServer *-- "1..*" flavor_1_decaf
+object "nespresso-espresso" as capsule_0_nespresso_espresso <<Capsule>> #E8DAEF
+capsule_0_nespresso_espresso : type = "NESPRESSO"
+server_CapsuleServer *-- "0..*" capsule_0_nespresso_espresso
+capsule_0_nespresso_espresso --> "1" flavor_0_espresso : flavor
+object "nespresso-decaf" as capsule_1_nespresso_decaf <<Capsule>> #E8DAEF
+capsule_1_nespresso_decaf : type = "NESPRESSO"
+server_CapsuleServer *-- "0..*" capsule_1_nespresso_decaf
+capsule_1_nespresso_decaf --> "1" flavor_1_decaf : flavor
+object "dolce-gusto-espresso" as capsule_2_dolce_gusto_espresso <<Capsule>> #E8DAEF
+capsule_2_dolce_gusto_espresso : type = "DOLCE_GUSTO"
+server_CapsuleServer *-- "0..*" capsule_2_dolce_gusto_espresso
+capsule_2_dolce_gusto_espresso --> "1" flavor_0_espresso : flavor
+object "demo-admin" as user_0_demo_admin <<User>> #E8DAEF
+user_0_demo_admin : displayName = "Demo Admin"
+user_0_demo_admin : cardIdentifier = "CARD-ADMIN-0001"
+user_0_demo_admin : capsuleBudget = 10
+user_0_demo_admin : isAdmin = true
+user_0_demo_admin : isActive = true
+server_CapsuleServer *-- "0..*" user_0_demo_admin
+object "demo-user" as user_1_demo_user <<User>> #E8DAEF
+user_1_demo_user : displayName = "Demo User"
+user_1_demo_user : cardIdentifier = "CARD-USER-0001"
+user_1_demo_user : capsuleBudget = 9
+user_1_demo_user : isAdmin = false
+user_1_demo_user : isActive = true
+server_CapsuleServer *-- "0..*" user_1_demo_user
+object "Main" as main_0_Main <<MainController>> #F4F6F7
+main_0_Main : deviceId = "dispenser-01"
+main_0_Main : connection = "PRIMARY"
+main_0_Main : serviceState = "ENABLED"
+main_0_Main : fault = "none"
+main_0_Main : communication = [(SERVER, HTTPS), (MODULE, BLE), (BROKER, MQTT)]
+dispenser_SmartCoffeeCapsulesDispenser *-- "1..*" main_0_Main
+object "CardReader" as main_0_Main_peripheral_0_CardReader <<NFCReader>> #D5F5E3
+main_0_Main *-- main_0_Main_peripheral_0_CardReader
+object "FlavorSelector" as main_0_Main_peripheral_1_FlavorSelector <<RotaryEncoder>> #D5F5E3
+main_0_Main *-- main_0_Main_peripheral_1_FlavorSelector
+object "OkButton" as main_0_Main_peripheral_2_OkButton <<Button>> #D5F5E3
+main_0_Main_peripheral_2_OkButton : role = OK
+main_0_Main *-- main_0_Main_peripheral_2_OkButton
+object "CancelButton" as main_0_Main_peripheral_3_CancelButton <<Button>> #D5F5E3
+main_0_Main_peripheral_3_CancelButton : role = CANCEL
+main_0_Main *-- main_0_Main_peripheral_3_CancelButton
+object "StatusDisplay" as main_0_Main_peripheral_4_StatusDisplay <<LCD>> #D6EAF8
+main_0_Main *-- main_0_Main_peripheral_4_StatusDisplay
+object "ModuleA" as module_0_0_ModuleA <<ModuleController>> #F4F6F7
+module_0_0_ModuleA : unitWeightGrams = 10.0
+module_0_0_ModuleA : sensorToleranceGrams = 0.5
+module_0_0_ModuleA : lowStockThreshold = 5
+module_0_0_ModuleA : verificationIntervalSeconds = 60
+module_0_0_ModuleA : retryLimit = 2
+module_0_0_ModuleA : weightGrams = 120.0
+module_0_0_ModuleA : state = "IDLE"
+module_0_0_ModuleA : stockState = "CONFIRMED"
+module_0_0_ModuleA : fault = "none"
+module_0_0_ModuleA : communication = [(SERVER, HTTPS), (MAIN, BLE), (BROKER, MQTT)]
+main_0_Main *-- "1..*" module_0_0_ModuleA
+module_0_0_ModuleA --> "1" capsule_0_nespresso_espresso : capsule
+object "ServoA" as module_0_0_ModuleA_servo_ServoA <<Servo>> #D6EAF8
+module_0_0_ModuleA *-- module_0_0_ModuleA_servo_ServoA
+object "LoadCellA" as module_0_0_ModuleA_loadcell_LoadCellA <<LoadCell>> #D5F5E3
+module_0_0_ModuleA *-- module_0_0_ModuleA_loadcell_LoadCellA
+object "IRSensorA" as module_0_0_ModuleA_ir_IRSensorA <<IRSensor>> #D5F5E3
+module_0_0_ModuleA *-- "0..1" module_0_0_ModuleA_ir_IRSensorA
+object "ModuleB" as module_0_1_ModuleB <<ModuleController>> #F4F6F7
+module_0_1_ModuleB : unitWeightGrams = 10.0
+module_0_1_ModuleB : sensorToleranceGrams = 0.5
+module_0_1_ModuleB : lowStockThreshold = 5
+module_0_1_ModuleB : verificationIntervalSeconds = 60
+module_0_1_ModuleB : retryLimit = 2
+module_0_1_ModuleB : weightGrams = 35.0
+module_0_1_ModuleB : state = "IDLE"
+module_0_1_ModuleB : stockState = "CONFIRMED"
+module_0_1_ModuleB : fault = "none"
+module_0_1_ModuleB : communication = [(SERVER, HTTPS), (MAIN, BLE), (BROKER, MQTT)]
+main_0_Main *-- "1..*" module_0_1_ModuleB
+module_0_1_ModuleB --> "1" capsule_1_nespresso_decaf : capsule
+object "ServoB" as module_0_1_ModuleB_servo_ServoB <<Servo>> #D6EAF8
+module_0_1_ModuleB *-- module_0_1_ModuleB_servo_ServoB
+object "LoadCellB" as module_0_1_ModuleB_loadcell_LoadCellB <<LoadCell>> #D5F5E3
+module_0_1_ModuleB *-- module_0_1_ModuleB_loadcell_LoadCellB
+@enduml

@@ -1,0 +1,131 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+skinparam nodesep 10
+skinparam ranksep 90
+
+actor "User" as actor_User
+actor "Admin" as actor_Admin
+actor "Dispenser" as actor_Dispenser
+actor "MQTTServer" as actor_MQTTServer
+
+usecase "**Authenticate User**\nUC_SRV_0001" as uc_UC_SRV_0001 #D6EAF8
+usecase "**Read Remaining Budget**\nUC_SRV_0002" as uc_UC_SRV_0002 #D6EAF8
+usecase "**Manage Users and Budgets**\nUC_SRV_0003" as uc_UC_SRV_0003 #D6EAF8
+usecase "**Manage Devices**\nUC_SRV_0004" as uc_UC_SRV_0004 #D6EAF8
+usecase "**View Device Warnings**\nUC_SRV_0005" as uc_UC_SRV_0005 #D6EAF8
+usecase "**Process Device Updates**\nUC_SRV_0006" as uc_UC_SRV_0006 #D6EAF8
+usecase "**Publish Monitoring Updates**\nUC_SRV_0007" as uc_UC_SRV_0007 #D6EAF8
+
+rectangle " " as spacer_0_0 #transparent;line:transparent
+usecase " " as spacer_1_1 #transparent;line:transparent
+usecase " " as spacer_1_2 #transparent;line:transparent
+rectangle " " as spacer_2_0 #transparent;line:transparent
+rectangle " " as spacer_3_0 #transparent;line:transparent
+usecase " " as spacer_3_1 #transparent;line:transparent
+usecase " " as spacer_3_2 #transparent;line:transparent
+rectangle " " as spacer_4_0 #transparent;line:transparent
+rectangle " " as spacer_5_0 #transparent;line:transparent
+usecase " " as spacer_5_1 #transparent;line:transparent
+usecase " " as spacer_5_2 #transparent;line:transparent
+rectangle " " as spacer_7_0 #transparent;line:transparent
+usecase " " as spacer_7_1 #transparent;line:transparent
+usecase " " as spacer_7_2 #transparent;line:transparent
+rectangle " " as spacer_8_0 #transparent;line:transparent
+rectangle " " as spacer_9_0 #transparent;line:transparent
+usecase " " as spacer_9_1 #transparent;line:transparent
+usecase " " as spacer_9_2 #transparent;line:transparent
+rectangle " " as spacer_11_0 #transparent;line:transparent
+usecase " " as spacer_11_1 #transparent;line:transparent
+usecase " " as spacer_11_2 #transparent;line:transparent
+
+rectangle "R_SRV_0001" as req_Server_R_SRV_0001 #D6EAF8
+rectangle "R_SRV_0006" as req_Server_R_SRV_0006 #D6EAF8
+rectangle "R_SRV_0004" as req_Server_R_SRV_0004 #D6EAF8
+rectangle "R_SRV_0002" as req_Server_R_SRV_0002 #D6EAF8
+rectangle "R_SRV_0009" as req_Server_R_SRV_0009 #D6EAF8
+rectangle "R_SRV_0010" as req_Server_R_SRV_0010 #D6EAF8
+rectangle "R_SRV_0017" as req_Server_R_SRV_0017 #D6EAF8
+
+actor_User --> uc_UC_SRV_0001
+actor_User --> uc_UC_SRV_0002
+actor_Admin --> uc_UC_SRV_0003
+actor_Admin --> uc_UC_SRV_0004
+actor_Admin --> uc_UC_SRV_0005
+actor_Dispenser --> uc_UC_SRV_0006
+actor_MQTTServer --> uc_UC_SRV_0007
+uc_UC_SRV_0001 ..> req_Server_R_SRV_0001 : refines
+uc_UC_SRV_0002 ..> req_Server_R_SRV_0006 : refines
+uc_UC_SRV_0003 ..> req_Server_R_SRV_0004 : refines
+uc_UC_SRV_0004 ..> req_Server_R_SRV_0002 : refines
+uc_UC_SRV_0005 ..> req_Server_R_SRV_0009 : refines
+uc_UC_SRV_0006 ..> req_Server_R_SRV_0010 : refines
+uc_UC_SRV_0007 ..> req_Server_R_SRV_0017 : refines
+spacer_0_0 -[hidden]right- actor_User
+actor_User -[hidden]right- spacer_2_0
+spacer_2_0 -[hidden]right- spacer_3_0
+spacer_3_0 -[hidden]right- spacer_4_0
+spacer_4_0 -[hidden]right- spacer_5_0
+spacer_5_0 -[hidden]right- actor_Admin
+actor_Admin -[hidden]right- spacer_7_0
+spacer_7_0 -[hidden]right- spacer_8_0
+spacer_8_0 -[hidden]right- spacer_9_0
+spacer_9_0 -[hidden]right- actor_Dispenser
+actor_Dispenser -[hidden]right- spacer_11_0
+spacer_11_0 -[hidden]right- actor_MQTTServer
+uc_UC_SRV_0001 -[hidden]right- spacer_1_1
+spacer_1_1 -[hidden]right- uc_UC_SRV_0002
+uc_UC_SRV_0002 -[hidden]right- spacer_3_1
+spacer_3_1 -[hidden]right- uc_UC_SRV_0003
+uc_UC_SRV_0003 -[hidden]right- spacer_5_1
+spacer_5_1 -[hidden]right- uc_UC_SRV_0004
+uc_UC_SRV_0004 -[hidden]right- spacer_7_1
+spacer_7_1 -[hidden]right- uc_UC_SRV_0005
+uc_UC_SRV_0005 -[hidden]right- spacer_9_1
+spacer_9_1 -[hidden]right- uc_UC_SRV_0006
+uc_UC_SRV_0006 -[hidden]right- spacer_11_1
+spacer_11_1 -[hidden]right- uc_UC_SRV_0007
+req_Server_R_SRV_0001 -[hidden]right- spacer_1_2
+spacer_1_2 -[hidden]right- req_Server_R_SRV_0006
+req_Server_R_SRV_0006 -[hidden]right- spacer_3_2
+spacer_3_2 -[hidden]right- req_Server_R_SRV_0004
+req_Server_R_SRV_0004 -[hidden]right- spacer_5_2
+spacer_5_2 -[hidden]right- req_Server_R_SRV_0002
+req_Server_R_SRV_0002 -[hidden]right- spacer_7_2
+spacer_7_2 -[hidden]right- req_Server_R_SRV_0009
+req_Server_R_SRV_0009 -[hidden]right- spacer_9_2
+spacer_9_2 -[hidden]right- req_Server_R_SRV_0010
+req_Server_R_SRV_0010 -[hidden]right- spacer_11_2
+spacer_11_2 -[hidden]right- req_Server_R_SRV_0017
+spacer_0_0 -[hidden]-> uc_UC_SRV_0001
+uc_UC_SRV_0001 -[hidden]-> req_Server_R_SRV_0001
+actor_User -[hidden]-> spacer_1_1
+spacer_1_1 -[hidden]-> spacer_1_2
+spacer_2_0 -[hidden]-> uc_UC_SRV_0002
+uc_UC_SRV_0002 -[hidden]-> req_Server_R_SRV_0006
+spacer_3_0 -[hidden]-> spacer_3_1
+spacer_3_1 -[hidden]-> spacer_3_2
+spacer_4_0 -[hidden]-> uc_UC_SRV_0003
+uc_UC_SRV_0003 -[hidden]-> req_Server_R_SRV_0004
+spacer_5_0 -[hidden]-> spacer_5_1
+spacer_5_1 -[hidden]-> spacer_5_2
+actor_Admin -[hidden]-> uc_UC_SRV_0004
+uc_UC_SRV_0004 -[hidden]-> req_Server_R_SRV_0002
+spacer_7_0 -[hidden]-> spacer_7_1
+spacer_7_1 -[hidden]-> spacer_7_2
+spacer_8_0 -[hidden]-> uc_UC_SRV_0005
+uc_UC_SRV_0005 -[hidden]-> req_Server_R_SRV_0009
+spacer_9_0 -[hidden]-> spacer_9_1
+spacer_9_1 -[hidden]-> spacer_9_2
+actor_Dispenser -[hidden]-> uc_UC_SRV_0006
+uc_UC_SRV_0006 -[hidden]-> req_Server_R_SRV_0010
+spacer_11_0 -[hidden]-> spacer_11_1
+spacer_11_1 -[hidden]-> spacer_11_2
+actor_MQTTServer -[hidden]-> uc_UC_SRV_0007
+uc_UC_SRV_0007 -[hidden]-> req_Server_R_SRV_0017
+@enduml
