@@ -14,7 +14,25 @@
 \usepackage{caption}
 \captionsetup[table]{position=top,skip=6pt}
 \usepackage{xcolor}
+% newcontent: a green bar in the margin beside content added in the second delivery.
+\usepackage[pdftex,color,leftbars]{changebar}
+\definecolor{newcontentbar}{RGB}{40,170,70}
+\cbcolor{newcontentbar}
+\setlength{\changebarwidth}{2.5pt}
+\setlength{\changebarsep}{12pt}
+\newenvironment{newcontent}{\begin{changebar}}{\end{changebar}}
+% \newcontentrestofpage: the same bar, drawn by hand from here to the bottom of
+% the page. For landscape pages, where changebar draws nothing.
+\newcommand{\newcontentrestofpage}{%
+  \par\nointerlineskip
+  \vbox to 0pt{\hbox{\llap{\color{newcontentbar}%
+    \rule[\dimexpr-\pagegoal+\pagetotal\relax]{\changebarwidth}{\dimexpr\pagegoal-\pagetotal-4ex\relax}%
+    \hskip\changebarsep}}\vss}%
+  \nointerlineskip}
 \usepackage[hidelinks]{hyperref}
+% Tracked changes against the first delivery, in the style of a word processor:
+% \added{new}, \deleted{old} and \replaced{new}{old}.
+\usepackage[markup=underlined]{changes}
 
 % Cross-references that give both the number and the name of the target, e.g.
 % \secref{sec:x} -> "Section 1.1 Configuration Management".
@@ -24,6 +42,14 @@
 
 \newcommand{\gendir}{.}
 \newcommand{\archdir}{.}  % hand-maintained architecture diagrams
+\newcommand{\mcdir}{../../03_architecture/main_controller}  % main controller task diagrams
+% \taskdiagram{<width>}{<file.png>}{<caption>}{<label>}: a main controller task diagram.
+\newcommand{\taskdiagram}[4]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=#1,height=0.8\textheight,keepaspectratio]{\mcdir/#2}
+    \caption{#3}\label{#4}
+  \end{figure}}
 \graphicspath{{./}}
 
 % Placeholder shown when an artifact has not been generated (yet).
@@ -80,7 +106,7 @@
   \large CSLAB Group 2 Report\\[2em]
   \includegraphics[width=0.5\linewidth]{starbarks.png}}
 \author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
-\date{4 December 2026}
+\date{11 December 2026}
 
 \begin{document}
 
@@ -99,6 +125,14 @@
     \textbf{Version} & \textbf{Date} & \textbf{Changes} \\
     \midrule
     1 & 4 December 2026 & Initial version. \\
+    \addlinespace
+    \added{2} & \added{11 December 2026} &
+      \leavevmode\added{Second delivery (see Section~\ref{sec:intro:changes}).} \newline
+      \added{Introduction: CAD model and simulation; list of changes.} \newline
+      \added{RAMDE: domain model with invariants and constraints; state machines.} \newline
+      \added{COMCS: protocol and REST API generated again from the models.} \newline
+      \added{RTESY: prototype scheduling parameters; task diagrams.} \newline
+      \added{CCSAR: assembly software of the module controller.} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -177,12 +211,16 @@ Registered users identify themselves with a near-field communication (NFC) card,
 receive one capsule, while a central server keeps track of user budgets, stock and
 faults across several dispensers.
 
-This chapter has three sections. \secref{sec:intro:cm} describes how the
+This chapter has \replaced{five}{three} sections. \secref{sec:intro:cm} describes how the
 project is managed: the repositories, the planning board and the continuous integration and continuous deployment (CI/CD) pipeline
 that validates the models and builds this report. \secref{sec:intro:planned}
 summarizes the work planned for each course. \secref{sec:intro:arch} presents
 the system architecture: how the system is deployed and the components of the
 capsule dispenser and the server.
+\added{Section~\ref{sec:intro:mech} presents the computer-aided design (CAD)
+model of the dispenser module and the simulation used to check it.
+Section~\ref{sec:intro:changes} lists what changed in this report since the
+first delivery.}
 
 The following chapters cover the work done for each course:
 \chapref{ch:ramde} (Requirements and Model-driven Engineering),
@@ -318,6 +356,123 @@ user and device tables.
 \fullpagefigure{\archdir/SRV_Component_Diagram.png}{Server component diagram}{fig:intro:server}
 \end{landscapepage}
 
+\begin{newcontent}
+\section{Mechanical Design and Simulation}\label{sec:intro:mech}
+
+\added{The dispenser module, which holds the capsules of one flavor and releases
+them one at a time, is designed as a parametric CAD model. Each design is a
+FreeCAD script: every dimension is kept in one parameter file, together with the
+rules the dimensions must satisfy, and the build script generates the printable
+parts and stops with an error if any part overlaps another, if the weighed parts
+touch anything other than the load cell, or if the full module could tip over.
+Two designs were developed (Figure~\ref{fig:intro:cad}):}
+
+\begin{itemize}
+  \item \added{\textbf{Single module.} One column of capsules, lying on their
+        side, is held by the rims in two rails. A rocker on the MG90S servo
+        has a shelf that holds the lowest capsule and two pins that, when the
+        rocker turns 13°, slide in under the next rim while the shelf pulls
+        back, so only the lowest capsule falls into the tray. A reflective IR
+        sensor below the shelf detects the capsule leaving. The rails, the
+        rocker and the servo hang from the free end of the load cell, so the
+        scale weighs the whole column.}
+  \item \added{\textbf{Dual module.} Two tubes stand on a rotating disc with
+        one pocket. The servo turns the disc to fetch a capsule from the chosen
+        tube and brings it back over the exit hole. Everything above the stand
+        rests on one load cell, which weighs both stacks together.}
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{cad_single.png}\\
+    \small (a) Single module
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{cad_dual.png}\\
+    \small (b) Dual module
+  \end{minipage}
+  \caption{CAD models of the dispenser module, seen from the front, back and
+    side. In (a), the last view shows the rocker, servo and exit sensor up close.}
+  \label{fig:intro:cad}
+\end{figure}
+
+\added{Before printing, both designs were tested in a rigid-body simulation in
+MuJoCo (Figure~\ref{fig:intro:sim}). The simulation builds the module from the
+same parameter files as the CAD, so the two cannot drift apart. The servo is
+modeled as a position actuator limited to the rated torque of the MG90S, and
+the capsules are rigid bodies of 6~g with the measured dimensions. Each run fills
+the module, either with stacked capsules or with capsules dropped in at random,
+and then executes dispense cycles, checking that every cycle releases exactly
+one capsule. For the single module, every cycle released exactly one capsule
+for groove widths from 2.6 to 4.0~mm, rocker swings from 12° to 16°, friction
+coefficients from 0.15 to 0.5 and servo speeds from 10\% to 100\% of rated. The
+simulation also showed that an earlier single design, with capsules standing in
+a tube, released exactly one capsule in only 43\% to 68\% of cycles, which led
+to the rail design.}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{simulation_frame.jpg}
+  \caption{MuJoCo simulation of both modules during a dispense cycle. On the
+    right, the dual module has just released a capsule onto the table.}
+  \label{fig:intro:sim}
+\end{figure}
+\end{newcontent}
+
+\begin{newcontent}
+\section{Changes in the Second Delivery}\label{sec:intro:changes}
+
+\added{This report extends the report of the first delivery, of 4 December 2026.
+The text of the first delivery is kept, and the new content is marked in two
+ways. A green bar in the margin marks the sections, tables and figures that
+are new. In this chapter, the changes to the text are also tracked as in a word
+processor: added text is colored and underlined, and removed text is struck
+out.}
+
+\added{The changes in each chapter are the following:}
+
+\begin{itemize}
+  \item \added{\textbf{Introduction.} The CAD model and simulation of the
+        dispenser module (Section~\ref{sec:intro:mech}), this section and
+        version~2 in the modification history (Table~\ref{tab:history}).}
+  \item \added{\textbf{RAMDE.} The domain model, which the first delivery
+        announced but did not include, is now presented
+        (Section~\ref{sec:ramde:domain}, Figure~\ref{fig:ramde:domain}). It
+        comes with the variables that affect the behavior of the system
+        (Table~\ref{tab:capsule-domain-elements}) and with the invariants and
+        constraints that keep the system within its operating bounds
+        (Table~\ref{tab:capsule-domain-invariants}). The state machines of the
+        main controller (Figure~\ref{fig:ramde:mc:state}) and of the module
+        controller (Figure~\ref{fig:ramde:modc:state}) are also new.}
+  \item \added{\textbf{COMCS.} The server prototype is described in
+        Section~\ref{sec:comcs:impl}, with screenshots of the prototype
+        and its test tools (Section~\ref{sec:comcs:demo}). The protocol contract
+        (Section~\ref{sec:comcs:protocol}) and the REST endpoints
+        (Section~\ref{sec:comcs:rest}) were generated again from the updated
+        models.}
+  \item \added{\textbf{RTESY.} The scheduling parameters of the prototype are
+        given for the main controller taskset
+        (Section~\ref{sec:rtesy:params}), together with diagrams of its
+        tasks (Section~\ref{sec:rtesy:diagrams}).}
+  \item \added{\textbf{CCSAR.} The chapter, which was empty in the first
+        delivery, now describes the assembly software of the module
+        controller: its current state (Section~\ref{sec:ccsar:state}) and the
+        division of the work between assembly and C
+        (Section~\ref{sec:ccsar:split}).}
+\end{itemize}
+
+\added{The sections generated from the models follow the current models, so
+their content also changed, but these changes are not marked one by one. The
+main ones are in the server: card login was removed, with requirements
+\texttt{R\_SRV\_0007} and \texttt{R\_SRV\_0008} and the login endpoint of the REST
+API, and the stock of each module is now derived from the weight that the
+module reports periodically, instead of being counted from dispense and refill
+events. The hazards and the protocol messages were updated to match.}
+\end{newcontent}
+
 
 \chapter{RAMDE}\label{ch:ramde}
 
@@ -344,6 +499,7 @@ images and \texttt{.tex} files directly, so it always matches the models.
 
 \section{Domain Model}\label{sec:ramde:domain}
 The domain model describes the main concepts of the system and their relations.
+\begin{newcontent}
 \IfGenerated{CapsuleDispenser.capsuledomain.png}
   {It is shown in Figure~\ref{fig:ramde:domain}.}
   {It has not been modeled yet.}
@@ -420,6 +576,7 @@ The sample model uses illustrative stock, weights, servo positions, tolerances,
 and timeouts. These values require measurement on the target hardware before
 deployment. The model validation confirms that the sample respects its declared
 constraints; it does not replace hardware calibration or runtime checks.
+\end{newcontent}
 
 \clearpage
 \begin{landscapepage}
@@ -428,6 +585,7 @@ The Main Controller runs on the ESP32-S3 of each dispenser. It handles user
 authentication and flavor selection, checks the user's budget with the server, and
 commands the modules to dispense.
 
+\newcontentrestofpage
 \subsection{Main Controller State Machine}
 \IfGenerated{MainController.state.png}
   {\fullpagefigure{\gendir/MainController.state.png}{Main Controller state machine}{fig:ramde:mc:state}}
@@ -468,6 +626,7 @@ The Module Controller runs on the ESP32-C3 of each flavor module. It weighs the
 capsules in stock, drives the servo that dispenses a capsule, and confirms each
 dispense with the IR sensor.
 
+\newcontentrestofpage
 \subsection{Module Controller State Machine}
 \IfGenerated{ModuleController.state.png}
   {\fullpagefigure{\gendir/ModuleController.state.png}{Module Controller state machine}{fig:ramde:modc:state}}
@@ -758,6 +917,128 @@ its characteristic UUID, operation and direction, followed by its payload fields
 \generatedtable{Server.rest.tex}
 \label{pg:comcs:gen:end}
 
+\begin{newcontent}
+\section{Server Prototype Implementation}\label{sec:comcs:impl}
+
+The server prototype is a C++20 daemon that implements the REST side of the
+communication infrastructure and the server's own MQTT topics. Its parts are:
+
+\begin{itemize}
+  \item \textbf{REST API.} An HTTP server (cpp-httplib) serves the endpoints of
+        \secref{sec:comcs:rest} under \texttt{/api/v1}, plus the realtime
+        endpoints the main controller uses to report its status, module status
+        and events. It also serves \texttt{/health}, the OpenAPI document and a
+        Swagger page. HTTPS is left to Tailscale Funnel in front of the server.
+  \item \textbf{Authentication.} Users and administrators are identified by
+        their NFC card in the \texttt{X-Card-Identifier} header. Each
+        dispenser has a device key in the \texttt{X-Device-Key} header; the
+        server stores only a salted PBKDF2-SHA-256 hash of it.
+  \item \textbf{MQTT publisher.} A libmosquitto client connects to the local
+        Mosquitto broker and publishes the three server topics of
+        \secref{sec:comcs:protocol}: \texttt{serverStatus} (retained, with an
+        \texttt{offline} last will), \texttt{serverHeartbeat} (every 10\,s,
+        with uptime, database state and device count) and
+        \texttt{devicesChanged} (after every committed device change, so the
+        dashboard reloads its data over REST). Messages go through a bounded
+        queue of 512 messages, and the client reconnects on its own when the
+        broker is lost.
+  \item \textbf{Persistence.} An SQLite database holds users, devices, device
+        credentials, flavors, modules, events, warnings and administrative
+        actions.
+  \item \textbf{Fake device.} A Python tool with a Tkinter interface plays the
+        role of a dispenser over REST: it reports status, dispenses, refills
+        and raises jams, so the server and dashboard can be tested without the
+        hardware.
+\end{itemize}
+
+Not implemented yet: the server does not subscribe to the controllers' MQTT
+topics (\texttt{mainStatus}, \texttt{moduleStatus} and
+\texttt{operationEvent}), so in the prototype the dispensers report through the
+REST realtime endpoints. The EMQX fallback is not implemented, in line with its
+planned removal (\secref{sec:intro:planned}).
+
+\subsection{Prototype in Operation}\label{sec:comcs:demo}
+
+The following figures show the prototype running. The REST API is documented
+by the OpenAPI document that the server serves, and the Swagger page built from
+it (Figure~\ref{fig:comcs:swagger}) lists every endpoint grouped by resource. A
+padlock marks the endpoints that need a card or device key, and
+\textit{(admin)} marks those reserved for administrators.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{srv_swagger.png}
+  \caption{Swagger page of the REST API: system, user and device endpoints}
+  \label{fig:comcs:swagger}
+\end{figure}
+
+A web dashboard (Vue with PrimeVue) is the administrators' client of the server
+(Figure~\ref{fig:comcs:dashboard}). Its four cards at the top summarize the
+number of devices, active warnings and users, and the state of the database.
+The \textit{Administration} tab manages users and their capsule budgets,
+devices and their modules, and flavors, all over REST. The \textit{Real time}
+tab shows the latest \texttt{serverHeartbeat} (uptime, REST port, database
+state and device count) and one card per dispenser with its capsules remaining,
+service state, fault, time of the last status and active warnings. The
+dashboard subscribes to the server topics over MQTT on WebSockets and reloads
+its data over REST when a message arrives. A dispenser that has not reported
+for a while is flagged as unknown or stale, as the virtual device in the figure.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{srv_dashboard_admin.png}\\
+    \small (a) Administration tab
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{srv_dashboard_realtime.png}\\
+    \small (b) Real time tab
+  \end{minipage}
+  \caption{Server dashboard}
+  \label{fig:comcs:dashboard}
+\end{figure}
+
+The virtual device (Figure~\ref{fig:comcs:virtual}) is the fake device tool
+described above. It acts as a separate dispenser with its own device ID and
+machine key, and publishes its status and the status of each module to the REST
+realtime endpoints at a set interval; the log at the bottom shows each request
+and its HTTP status. Its buttons set the stock that the scale would measure,
+set a user's budget and run the main flows: a successful dispense, an invalid
+card, a dispense failure or jam, an administrator refill and fault clearing.
+Stopping the server tests the behavior when it is unreachable: dispensing is
+then blocked, because the REST checks fail.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{srv_virtual_device.png}
+  \caption{Virtual device: a fake dispenser that talks to the server over REST}
+  \label{fig:comcs:virtual}
+\end{figure}
+
+On the dispenser side, a second tool drives the real ESP32-S3 main controller
+over its serial port (Figure~\ref{fig:comcs:mock}). Its \textit{Previous},
+\textit{Next}, \textit{Start/OK} and \textit{Cancel} buttons stand in for the
+controller's physical buttons, and \textit{Scan card} sends a card identifier
+as if it had been read by the NFC reader. The serial output shows the
+controller's log: here, the NimBLE stack discovers the characteristics of a
+module controller over BLE and subscribes to its module status, while the
+status task reports the controller as out of service because Wi-Fi is
+disconnected.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{mc_mock_input.png}
+  \caption{Controller mock input: buttons and card input for the main
+    controller over serial, with its log of the BLE connection to a module}
+  \label{fig:comcs:mock}
+\end{figure}
+
+A video explaining the server prototype is available at
+\url{https://www.youtube.com/watch?v=EUI_k2o4v8Q}.
+\end{newcontent}
+
 
 \chapter{RTESY}\label{ch:rtesy}
 
@@ -858,10 +1139,223 @@ servo motors and guided by a camera. The arm would lead to a richer taskset, wit
 more periodic tasks for position control, coordinate calculation and computer
 vision.
 
+\begin{newcontent}
+\section{Prototype Scheduling Parameters}\label{sec:rtesy:params}
+
+Table~\ref{tab:rtesy:s3:params} gives the scheduling parameters of the main
+controller taskset as implemented in the prototype. Each task $\tau_i$ is
+described by its worst-case execution time $C_i$, its period $T_i$, its relative
+deadline $D_i$ and its fixed priority $P_i$, where a higher number means a higher
+priority. Periodic tasks have implicit deadlines, $D_i = T_i$. Aperiodic tasks are
+released by a message arriving on their queue, so they have no period.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{ESP32-S3 main controller taskset: scheduling parameters (times in ms)}\label{tab:rtesy:s3:params}
+  \begin{tabular}{@{}l>{\ttfamily}l
+                  >{\raggedright\arraybackslash}p{0.19\linewidth}
+                  >{\raggedright\arraybackslash}p{0.17\linewidth}
+                  cccc@{}}
+    \toprule
+    {\boldmath$\tau_i$} & \textbf{\rmfamily ID} & \textbf{Task Name} & \textbf{Activation} &
+      {\boldmath$C_i$} & {\boldmath$T_i = D_i$} & {\boldmath$P_i$} & \textbf{Core} \\
+    \midrule
+    $\tau_1$ & --    & Machine State       & Aperiodic            & -- & --         & 7 & Either \\
+    $\tau_2$ & S3-01 & User Input          & Aperiodic            & -- & --         & 6 & 1 \\
+    $\tau_3$ & S3-04 & Module Receiver     & Aperiodic            & -- & --         & 5 & 0 \\
+    $\tau_4$ & S3-02 & Data Dispatcher     & Aperiodic + periodic & -- & 30\,000    & 4 & 0 \\
+    $\tau_5$ & S3-05 & Status and Logging  & Periodic             & -- & 1\,000     & 3 & 1 \\
+    $\tau_6$ & S3-06 & Built-In Self-Tests & Periodic             & -- & 10\,000    & 2 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The Machine State task $\tau_1$ is new in the prototype: it processes state,
+failure and recovery events. The Data Dispatcher $\tau_4$ is released both by
+messages on its queue and by a periodic status report every 30\,s. The Service
+Dispatcher (S3-03) is not a separate task in the prototype, because authentication
+and reporting use the service layer directly. The execution times $C_i$ have not
+been measured yet.
+
+\section{Prototype Task Diagrams}\label{sec:rtesy:diagrams}
+
+This section shows how the tasks of the main controller prototype interact.
+Figure~\ref{fig:rtesy:arch} gives the tasks and the sources that release them.
+The queue-driven tasks wait for a message on a FreeRTOS queue. The time-driven
+tasks are released by a timer.
+
+\taskdiagram{\linewidth}{Main_Controller_Architecture.png}
+  {Main controller: tasks and their sources}{fig:rtesy:arch}
+
+\needspace{17cm}
+\subsection{Startup}
+
+Figure~\ref{fig:rtesy:startup} shows the order in which \texttt{app\_main} creates
+the queues and starts the tasks. The Machine State task and the Status and Logging
+task start first, so that a failure during startup is recorded. If the Wi-Fi
+station does not start, startup stops and the failure is reported. Otherwise the
+remaining tasks are started and the Machine State task receives
+\texttt{BOOT\_COMPLETE}.
+
+\taskdiagram{\linewidth}{Main_Controller_Startup.png}
+  {Main controller: startup sequence}{fig:rtesy:startup}
+
+\needspace{16cm}
+\subsection{User Input}
+
+Figure~\ref{fig:rtesy:input} shows the User Input task $\tau_2$. The input driver
+posts each event to a queue. For a card event, the task authenticates the card
+with the REST API of the server and, if the authentication succeeds, opens a user
+session. Other events are logged and ignored.
+
+\taskdiagram{0.9\linewidth}{Main_Controller_User_Input.png}
+  {Main controller: user input and card authentication}{fig:rtesy:input}
+
+\needspace{13.5cm}
+\subsection{Data Dispatcher}
+
+Figure~\ref{fig:rtesy:dispatcher} shows the Data Dispatcher task $\tau_4$. It
+reports the status of the main controller when it starts and then every 30\,s. It
+reports the status of a module each time the Module Receiver task $\tau_3$
+forwards one on the data queue. Both reports are sent over MQTT and to the REST
+API.
+
+\taskdiagram{0.85\linewidth}{Main_Controller_Data_Dispatcher.png}
+  {Main controller: data dispatcher and status reporting}{fig:rtesy:dispatcher}
+
+\needspace{14cm}
+\subsection{Built-In Self-Tests}
+
+Figure~\ref{fig:rtesy:selftest} shows the Built-In Self-Tests task $\tau_6$. Every
+10\,s it checks the Wi-Fi connection and, while Wi-Fi is connected, whether the
+BLE scanner is ready. It reports each failure and each recovery to the Machine
+State task, and tries to reconnect when Wi-Fi is disconnected.
+
+\taskdiagram{0.55\linewidth}{Main_Controller_Self_Test.png}
+  {Main controller: periodic self-test}{fig:rtesy:selftest}
+
+\needspace{7.5cm}
+\subsection{Status and Logging}
+
+Figure~\ref{fig:rtesy:logging} shows the Status and Logging task $\tau_5$. Every
+second it reads the current machine state and its reason, and writes them to the
+serial console.
+
+\taskdiagram{0.5\linewidth}{Main_Controller_Status_Logging.png}
+  {Main controller: periodic status logging}{fig:rtesy:logging}
+\end{newcontent}
+
 
 \chapter{CCSAR}\label{ch:ccsar}
 
+\begin{newcontent}
+This chapter describes the assembly software of the ESP32-C3 module controller,
+whose processor implements the 32-bit RISC-V base instruction set with the
+multiplication and compressed instruction extensions (RV32IMC).
+\secref{sec:ccsar:state} describes the assembly routine of the prototype, and
+\secref{sec:ccsar:split} how the work is divided between assembly and C.
 
-\textit{To be completed.}
+\section{Current State}\label{sec:ccsar:state}
+
+The controllers repository has one routine written in assembly by the group,
+\texttt{ir\_sensor\_\allowbreak obstacle\_\allowbreak detected}, in the file
+\texttt{ir\_sensor.S} of the standalone project
+\texttt{module-controller/\allowbreak ir-standalone}. It reads the IR
+sensor and returns 1 when an obstacle, such as a falling capsule, is detected,
+and 0 otherwise. It is a leaf routine of five instructions:
+
+\begin{enumerate}
+  \item \texttt{lui a0, 0x60004} loads the base address of the GPIO
+        peripheral, \texttt{0x60004000}.
+  \item \texttt{lw a0, 60(a0)} reads the input register \texttt{GPIO\_IN\_REG}
+        at offset \texttt{0x3C}, which holds the level of every pin.
+  \item \texttt{andi a0, a0, 8} keeps bit 3, the level of GPIO3, where the
+        sensor output is connected.
+  \item \texttt{seqz a0, a0} returns 1 when the level is low, because the
+        sensor output is active low.
+  \item \texttt{ret} returns to the caller.
+\end{enumerate}
+
+The routine uses only \texttt{a0}, so it needs no stack and follows the RISC-V
+calling convention: C declares it as \texttt{int
+ir\_sensor\_obstacle\_detected(void)} and calls it like any other function. It
+is built in a standalone ESP-IDF project, \texttt{ir-standalone}, whose C
+\texttt{app\_main} configures GPIO3 as an input with the ESP-IDF GPIO driver and
+then prints the result of the routine every 200\,ms.
+
+The routine is not part of the module controller firmware yet. The module
+controller accesses its peripherals in C, through the ESP-IDF drivers, as
+listed in Table~\ref{tab:ccsar:state}. The working tasks C3-01 to C3-03 are
+skeletons: they block on their period or queue and log a message, but do not
+access the load cell, the servo motor or the IR sensor yet.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Module controller peripherals in the prototype}\label{tab:ccsar:state}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}
+                  >{\raggedright\arraybackslash}p{0.20\linewidth}
+                  >{\raggedright\arraybackslash}p{0.50\linewidth}@{}}
+    \toprule
+    \textbf{Peripheral} & \textbf{Used by} & \textbf{Implementation today} \\
+    \midrule
+    Load Cell with HX711 & C3-01 Sensors & Not implemented. \\
+    \addlinespace
+    Servo Motor & C3-02 Dispenser, maintenance & C, ESP-IDF LEDC PWM driver
+      (50\,Hz, 0.5 to 2.5\,ms pulse), used only by the maintenance servo test. \\
+    \addlinespace
+    IR Sensor & C3-03 Check Dispenser & Read in assembly
+      (\texttt{ir\_sensor\_obstacle\_detected}); pin configured in C. Standalone
+      project only. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Division Between Assembly and C}\label{sec:ccsar:split}
+
+We plan to control all the peripherals of the module controller in assembly,
+while the scheduling of the taskset remains in C. The boundary is a set of
+assembly routines with a C header, called by the tasks.
+
+\begin{description}
+  \item[Assembly] Initialisation and access of every peripheral of
+        Table~\ref{tab:ccsar:state}, by reading and writing the GPIO, IO~MUX
+        and LEDC registers of the ESP32-C3 directly, without the ESP-IDF
+        drivers.
+  \item[C] The FreeRTOS tasks, queues, periods and priorities of
+        \secref{sec:rtesy:c3}, the operation modes, BLE and MQTT. A task
+        decides when a peripheral is accessed; the assembly routine only
+        performs the access.
+\end{description}
+
+Table~\ref{tab:ccsar:routines} lists the planned routines.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Planned assembly routines of the module controller}\label{tab:ccsar:routines}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}
+                  >{\raggedright\arraybackslash}p{0.27\linewidth}
+                  >{\raggedright\arraybackslash}p{0.20\linewidth}
+                  >{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+    \toprule
+    \textbf{Peripheral} & \textbf{Routines} & \textbf{Registers} & \textbf{Caller (C)} \\
+    \midrule
+    GPIO (common) & \texttt{gpio\_init\_output}, \texttt{gpio\_init\_input}, \texttt{gpio\_set},
+      \texttt{gpio\_clear}, \texttt{gpio\_read} & GPIO, IO~MUX & All other routines \\
+    \addlinespace
+    Load Cell with HX711 & \texttt{hx711\_init}, \texttt{hx711\_ready}, \texttt{hx711\_read} &
+      GPIO (clock out, data in) & C3-01 Sensors \\
+    \addlinespace
+    Servo Motor & \texttt{servo\_init}, \texttt{servo\_set\_pulse} & LEDC timer and channel &
+      C3-02 Dispenser, maintenance \\
+    \addlinespace
+    IR Sensor & \texttt{ir\_init}, \texttt{ir\_sensor\_\allowbreak obstacle\_\allowbreak detected} (done) & GPIO & C3-03 Check Dispenser \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{newcontent}
 
 \end{document}

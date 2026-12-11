@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+top to bottom direction
+
+skinparam ArrowColor #527A75
+skinparam ArrowThickness 1.25
+skinparam state {
+  BackgroundColor #EDF4F1
+  BorderColor #527A75
+  FontColor #25423D
+  FontStyle bold
+}
+title Main Controller
+state "Booting" as state_0_Booting #D5EBE2
+state "Idle" as state_1_Idle #EDF4F1
+state "Working" as state_2_Working #EDF4F1
+state "Maintenance" as state_3_Maintenance #EDF4F1
+state "OutOfService" as state_4_OutOfService #EDF4F1
+[*] --> state_0_Booting
+state_0_Booting --> state_1_Idle : BootComplete
+state_1_Idle --> state_2_Working : WorkStarted
+state_2_Working --> state_1_Idle : WorkFinished
+state_1_Idle --> state_3_Maintenance : MaintenanceRequested
+state_0_Booting --> state_4_OutOfService : FailureReported
+state_1_Idle --> state_4_OutOfService : FailureReported
+state_2_Working --> state_4_OutOfService : FailureReported
+state_3_Maintenance --> state_4_OutOfService : FailureReported
+state_4_OutOfService --> state_0_Booting : RecoveryReported\n[failed before boot completed]
+state_4_OutOfService --> state_1_Idle : RecoveryReported\n[failed in Idle or Working]
+state_4_OutOfService --> state_3_Maintenance : RecoveryReported\n[failed in Maintenance]
+@enduml

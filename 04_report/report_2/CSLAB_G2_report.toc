@@ -1,57 +1,73 @@
-\contentsline {chapter}{Modification History}{5}{chapter*.4}%
-\contentsline {chapter}{Acronyms}{6}{chapter*.6}%
-\contentsline {chapter}{\numberline {1}Introduction}{8}{chapter.1}%
-\contentsline {section}{\numberline {1.1}Configuration Management}{8}{section.1.1}%
-\contentsline {subsection}{\numberline {1.1.1}Repositories}{8}{subsection.1.1.1}%
-\contentsline {subsection}{\numberline {1.1.2}Planning}{9}{subsection.1.1.2}%
-\contentsline {subsection}{\numberline {1.1.3}CI/CD}{9}{subsection.1.1.3}%
-\contentsline {section}{\numberline {1.2}Planned Work}{9}{section.1.2}%
-\contentsline {subsection}{\numberline {1.2.1}RAMDE}{9}{subsection.1.2.1}%
-\contentsline {subsection}{\numberline {1.2.2}COMCS}{9}{subsection.1.2.2}%
-\contentsline {subsection}{\numberline {1.2.3}RTESY}{9}{subsection.1.2.3}%
-\contentsline {subsection}{\numberline {1.2.4}CCSAR}{10}{subsection.1.2.4}%
-\contentsline {section}{\numberline {1.3}Architecture}{10}{section.1.3}%
-\contentsline {subsection}{\numberline {1.3.1}System Deployment}{11}{subsection.1.3.1}%
-\contentsline {subsection}{\numberline {1.3.2}Capsule Dispenser}{12}{subsection.1.3.2}%
-\contentsline {subsection}{\numberline {1.3.3}Server}{13}{subsection.1.3.3}%
-\contentsline {chapter}{\numberline {2}RAMDE}{14}{chapter.2}%
-\contentsline {section}{\numberline {2.1}Domain Model}{14}{section.2.1}%
-\contentsline {subsection}{\numberline {2.1.1}Concepts and Behavior}{14}{subsection.2.1.1}%
-\contentsline {subsection}{\numberline {2.1.2}Invariants and Constraints}{15}{subsection.2.1.2}%
-\contentsline {section}{\numberline {2.2}Main Controller}{16}{section.2.2}%
-\contentsline {subsection}{\numberline {2.2.1}Main Controller State Machine}{16}{subsection.2.2.1}%
-\contentsline {subsection}{\numberline {2.2.2}Main Controller Use Cases}{16}{subsection.2.2.2}%
-\contentsline {subsection}{\numberline {2.2.3}Main Controller Requirements}{22}{subsection.2.2.3}%
-\contentsline {subsection}{\numberline {2.2.4}Main Controller Hazards}{24}{subsection.2.2.4}%
-\contentsline {section}{\numberline {2.3}Module Controller}{25}{section.2.3}%
-\contentsline {subsection}{\numberline {2.3.1}Module Controller State Machine}{25}{subsection.2.3.1}%
-\contentsline {subsection}{\numberline {2.3.2}Module Controller Use Cases}{25}{subsection.2.3.2}%
-\contentsline {subsection}{\numberline {2.3.3}Module Controller Requirements}{28}{subsection.2.3.3}%
-\contentsline {subsection}{\numberline {2.3.4}Module Controller Hazards}{28}{subsection.2.3.4}%
-\contentsline {section}{\numberline {2.4}Server}{29}{section.2.4}%
-\contentsline {subsection}{\numberline {2.4.1}Server Use Cases}{29}{subsection.2.4.1}%
-\contentsline {subsection}{\numberline {2.4.2}Server Requirements}{32}{subsection.2.4.2}%
-\contentsline {subsection}{\numberline {2.4.3}Server Hazards}{34}{subsection.2.4.3}%
-\contentsline {chapter}{\numberline {3}COMCS}{36}{chapter.3}%
-\contentsline {section}{\numberline {3.1}Components}{36}{section.3.1}%
-\contentsline {subsection}{\numberline {3.1.1}Microcontrollers}{36}{subsection.3.1.1}%
-\contentsline {subsection}{\numberline {3.1.2}Sensors}{37}{subsection.3.1.2}%
-\contentsline {subsection}{\numberline {3.1.3}Actuators}{38}{subsection.3.1.3}%
-\contentsline {section}{\numberline {3.2}Communication Technologies}{39}{section.3.2}%
-\contentsline {section}{\numberline {3.3}MQTT and BLE Protocol Contract}{39}{section.3.3}%
-\contentsline {subsection}{\numberline {3.3.1}Participants}{40}{subsection.3.3.1}%
-\contentsline {subsection}{\numberline {3.3.2}MQTT Brokers and Routes}{40}{subsection.3.3.2}%
-\contentsline {subsection}{\numberline {3.3.3}MQTT Topics}{41}{subsection.3.3.3}%
-\contentsline {subsubsection}{mainStatus}{41}{section*.17}%
-\contentsline {subsubsection}{moduleStatus}{42}{section*.18}%
-\contentsline {subsubsection}{operationEvent}{43}{section*.19}%
-\contentsline {subsection}{\numberline {3.3.4}BLE Service: ModuleControl}{43}{subsection.3.3.4}%
-\contentsline {subsubsection}{dispenseCommand}{44}{section*.20}%
-\contentsline {subsubsection}{moduleStatus}{44}{section*.21}%
-\contentsline {section}{\numberline {3.4}REST API Endpoints}{45}{section.3.4}%
-\contentsline {chapter}{\numberline {4}RTESY}{47}{chapter.4}%
-\contentsline {section}{\numberline {4.1}Real-Time Tasksets and Components}{47}{section.4.1}%
-\contentsline {subsection}{\numberline {4.1.1}ESP32-S3: Main Controller Taskset}{47}{subsection.4.1.1}%
-\contentsline {subsection}{\numberline {4.1.2}ESP32-C3: Module Controller Taskset}{48}{subsection.4.1.2}%
-\contentsline {section}{\numberline {4.2}Future Work}{48}{section.4.2}%
-\contentsline {chapter}{\numberline {5}CCSAR}{49}{chapter.5}%
+\contentsline {chapter}{Modification History}{6}{chapter*.4}%
+\contentsline {chapter}{Acronyms}{7}{chapter*.14}%
+\contentsline {chapter}{\numberline {1}Introduction}{9}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Configuration Management}{9}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}Repositories}{9}{subsection.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Planning}{10}{subsection.1.1.2}%
+\contentsline {subsection}{\numberline {1.1.3}CI/CD}{10}{subsection.1.1.3}%
+\contentsline {section}{\numberline {1.2}Planned Work}{10}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}RAMDE}{10}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {1.2.2}COMCS}{10}{subsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.2.3}RTESY}{10}{subsection.1.2.3}%
+\contentsline {subsection}{\numberline {1.2.4}CCSAR}{11}{subsection.1.2.4}%
+\contentsline {section}{\numberline {1.3}Architecture}{11}{section.1.3}%
+\contentsline {subsection}{\numberline {1.3.1}System Deployment}{12}{subsection.1.3.1}%
+\contentsline {subsection}{\numberline {1.3.2}Capsule Dispenser}{13}{subsection.1.3.2}%
+\contentsline {subsection}{\numberline {1.3.3}Server}{14}{subsection.1.3.3}%
+\contentsline {section}{\numberline {1.4}Mechanical Design and Simulation}{15}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Changes in the Second Delivery}{16}{section.1.5}%
+\contentsline {chapter}{\numberline {2}RAMDE}{18}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Domain Model}{18}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Concepts and Behavior}{19}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Invariants and Constraints}{20}{subsection.2.1.2}%
+\contentsline {section}{\numberline {2.2}Main Controller}{21}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Main Controller State Machine}{21}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Main Controller Use Cases}{22}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.2.3}Main Controller Requirements}{28}{subsection.2.2.3}%
+\contentsline {subsection}{\numberline {2.2.4}Main Controller Hazards}{30}{subsection.2.2.4}%
+\contentsline {section}{\numberline {2.3}Module Controller}{32}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Module Controller State Machine}{32}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Module Controller Use Cases}{33}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}Module Controller Requirements}{36}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.4}Module Controller Hazards}{36}{subsection.2.3.4}%
+\contentsline {section}{\numberline {2.4}Server}{37}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Server Use Cases}{37}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Server Requirements}{40}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Server Hazards}{42}{subsection.2.4.3}%
+\contentsline {chapter}{\numberline {3}COMCS}{44}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Components}{44}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Microcontrollers}{44}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Sensors}{45}{subsection.3.1.2}%
+\contentsline {subsection}{\numberline {3.1.3}Actuators}{46}{subsection.3.1.3}%
+\contentsline {section}{\numberline {3.2}Communication Technologies}{47}{section.3.2}%
+\contentsline {section}{\numberline {3.3}MQTT and BLE Protocol Contract}{47}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Participants}{48}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}MQTT Brokers and Routes}{48}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}MQTT Topics}{49}{subsection.3.3.3}%
+\contentsline {subsubsection}{mainStatus}{49}{section*.44}%
+\contentsline {subsubsection}{moduleStatus}{50}{section*.45}%
+\contentsline {subsubsection}{operationEvent}{51}{section*.46}%
+\contentsline {subsubsection}{serverStatus}{52}{section*.47}%
+\contentsline {subsubsection}{serverHeartbeat}{52}{section*.48}%
+\contentsline {subsubsection}{devicesChanged}{53}{section*.49}%
+\contentsline {subsection}{\numberline {3.3.4}BLE Service: ModuleControl}{53}{subsection.3.3.4}%
+\contentsline {subsubsection}{dispenseCommand}{54}{section*.50}%
+\contentsline {subsubsection}{moduleStatus}{54}{section*.51}%
+\contentsline {section}{\numberline {3.4}REST API Endpoints}{55}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Server Prototype Implementation}{56}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Prototype in Operation}{57}{subsection.3.5.1}%
+\contentsline {chapter}{\numberline {4}RTESY}{60}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Real-Time Tasksets and Components}{60}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}ESP32-S3: Main Controller Taskset}{60}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}ESP32-C3: Module Controller Taskset}{61}{subsection.4.1.2}%
+\contentsline {section}{\numberline {4.2}Future Work}{61}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Prototype Scheduling Parameters}{61}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Prototype Task Diagrams}{62}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Startup}{63}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}User Input}{64}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Data Dispatcher}{65}{subsection.4.4.3}%
+\contentsline {subsection}{\numberline {4.4.4}Built-In Self-Tests}{66}{subsection.4.4.4}%
+\contentsline {subsection}{\numberline {4.4.5}Status and Logging}{66}{subsection.4.4.5}%
+\contentsline {chapter}{\numberline {5}CCSAR}{67}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Current State}{67}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Division Between Assembly and C}{68}{section.5.2}%

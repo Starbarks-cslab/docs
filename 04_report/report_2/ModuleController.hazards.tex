@@ -16,6 +16,6 @@
 \endfoot
 \bottomrule
 \endlastfoot
-\mbox{\texttt{H\_MOD\_0001}} & A refill is not detected or the resulting stock count is incorrect. Mitigation: compare pre-refill and post-refill sensor counts, record the change, and issue a refill notification. & Recorded stock differs from physical stock, so users may be offered unavailable capsules or refills go unnoticed. \newline \textbf{Likelihood:} Medium \newline \textbf{Severity:} Major & \mbox{R\_MOD\_0001} \\
+\mbox{\texttt{H\_MOD\_0001}} & A refill is not detected or the derived stock estimate is incorrect. Mitigation: use periodic measured weight and derive capsule count as floor(max(0, weight - sensorTolerance) / unitWeight); do not adjust measured weight or persist a separately incremented count from refill events. Coverage: SPECIFIED. & Recorded stock differs from physical stock, so users may be offered unavailable capsules or refills go unnoticed. \newline \textbf{Likelihood:} Medium \newline \textbf{Severity:} Major & \mbox{R\_MOD\_0001} \\
 \end{longtable}
 }

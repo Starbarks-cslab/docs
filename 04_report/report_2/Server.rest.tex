@@ -19,15 +19,13 @@
 \endfoot
 \bottomrule
 \endlastfoot
-POST & \texttt{/\allowbreak{}auth/\allowbreak{}login} & Authenticate with a card credential. & 200, 401 \\
-\addlinespace
 GET & \texttt{/\allowbreak{}users} & List users. Requires administrative permission. & 200, 401, 403 \\
 \addlinespace
-POST & \texttt{/\allowbreak{}users} & Create a user. Requires administrative permission. & 201, 400, 401, 403 \\
+POST & \texttt{/\allowbreak{}users} & Create an active user with a generated ID and zero budget. The admin role defaults to false. Requires administrative permission. & 201, 400, 401, 403 \\
 \addlinespace
 GET & \texttt{/\allowbreak{}users/\allowbreak{}\{userId\}} & Retrieve a user. Requires administrative permission. & 200, 401, 403, 404 \\
 \addlinespace
-PUT & \texttt{/\allowbreak{}users/\allowbreak{}\{userId\}} & Update a user. Requires administrative permission. & 200, 400, 401, 403, 404 \\
+PUT & \texttt{/\allowbreak{}users/\allowbreak{}\{userId\}} & Update supplied name, card identifier, admin role or active status. Requires administrative permission. & 200, 400, 401, 403, 404 \\
 \addlinespace
 DELETE & \texttt{/\allowbreak{}users/\allowbreak{}\{userId\}} & Delete a user. Requires administrative permission. & 204, 401, 403, 404 \\
 \addlinespace
