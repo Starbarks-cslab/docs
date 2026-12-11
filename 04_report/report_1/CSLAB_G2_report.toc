@@ -1,0 +1,53 @@
+\contentsline {chapter}{Modification History}{5}{chapter*.4}%
+\contentsline {chapter}{Acronyms}{6}{chapter*.6}%
+\contentsline {chapter}{\numberline {1}Introduction}{8}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Configuration Management}{8}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}Repositories}{8}{subsection.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Planning}{9}{subsection.1.1.2}%
+\contentsline {subsection}{\numberline {1.1.3}CI/CD}{9}{subsection.1.1.3}%
+\contentsline {section}{\numberline {1.2}Planned Work}{9}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}RAMDE}{9}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {1.2.2}COMCS}{9}{subsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.2.3}RTESY}{9}{subsection.1.2.3}%
+\contentsline {subsection}{\numberline {1.2.4}CCSAR}{10}{subsection.1.2.4}%
+\contentsline {section}{\numberline {1.3}Architecture}{10}{section.1.3}%
+\contentsline {subsection}{\numberline {1.3.1}System Deployment}{11}{subsection.1.3.1}%
+\contentsline {subsection}{\numberline {1.3.2}Capsule Dispenser}{12}{subsection.1.3.2}%
+\contentsline {subsection}{\numberline {1.3.3}Server}{13}{subsection.1.3.3}%
+\contentsline {chapter}{\numberline {2}RAMDE}{14}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Domain Model}{14}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Main Controller}{15}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Main Controller Use Cases}{15}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Main Controller Requirements}{21}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.2.3}Main Controller Hazards}{23}{subsection.2.2.3}%
+\contentsline {section}{\numberline {2.3}Module Controller}{24}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Module Controller Use Cases}{24}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Module Controller Requirements}{27}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}Module Controller Hazards}{27}{subsection.2.3.3}%
+\contentsline {section}{\numberline {2.4}Server}{28}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Server Use Cases}{28}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Server Requirements}{31}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Server Hazards}{33}{subsection.2.4.3}%
+\contentsline {chapter}{\numberline {3}COMCS}{35}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Components}{35}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Microcontrollers}{35}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Sensors}{36}{subsection.3.1.2}%
+\contentsline {subsection}{\numberline {3.1.3}Actuators}{37}{subsection.3.1.3}%
+\contentsline {section}{\numberline {3.2}Communication Technologies}{38}{section.3.2}%
+\contentsline {section}{\numberline {3.3}MQTT and BLE Protocol Contract}{38}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Participants}{39}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}MQTT Brokers and Routes}{39}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}MQTT Topics}{40}{subsection.3.3.3}%
+\contentsline {subsubsection}{mainStatus}{40}{section*.17}%
+\contentsline {subsubsection}{moduleStatus}{41}{section*.18}%
+\contentsline {subsubsection}{operationEvent}{42}{section*.19}%
+\contentsline {subsection}{\numberline {3.3.4}BLE Service: ModuleControl}{42}{subsection.3.3.4}%
+\contentsline {subsubsection}{dispenseCommand}{43}{section*.20}%
+\contentsline {subsubsection}{moduleStatus}{43}{section*.21}%
+\contentsline {section}{\numberline {3.4}REST API Endpoints}{44}{section.3.4}%
+\contentsline {chapter}{\numberline {4}RTESY}{46}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Real-Time Tasksets and Components}{46}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}ESP32-S3: Main Controller Taskset}{46}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}ESP32-C3: Module Controller Taskset}{47}{subsection.4.1.2}%
+\contentsline {section}{\numberline {4.2}Future Work}{47}{section.4.2}%
+\contentsline {chapter}{\numberline {5}CCSAR}{48}{chapter.5}%
