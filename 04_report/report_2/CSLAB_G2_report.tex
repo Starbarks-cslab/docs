@@ -465,12 +465,21 @@ out.}
 \end{itemize}
 
 \added{The sections generated from the models follow the current models, so
-their content also changed, but these changes are not marked one by one. The
+their content also changed. A green bar marks the generated sections that
+changed, but the changes inside them are not marked one by one; the versions of
+the first delivery remain available in the report of the first delivery
+(tag \texttt{v1.0} of the documentation repository). The
 main ones are in the server: card login was removed, with requirements
 \texttt{R\_SRV\_0007} and \texttt{R\_SRV\_0008} and the login endpoint of the REST
 API, and the stock of each module is now derived from the weight that the
 module reports periodically, instead of being counted from dispense and refill
-events. The hazards and the protocol messages were updated to match.}
+events. In detail: requirements \texttt{R\_SRV\_0010} to \texttt{R\_SRV\_0016}
+were reworded and \texttt{R\_SRV\_0019} was added; hazards
+\texttt{H\_MAIN\_0002}, \texttt{H\_MAIN\_0003}, \texttt{H\_MOD\_0001} and
+\texttt{H\_SRV\_0001} were reworded; use case \texttt{UC\_SRV\_0001} was
+updated; and in the protocol the dashboard was added as a participant, the
+module status is now published by the main controller without the
+\texttt{stock} field, and new messages were added.}
 \end{newcontent}
 
 
@@ -617,6 +626,7 @@ and lists the hazards it mitigates.
 The hazards of the Main Controller are listed in Table~\ref{tab:haz:MainController},
 together with their risk (likelihood and severity) and the requirements that mitigate
 them.
+\newcontentrestofpage
 \generatedtable{MainController.hazards.tex}
 \end{requirementspage}
 
@@ -656,6 +666,7 @@ Table~\ref{tab:req:ModuleController}.
 The hazards of the Module Controller are listed in
 Table~\ref{tab:haz:ModuleController}, together with their risk and the requirements
 that mitigate them.
+\newcontentrestofpage
 \generatedtable{ModuleController.hazards.tex}
 \end{requirementspage}
 
@@ -675,18 +686,21 @@ users, manages user budgets and devices, records stock events and raises warning
 \Needspace{10\baselineskip}
 \IfGenerated{Server.usecase.tex}
   {Table~\ref{tab:uc:ServerUseCases} details each use case of the Server.}{}
+\newcontentrestofpage
 \generatedtable{Server.usecase.tex}
 \end{landscapepage}
 
 \begin{requirementspage}
 \subsection{Server Requirements}
 The requirements of the Server are listed in Table~\ref{tab:req:Server}.
+\newcontentrestofpage
 \generatedtable{Server.requirements.tex}
 
 \Needspace{12\baselineskip}
 \subsection{Server Hazards}
 The hazards of the Server are listed in Table~\ref{tab:haz:Server}, together with
 their risk and the requirements that mitigate them.
+\newcontentrestofpage
 \generatedtable{Server.hazards.tex}
 \label{pg:ramde:gen:end}
 \end{requirementspage}
@@ -903,7 +917,9 @@ universally unique identifier (UUID) and the roles of its participants: the main
 module controller is a peripheral. Each message of the service is then described by
 its characteristic UUID, operation and direction, followed by its payload fields.}
 
+\begin{newcontent}
 \input{\gendir/CapsuleDispenser.protocol.tex}
+\end{newcontent}
 
 \Needspace{16\baselineskip}
 \section{REST API Endpoints}\label{sec:comcs:rest}
@@ -914,7 +930,9 @@ its characteristic UUID, operation and direction, followed by its payload fields
    purpose and the response codes it can return. All paths are relative to the base Uniform Resource Locator (URL)
    shown before the table.\par}
   {The REST API has not been modeled yet.}
+\begin{newcontent}
 \generatedtable{Server.rest.tex}
+\end{newcontent}
 \label{pg:comcs:gen:end}
 
 \begin{newcontent}
