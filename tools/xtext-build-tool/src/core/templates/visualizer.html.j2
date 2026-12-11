@@ -117,11 +117,15 @@
     element("dispenser-section").hidden = !MODEL.dispenser;
     if (MODEL.dispenser) {
       element("dispenser-name").textContent = MODEL.dispenser.name;
-      element("dispenser").append(text("dt", "Main controller"), text("dd", MODEL.dispenser.mainController));
-      MODEL.dispenser.moduleControllers.forEach(module => element("dispenser").append(
-        text("dt", "Module controller " + module.name),
-        text("dd", "Servo " + module.servo + (module.irSensor ? " \u00b7 IR sensor " + module.irSensor : " \u00b7 no IR sensor"))
-      ));
+      element("dispenser").append(text("dt", "Building address"), text("dd", MODEL.dispenser.buildingAddress));
+      element("dispenser").append(text("dt", "Server"), text("dd", MODEL.dispenser.server));
+      MODEL.dispenser.mainControllers.forEach(main => {
+        element("dispenser").append(text("dt", "Main controller"), text("dd", main.name + " (" + main.deviceId + ")"));
+        main.moduleControllers.forEach(module => element("dispenser").append(
+          text("dt", "Module controller " + module.name),
+          text("dd", "Capsule " + module.capsule + " (" + module.capsuleType + ", flavor " + module.flavor + ") · Servo " + module.servo +(module.irSensor ? " \u00b7 IR sensor " + module.irSensor : " \u00b7 no IR sensor"))
+        ));
+      });
     }
     let graph = null;
     if (window.cytoscape) {

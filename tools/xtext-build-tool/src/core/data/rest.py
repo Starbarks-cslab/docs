@@ -129,7 +129,7 @@ class RestLatexRenderer:
 SPEC = DSLSpec(
     name="rest",
     pattern="*.rest",
-    grammar="rest.tx",
+    grammar="communication/rest.tx",
     root_type="RestApi",
     description="REST API DSL with HTTP request-file and LaTeX outputs.",
     configure=configure,

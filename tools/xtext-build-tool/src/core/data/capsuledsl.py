@@ -13,12 +13,12 @@ def configure(metamodel):
 SPEC = DSLSpec(
     name="capsuledsl",
     pattern="*.capsuledomain",
-    grammar="capsule_domain.tx",
+    grammar="domain/capsule_domain.tx",
     root_type="CapsuleSystemModel",
     description="Capsule-dispenser domain model and operating constraints.",
     configure=configure,
     renderer=CapsuleDomainPumlRenderer(),
     output_renderers={"diagram": PlantUMLDiagramRenderer()},
     default_outputs=("diagram",),
-    ocl="capsule_domain.ocl",
+    ocl="domain/capsule_domain.ocl",
 )

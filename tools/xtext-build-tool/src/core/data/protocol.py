@@ -490,7 +490,7 @@ class ProtocolPDFRenderer:
 SPEC = DSLSpec(
     name="protocol",
     pattern="*.protocol",
-    grammar="protocol.tx",
+    grammar="communication/protocol.tx",
     root_type="ProtocolModel",
     description="MQTT topics, broker routes and BLE GATT message contracts.",
     configure=configure,
