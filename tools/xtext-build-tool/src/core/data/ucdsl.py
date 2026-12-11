@@ -103,11 +103,11 @@ def configure(metamodel) -> None:
 SPEC = DSLSpec(
     name="ucdsl",
     pattern="*.usecase",
-    grammar="usecase.tx",
+    grammar="sysml/usecase.tx",
     root_type="UCModel",
     description="Use-case DSL (UCModel / UseCase / Actor).",
     configure=configure,
     renderer=UseCasesPumlRenderer(),
     output_renderers={"diagram": PlantUMLDiagramRenderer(), "latex": UseCasesLatexRenderer()},
-    ocl="usecase.ocl",
+    ocl="sysml/usecase.ocl",
 )

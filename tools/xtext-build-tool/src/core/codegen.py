@@ -48,14 +48,25 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
             raise ValueError("Expected a CapsuleDispenserModel")
         dispenser = {
             "name": domain_model.name,
-            "mainController": domain_model.mainController.name,
-            "moduleControllers": [
+            "buildingAddress": domain_model.buildingAddress,
+            "server": domain_model.server.name,
+            "mainControllers": [
                 {
-                    "name": module.name,
-                    "servo": module.servo.name,
-                    "irSensor": module.irSensor.name if module.irSensor is not None else None,
+                    "name": main.name,
+                    "deviceId": main.deviceId,
+                    "moduleControllers": [
+                        {
+                            "name": module.name,
+                            "capsule": module.capsule.name,
+                            "capsuleType": module.capsule.type,
+                            "flavor": module.capsule.flavor.name,
+                            "servo": module.servo.name,
+                            "irSensor": module.irSensor.name if module.irSensor is not None else None,
+                        }
+                        for module in main.moduleControllers
+                    ],
                 }
-                for module in domain_model.moduleControllers
+                for main in domain_model.mainControllers
             ],
         }
     data = {

@@ -1,0 +1,126 @@
+CapsuleDispenserModel:
+    'CapsuleDispenserModel' name=EString '{'
+        'buildingAddress' buildingAddress=STRING
+        'policy' policy=DispensePolicy
+        server=Server
+        broker=Broker
+        mainControllers+=MainController
+    '}'
+;
+
+// ---------------------------------------------------------------- policy
+DispensePolicy:
+    'DispensePolicy' '{'
+        'maxConcurrentDispenses' maxConcurrentDispenses=INT
+        'requestTimeoutSeconds' requestTimeoutSeconds=FLOAT
+        'requireBudgetCheck' requireBudgetCheck=BOOL
+        'requireWeightVerification' requireWeightVerification=BOOL
+        'requireIrConfirmation' requireIrConfirmation=BOOL
+    '}'
+;
+
+// ---------------------------------------------------------------- server
+Server:
+    'Server' name=EString '{'
+        'flavors' '{' flavors+=Flavor[','] '}'
+        'capsules' '{' capsules+=Capsule[','] '}'
+        'users' '{' users+=User[','] '}'
+        'communication' '{' communication+=CommunicationEntry[','] '}'
+    '}'
+;
+
+Flavor:
+    'Flavor' name=EString '{'
+        'displayName' displayName=STRING
+        'active' isActive=BOOL
+    '}'
+;
+
+// A capsule the dispenser can stock: a brand (type) in one flavor.
+Capsule:
+    'Capsule' name=EString '{'
+        'type' type=CapsuleType
+        'flavor' flavor=[Flavor|EString]
+    '}'
+;
+
+CapsuleType: 'NESPRESSO' | 'DOLCE_GUSTO';
+
+User:
+    'User' name=EString '{'
+        'displayName' displayName=STRING
+        'cardIdentifier' cardIdentifier=STRING
+        'capsuleBudget' capsuleBudget=INT
+        'admin' isAdmin=BOOL
+        'active' isActive=BOOL
+    '}'
+;
+
+// ------------------------------------------------------- main controller
+MainController:
+    'MainController' name=EString '{'
+        'deviceId' deviceId=STRING
+        'connection' connection=ConnectionState
+        'serviceState' serviceState=ServiceState
+        'fault' fault=STRING
+        'communication' '{' communication+=CommunicationEntry[','] '}'
+        nfcReader=NFCReader
+        rotaryEncoder=RotaryEncoder
+        buttons+=Button
+        display=LCD
+        moduleControllers+=ModuleController
+    '}'
+;
+
+ConnectionState: 'UNKNOWN' | 'PRIMARY' | 'FALLBACK' | 'OFFLINE';
+ServiceState: 'ENABLED' | 'DISABLED';
+
+NFCReader: 'NFCReader' name=EString;
+RotaryEncoder: 'RotaryEncoder' name=EString;
+Button: 'Button' name=EString 'role' role=ButtonRole;
+ButtonRole: 'OK' | 'CANCEL';
+LCD: 'LCD' name=EString;
+
+// ----------------------------------------------------- module controller
+ModuleController:
+    'ModuleController' name=EString '{'
+        'capsule' capsule=[Capsule|EString]
+        'unitWeightGrams' unitWeightGrams=FLOAT
+        'sensorToleranceGrams' sensorToleranceGrams=FLOAT
+        'lowStockThreshold' lowStockThreshold=INT
+        'verificationIntervalSeconds' verificationIntervalSeconds=INT
+        'retryLimit' retryLimit=INT
+        'weightGrams' weightGrams=FLOAT
+        'state' state=ModuleState
+        'stockState' stockState=StockState
+        'fault' fault=STRING
+        'communication' '{' communication+=CommunicationEntry[','] '}'
+        servo=Servo
+        loadCell=LoadCell
+        irSensor=IRSensor?
+    '}'
+;
+
+ModuleState: 'IDLE' | 'DISPENSING' | 'FAULT';
+StockState: 'UNKNOWN' | 'CONFIRMED' | 'UNCERTAIN';
+
+Servo: 'Servo' name=EString;
+LoadCell: 'LoadCell' name=EString;
+IRSensor: 'IRSensor' name=EString;
+
+// ---------------------------------------------------------------- broker
+Broker:
+    'Broker' name=EString '{'
+        'communication' '{' communication+=CommunicationEntry[','] '}'
+    '}'
+;
+
+// --------------------------------------------------------- communication
+// One (peer, protocol) pair: the kind of device talked to and the protocol used.
+CommunicationEntry: '(' peer=DeviceKind ',' protocol=Protocol ')';
+
+DeviceKind: 'SERVER' | 'BROKER' | 'MAIN' | 'MODULE';
+Protocol: 'HTTPS' | 'MQTT' | 'BLE';
+
+EString: STRING | ID;
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

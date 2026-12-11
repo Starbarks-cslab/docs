@@ -75,7 +75,7 @@ def check_model(model, metamodel) -> None:
 SPEC = DSLSpec(
     name="smdsl",
     pattern="*.state",
-    grammar="state.tx",
+    grammar="sysml/state.tx",
     root_type="StateMachineModel",
     description="State-machine DSL (StateMachineModel / State / Transition).",
     configure=configure,
@@ -84,5 +84,5 @@ SPEC = DSLSpec(
         "diagram": PlantUMLDiagramRenderer(),
         "web": StateMachineWebRenderer(),
     },
-    ocl="state.ocl",
+    ocl="sysml/state.ocl",
 )

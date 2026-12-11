@@ -49,15 +49,15 @@ def test_builtin_specs_are_registered():
 @pytest.mark.parametrize(
     "name, pattern, grammar, root_type, renderer, outputs, defaults",
     [
-        ("capsuledsl", "*.capsuledomain", "capsule_domain.tx", "CapsuleSystemModel", CapsuleDomainPumlRenderer,
+        ("capsuledsl", "*.capsuledomain", "domain/capsule_domain.tx", "CapsuleSystemModel", CapsuleDomainPumlRenderer,
          {"diagram"}, ("diagram",)),
-        ("cddsl", "*.domain", "domain.tx", "CapsuleDispenserModel", CapsuleDispensersPumlRenderer,
+        ("cddsl", "*.domain", "domain/domain.tx", "CapsuleDispenserModel", CapsuleDispensersPumlRenderer,
          {"diagram"}, ("diagram",)),
-        ("projdsl", "*.requirements", "requirements.tx", "ReqModel", None,
+        ("projdsl", "*.requirements", "sysml/requirements.tx", "ReqModel", None,
          {"pdf", "srs", "latex"}, ("pdf", "srs")),
-        ("ucdsl", "*.usecase", "usecase.tx", "UCModel", UseCasesPumlRenderer,
+        ("ucdsl", "*.usecase", "sysml/usecase.tx", "UCModel", UseCasesPumlRenderer,
          {"diagram"}, ("diagram",)),
-        ("smdsl", "*.state", "state.tx", "StateMachineModel", StateMachinesPumlRenderer,
+        ("smdsl", "*.state", "sysml/state.tx", "StateMachineModel", StateMachinesPumlRenderer,
          {"diagram", "web"}, ("diagram",)),
     ],
 )

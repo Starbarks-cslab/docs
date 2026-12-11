@@ -22,7 +22,7 @@ def test_cli_checks_constraints_from_selected_directory(tmp_path):
     original = paths.metamodels_dir()
     alternate = tmp_path / "metamodels"
     shutil.copytree(original, alternate)
-    constraints = alternate / "requirements.ocl"
+    constraints = alternate / "sysml" / "requirements.ocl"
     constraints.write_text(constraints.read_text().replace(
         "self.status = 'APPROVED' implies self.author <> ''",
         "false",

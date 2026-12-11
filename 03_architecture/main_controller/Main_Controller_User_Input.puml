@@ -1,0 +1,37 @@
+@startuml Main_Controller_User_Input
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+
+title Main Controller - Card Authentication Flow
+
+participant "Input driver" as Driver
+participant "user_input_queue\n(FreeRTOS queue)" as Queue
+participant "user_input_task" as Input
+participant "Machine state" as State
+participant "REST API" as Rest
+participant "User session" as Session
+
+Input -> Rest: refresh machine identity at task startup
+loop For each input event
+  Driver -> Queue: post event
+  Queue -> Input: receive event
+  Input -> State: read current state
+  alt Event is a card and state is IDLE or WORKING
+    Input -> Session: clear previous auth and selection
+    Input -> Rest: authenticate card
+    alt Authentication fails
+      Rest --> Input: error
+      Input -> Input: log rejection
+    else Authentication succeeds
+      Rest --> Input: remaining capsule budget
+      Input -> Rest: refresh machine identity
+      Rest --> Input: updated identity
+      Input -> State: verify state still accepts input
+      Input -> Session: establish authenticated session
+    end
+  else Other input or state rejects input
+    Input -> Input: log / ignore event
+  end
+end
+
+@enduml

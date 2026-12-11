@@ -34,12 +34,12 @@ Protocol CapsuleDispenser {
                 } example "{\"dispenserId\":\"dispenser-1\",\"timestamp\":\"2026-12-03T10:00:00Z\",\"connection\":\"primary\",\"fault\":\"none\"}"
             },
             topic moduleStatus "capsule-dispenser/v1/{dispenserId}/modules/{moduleId}/status" {
-                publisher Module
+                publisher Main
                 subscribers (Server)
-                routes (ModulePrimary, ServerBridge)
+                routes (MainPrimary, MainFallback, ServerBridge)
                 qos 1
                 retain true
-                description "Reports module weight and health. The server accepts only strictly newer observations and derives capsule count as floor(max(0, weightGrams - sensorTolerance) / unitWeight); stock is not transmitted."
+                description "Main relays module weight and health received over BLE, adding the registered flavor. The server accepts only strictly newer observations and derives capsule count as floor(max(0, weightGrams - sensorTolerance) / unitWeight); stock is not transmitted."
                 payload json {
                     field dispenserId string required description "Registered dispenser ID matching the topic.",
                     field moduleId string required description "Registered module ID matching the topic.",

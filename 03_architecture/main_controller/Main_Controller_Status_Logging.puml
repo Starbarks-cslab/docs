@@ -1,0 +1,17 @@
+@startuml Main_Controller_Status_Logging
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+
+title Main Controller - Periodic Status Logging
+
+participant "status_logging_task" as Logger
+participant "Machine state" as State
+participant "Serial console" as Console
+
+loop Every 1 second
+  Logger -> State: read current snapshot
+  State --> Logger: state and reason
+  Logger -> Console: log state and reason
+end
+
+@enduml
