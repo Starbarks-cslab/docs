@@ -2,8 +2,12 @@
 
     python sweep.py                     every table, 5 random fills per value
     python sweep.py --seeds 10          more random fills per value
-    python sweep.py --only loading      just the table comparing how the tubes are filled
-    python sweep.py --loading stacked   neatly stacked tubes in the other tables
+    python sweep.py --scenario dual --only loading      just the table comparing how the tubes are filled
+    python sweep.py --scenario dual --loading stacked   neatly stacked tubes in the other tables
+
+--scenario single (the default, and the current design) runs the sweep in rail.py: its
+loadings are stacked and dropped (the default), and it has no --only. --scenario dual
+is the earlier two-tube module, kept for history; the rest of this text describes it.
 
 Every row is `seeds` trials of one full module. A cycle is "single" when it released
 exactly one capsule, "multi" when it released more, "none" when it released nothing.
@@ -66,13 +70,28 @@ def trial(job):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scenario", choices=list(scene.SCENARIOS), default=scene.P.variant,
-                    help="which module: single (one tube) or dual (two tubes)")
+    ap.add_argument("--scenario", choices=["single", *scene.SCENARIOS], default="single",
+                    help="which module: single (capsules in rails, see rail.py; the default) or dual "
+                         "(two tubes, an earlier design)")
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--loading", choices=scene.LOADINGS, default="mixed",
-                    help="how the tubes are filled in every table except the loading one")
-    ap.add_argument("--only", metavar="WORD", help="only the tables whose title starts with WORD")
+    ap.add_argument("--loading", choices=scene.LOADINGS, default=None,
+                    help="how the module is filled in every table except the loading one "
+                         "(default: dropped for single, mixed for dual)")
+    ap.add_argument("--only", metavar="WORD", help="only the tables whose title starts with WORD (dual)")
     args = ap.parse_args()
+    if args.scenario == "single":
+        import rail
+
+        loading = args.loading or "dropped"
+        if loading not in rail.LOADINGS:
+            ap.error(f"--scenario single is filled {' or '.join(rail.LOADINGS)}, not {loading}")
+        if args.only:
+            ap.error("--only is for --scenario dual")
+        problems = rail.P.check()
+        if problems:
+            raise SystemExit("inconsistent dimensions: " + "; ".join(problems))
+        return rail.sweep(args.seeds, loading)
+    args.loading = args.loading or "mixed"
 
     base = scene.SCENARIOS[args.scenario]
     sweeps = {title: spec for title, spec in SWEEPS.items()
