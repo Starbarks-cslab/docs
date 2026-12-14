@@ -15,9 +15,8 @@ part in `export/`. Exits with an error, and writes nothing, if:
   10 mm inside the stand's footprint.
 
 Every part is an exact solid made of boxes, cylinders and flat-sided wedges. With
-`lighten` on in params.py, the panels get open lattices (diamond holes in the rails,
-the lid and the tray, triangular trusses in the stand); it is off, and the parts are
-solid.
+`lighten` on in params.py, the panels get open lattices (diamond holes in the lid and
+the tray, triangular trusses in the stand); it is off, and the parts are solid.
 """
 
 import math
@@ -51,11 +50,11 @@ TIP_MARGIN = 10.0          # mm, centre of mass inside the footprint
 STAND_GAP = 5.0            # mm, least distance from the weighed parts to the stand
 SWING_STEPS = 5            # the rocker is tested at this many steps of its swing
 PRINTED = ("rails", "rocker", "stand_base", "stand_wall", "stand_arm", "tray", "lid")
-PICTURED = ("capsule", "servo", "load_cell", "ir_sensor")  # exported for pictures only
-BOUGHT = ("servo", "load_cell", "ir_sensor")
+PICTURED = ("capsule", "servo", "load_cell", "ir_sensor", "electronics")  # exported for pictures only
+BOUGHT = ("servo", "load_cell", "ir_sensor", "electronics")
 WEIGHED = ("rails", "rocker", "servo", "ir_sensor", "capsules", "lid")
 X = V(1, 0, 0)
-TEST_Z = (110.0, 125.0)    # the short piece of rails printed first, to try the grooves
+TEST_Z = (110.0, 120.0)    # the short piece of rails printed first, to try the grooves
 
 
 def cyl(r, z0, z1, x=0.0, y=0.0):
@@ -163,6 +162,48 @@ def corner_round(cx, cy, dx, dy, r, n=12):
     return [(cx, cy)] + arc
 
 
+def grow(points, d):
+    """A polygon given anticlockwise, with every side moved out by d (mitred corners)."""
+    n = len(points)
+    lines = []
+    for i in range(n):
+        (xa, ya), (xb, yb) = points[i], points[(i + 1) % n]
+        dx, dy = xb - xa, yb - ya
+        k = d / math.hypot(dx, dy)
+        lines.append((xa + dy * k, ya - dx * k, dx, dy))
+    out = []
+    for i in range(n):
+        x1, y1, dx1, dy1 = lines[i - 1]
+        x2, y2, dx2, dy2 = lines[i]
+        t = ((x2 - x1) * dy2 - (y2 - y1) * dx2) / (dx1 * dy2 - dy1 * dx2)
+        out.append((x1 + t * dx1, y1 + t * dy1))
+    return out
+
+
+def rounded(points, radii, n=10):
+    """A closed polygon with its corners rounded: `radii` gives each corner's radius
+    (0 leaves it sharp). Works for corners that turn either way."""
+    out = []
+    m = len(points)
+    for i, ((x, y), r) in enumerate(zip(points, radii)):
+        if not r:
+            out.append((x, y))
+            continue
+        (xa, ya), (xb, yb) = points[i - 1], points[(i + 1) % m]
+        ua, ub = math.hypot(xa - x, ya - y), math.hypot(xb - x, yb - y)
+        ax, ay, bx, by = (xa - x) / ua, (ya - y) / ua, (xb - x) / ub, (yb - y) / ub
+        half = math.acos(max(-1.0, min(1.0, ax * bx + ay * by))) / 2
+        t, d = r / math.tan(half), r / math.sin(half)
+        mx, my = ax + bx, ay + by
+        k = math.hypot(mx, my)
+        cx, cy = x + d * mx / k, y + d * my / k
+        a0 = math.atan2(y + t * ay - cy, x + t * ax - cx)
+        a1 = math.atan2(y + t * by - cy, x + t * bx - cx)
+        da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+        out += [(cx + r * math.cos(a0 + da * j / n), cy + r * math.sin(a0 + da * j / n)) for j in range(n + 1)]
+    return out
+
+
 def cut_holes(shape, polys, plane, w0, w1):
     """Cut the polygons, extruded across the plane from w0 to w1, out of the shape."""
     if not polys:
@@ -185,8 +226,9 @@ class Module:
         m = p.diamond_margin
         return cut_holes(shape, diamonds(u0 + m, u1 - m, v0 + m, v1 - m, p.diamond_d, p.diamond_pitch), plane, w0, w1)
 
-    def capsule(self):
-        """One capsule with its rim on z = 0 and its axis on the z axis."""
+    def capsule(self, belly=True):
+        """One capsule with its rim on z = 0 and its axis on the z axis. `belly` false
+        leaves out the foil's belly, which is soft."""
         p = self.p
         s = cyl(p.capsule_rim_d / 2, 0, p.capsule_rim_t)
         pts = p.capsule_profile()
@@ -195,13 +237,15 @@ class Module:
         # The foil's belly: a shallow dome on the rim's face, over the opening.
         a, h = p.capsule_body_d_rim / 2, p.capsule_belly_h
         R = (a * a + h * h) / (2 * h)
+        if not belly:
+            return s.removeSplitter()
         dome = Part.makeSphere(R, V(0, 0, R - h)).common(cyl(a, -h, 0))
         return s.fuse(dome).removeSplitter()
 
-    def capsules(self):
+    def capsules(self, belly=True):
         """The full stack: on their side, rims in the grooves, the lowest on the shelf."""
         p = self.p
-        one = self.capsule()
+        one = self.capsule(belly)
         one.rotate(V(0, 0, 0), X, -90)  # axis to the front
         out = []
         for k in range(p.n_capsules):
@@ -216,48 +260,77 @@ class Module:
         p = self.p
         z0, z1, hx, gx = p.rail_z0, p.rail_z1, p.rails_hx, p.groove_hx
         r = box(-hx, hx, -p.back_t, 0, z0, z1)
+        inner, outer = p.guard_outline()
         for s in (-1, 1):
-            for a, b, y0, y1 in ((gx, hx, 0, p.guard_y1),                            # side wall
-                                 (p.slot_hx, gx, p.groove_w, p.lip_y1),              # lip
-                                 (p.guard_slot_w / 2, hx, p.guard_y0, p.guard_y1)):  # cover
-                x0, x1 = sorted((s * a, s * b))
-                r = r.fuse(box(x0, x1, y0, y1, z0, z1))
+            # Side wall, lip and guard as one outline, so its curves run into each other:
+            # the lip's inner face is the start of the guard's wall, which follows the
+            # body to the viewing slot. Rounded: the lip's back edge, the wall's corner
+            # and end, the foot of the wall on the lip, and the side wall's front corner.
+            t, c = p.guard_t, p.corner_r
+            wall = rounded(inner + outer[::-1] + [(hx, p.lip_y1), (hx, 0), (gx, 0), (gx, p.groove_w)],
+                           [p.lip_tip_r, c, 0.49 * t, 0.49 * t, c + t, c, c, 0, 0, 0])
+            r = r.fuse(prism([(s * x, y) for x, y in wall], "xy", z0, z1))
+            # Rounded back corner.
+            r = r.cut(prism(corner_round(s * hx, -p.back_t, -s, 1, c), "xy", z0 - 1, z1 + 1))
         # Recess down the front face of the back wall for the foil bellies: a shallow
         # arc, like the belly.
         R, bx = p.recess_r, p.belly_hx
         arc = [(x, R - p.belly_recess - math.sqrt(R * R - x * x))
                for x in (bx * (2 * k / 40 - 1) for k in range(41))]
         r = r.cut(prism(arc + [(bx, 0.5), (-bx, 0.5)], "xy", z0 - 1, z1 + 1))
-        # Rounded groove ends (filled in) and half-round lip tips (cut away).
-        g, t = p.groove_fillet, p.lip_tip_r
+        # Rounded groove ends (filled in). The back one runs out of the hollow of the
+        # back wall, which meets the groove bottom at a slant, so it is rounded from
+        # the hollow's own direction and leaves no slit between the two.
+        g = p.groove_fillet
+        xa = gx - 4 * g
+        back = rounded([(xa, -p.recess_depth(xa)), (gx, 0.0), (gx, p.groove_w)], [0, g, 0])[1:-1]
+        back = [(gx, -0.3), (back[0][0], back[0][1] - 0.3)] + back
         for s in (-1, 1):
-            for cy, dy in ((0.0, 1), (p.groove_w, -1)):
-                r = r.fuse(prism(corner_round(s * gx, cy, -s, dy, g), "xy", z0, z1))
-            for cy, dy in ((p.groove_w, 1), (p.lip_y1, -1)):
-                r = r.cut(prism(corner_round(s * p.slot_hx, cy, s, dy, t), "xy", z0 - 1, z1 + 1))
-        # Openings in the back wall for the shelf and the pins.
+            r = r.fuse(prism([(s * x, y) for x, y in back], "xy", z0, z1))
+            r = r.fuse(prism(corner_round(s * gx, p.groove_w, -s, -1, g), "xy", z0, z1))
+        # Openings in the back wall for the shelf and the horns.
         w = p.window_play
         za, zb = p.shelf_window_z
         r = r.cut(box(-p.shelf_hw - w, p.shelf_hw + w, -p.back_t - 1, 0, za, zb))
         za, zb = p.pin_window_z
         for s in (-1, 1):
-            r = r.cut(box(s * p.pin_x - p.pin_r - w, s * p.pin_x + p.pin_r + w, -p.back_t - 1, 0, za, zb))
-        # Exit sensor: a cradle on the back of the wall for the board, and two holes
-        # through the wall for its LEDs.
-        cx, by0, by1 = p.ir_cradle_hx, p.ir_board_y[0] + p.ir_cradle_free, -p.back_t
-        zb = p.ir_board_z0
+            x0, x1 = sorted((s * (p.horn_x[0] - p.horn_tip_t / 2 - w), s * (p.horn_x[1] + w)))  # the tip is rounded
+            r = r.cut(box(x0, x1, -p.back_t - 1, 0, za, zb))
+        # Exit sensor: a holder on each side of the guard, at the exit. The two LEDs
+        # look at each other across the channel, through the guard's walls; their wires
+        # leave towards the back. The holders stand on the build plate.
+        (x0, x1), (ya, yb), (za, zb) = p.ir_holder_x, p.ir_holder_y, p.ir_holder_z
+        reach = min(p.guard_wall_x(ya)[0], p.guard_wall_x(yb)[0]) - 1
         for s in (-1, 1):
-            x0, x1 = sorted((s * (cx - p.ir_cradle_ledge), s * (cx + p.ir_cradle_wall)))
-            r = r.fuse(box(x0, x1, by0, p.ir_board_y[1], zb - p.ir_cradle_below, zb))   # ledge, under the board only
-            x0, x1 = sorted((s * cx, s * (cx + p.ir_cradle_wall)))
-            r = r.fuse(box(x0, x1, by0, by1, zb - p.ir_cradle_below, zb + p.ir_cradle_above))  # wall
-        r = r.fuse(box(-cx, cx, by0, by0 + 4.0, zb - p.ir_cradle_below, zb - 1.5))      # tie across the far end
+            a, b = sorted((s * x0, s * x1))
+            r = r.fuse(box(a, b, ya, yb, za, zb))
+            a, b = sorted((s * reach, s * (x1 + 1)))
+            r = r.cut(cyl_x(p.ir_hole_d / 2, a, b, p.ir_beam_y, p.ir_z))
+        # A gutter up each side for the LED's wires, open to the front with a narrowed
+        # mouth, from the build plate to just below the load cell.
+        (ga, gb), t = p.gutter_x, p.gutter_t
         for s in (-1, 1):
-            r = r.cut(cyl_y(p.ir_hole_d / 2, -p.back_t - 1, 0, s * p.ir_led_x, p.ir_z))
-
-        # The back wall carried sideways, and two posts for the servo's tabs.
+            for xa, xb, ya, yb in ((ga - 0.5, gb + t, 0.0, t), (gb, gb + t, 0.0, p.lip_y1),
+                                   (gb - p.gutter_bump, gb + 0.1, p.lip_y1 - 1.2, p.lip_y1)):
+                a, b = sorted((s * xa, s * xb))
+                r = r.fuse(box(a, b, ya, yb, *p.gutter_z))
+        # Two posts on the back of the wall, in the middle, for the servo's tabs. They
+        # pass through the opening in the rocker's plate.
         px0, px1 = p.servo_post_x
-        r = r.fuse(box(hx, px1, -p.back_t, 0, *p.flange_z))
+        # The rocker's two bearings, on the servo's axis, each on an ear of the back
+        # wall. Right: a block with a hole for the pivot screw. Left: a saddle for the
+        # stub on the hub, open to the back.
+        c, hz, y0 = p.corner_r, p.pivot_block_hz, p.pivot_y0
+        bx0, bx1 = p.pivot_block_x
+        r = r.fuse(box(hx - c, bx1, -p.back_t, 0, p.pivot_z - hz, p.pivot_z + hz))
+        r = r.fuse(box(bx0, bx1, y0, -p.back_t, p.pivot_z - hz, p.pivot_z + hz))
+        r = r.cut(cyl_x(p.pivot_hole_d / 2, bx0 - 1, bx1 + 1, p.pivot_y, p.pivot_z))
+        sx0, sx1 = p.saddle_x
+        jr = p.journal_r + p.journal_fit
+        r = r.fuse(box(sx0, -hx + c, -p.back_t, 0, p.pivot_z - hz, p.pivot_z + hz))
+        r = r.fuse(box(sx0, sx1, y0, -p.back_t, p.pivot_z - hz, p.pivot_z + hz))
+        r = r.cut(cyl_x(jr, sx0 - 1, sx1 + 1, p.pivot_y, p.pivot_z))
+        r = r.cut(box(sx0 - 1, sx1 + 1, y0 - 1, p.pivot_y, p.pivot_z - jr, p.pivot_z + jr))
         for za, zb in ((p.flange_z[0], p.servo_body_z[0] - 0.5), (p.servo_body_z[1] + 0.5, p.flange_z[1])):
             r = r.fuse(box(px0, px1, p.servo_body_y[0], -p.back_t, za, zb))
         for z in p.servo_tab_holes_z:  # slots for M2 self-tapping screws
@@ -277,51 +350,131 @@ class Module:
             r = r.fuse(prism_x([(-p.back_t, top), (y0, top), (-p.back_t, top + reach)], x0, x1))
         for y in p.lc_free_holes_y:
             r = r.cut(cyl(p.lc_screw_clear_d / 2, p.lc_top_z - 1, top + 1, 0, y))
-
-        # Lattices: diamond holes in the side walls (between the lips and the cover) and
-        # in the cover. The back wall, the grooves and the lips stay solid: the capsules
-        # slide on them. The top is left solid where the lid's skirt goes.
-        za, zb = z0, z1 - p.lid_skirt
-        r = self._diamonds(r, p.lip_y1, p.guard_y0, za, zb, "yz", -hx - 1, hx + 1)
+        # A cable eye on each side of the block, against the back wall, with a slit at
+        # the back to press the wires in.
+        (ea, eb), et = p.eye_x, p.eye_t
+        yb, ye = -p.back_t, -p.back_t - p.eye_d
         for s in (-1, 1):
-            u0, u1 = sorted((s * p.guard_slot_w / 2, s * gx))
-            r = self._diamonds(r, u0, u1, za, zb, "xz", p.guard_y0 - 1, p.guard_y1 + 1)
+            a, b = sorted((s * eb, s * (eb + et)))
+            eye = box(a, b, ye - et, yb, top - p.eye_h, top)                      # outer bar
+            a, b = sorted((s * (ea - 0.5), s * (eb + et)))
+            eye = eye.fuse(box(a, b, ye - et, ye, top - p.eye_h, top))            # back bar
+            a, b = sorted((s * ((ea + eb - p.eye_slit) / 2), s * ((ea + eb + p.eye_slit) / 2)))
+            r = r.fuse(eye.cut(box(a, b, ye - et - 1, ye + 1, top - p.eye_h - 1, top + 1)))
+
+        # (No lattice in the rails: the guard's walls lean, and the rest carries the capsules.)
         return r.removeSplitter()
 
-    def rocker(self, deg=0.0):
-        """Arm, shelf, two pins and the hub, turned `deg` forward about the servo shaft."""
+    def horn(self, side):
+        """One horn: its petal outline run along y from inside the arm, with the front
+        face leaning back so that it stands upright when the servo is swung."""
+        p = self.p
+        outline = p.horn_profile(side)
+        za, zb = p.horn_z
+        y1 = max(p.horn_front_y(z) for _, z in outline) + 1
+        h = prism(outline, "xz", p.horn_back_y, y1)
+        x0, x1 = sorted((side * (p.horn_x[0] - 2), side * (p.horn_x[1] + 1)))
+        za, zb = za - 1, zb + 1
+        return h.cut(prism_x([(p.horn_front_y(za), za), (y1 + 1, za), (y1 + 1, zb), (p.horn_front_y(zb), zb)], x0, x1))
+
+    def rocker(self, deg=0.0, journal=True):
+        """Arm, shelf, two horns and the hub, turned `deg` forward about the servo shaft.
+        `journal` false leaves out the stub that runs in the saddle (to measure the
+        clearance of everything else)."""
         p = self.p
         ya, yb = p.arm_y
         s = box(-p.arm_hx, p.arm_hx, ya, yb, -p.shelf_t, p.arm_z1)
-        s = s.fuse(box(-p.shelf_hw, p.shelf_hw, yb, p.shelf_front, -p.shelf_t, 0))
+        # The plate goes round the servo, which sits in the middle: an opening for the
+        # case, its tabs and the posts, a slot for the gear boss, and a web out to the hub.
+        (wx0, wx1), (wz0, wz1) = p.servo_window_x, p.servo_window_z
+        s = s.cut(box(wx0, wx1, ya - 1, yb + 0.05, wz0, wz1))
+        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, ya - 1, yb + 0.05, wz0, wz0 + 8.0))   # the servo's cable
+        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, ya - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
+        # (The housing is oblong: the slot reaches up past the bump beside the boss.)
+        g = p.servo_boss_gap
+        s = s.cut(box(p.hub_x[1], wx0 + 0.1, ya - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
+        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, ya, yb, p.pivot_z - p.hub_r - 3, p.pivot_z + p.hub_r + 3))
+        # The shelf, with a shallow hollow across its top. The middle 1.2 mm is flat, so
+        # the straight segments of the outline stay under the rim where it stands.
+        n = 24
+        top = [(x, p.shelf_top(x)) for x in (p.shelf_hw * (1 - 2 * k / n) for k in range(n + 1)) if abs(x) > 0.6]
+        top = top[:n // 2] + [(0.6, 0.0), (-0.6, 0.0)] + top[n // 2:]
+        s = s.fuse(prism([(-p.shelf_hw, -p.shelf_t), (p.shelf_hw, -p.shelf_t)] + top, "xz", ya + 0.5, p.shelf_front))
         for side in (-1, 1):
-            s = s.fuse(cyl_y(p.pin_r, yb - 0.5, p.pin_tip, side * p.pin_x, p.pin_rest_z))
+            s = s.fuse(self.horn(side))
         s = s.fuse(cyl_x(p.hub_r, p.hub_x[0], p.hub_x[1], p.pivot_y, p.pivot_z))
-        s = s.cut(cyl_x(p.spline_hole_d / 2, p.servo_shaft_tip_x - 0.1, p.hub_x[1] + 1, p.pivot_y, p.pivot_z))
-        # Lock screw: M2 self-tapping, from above, onto the spline.
-        xm = (p.servo_shaft_tip_x + p.hub_x[1]) / 2
-        s = s.cut(cyl(p.lock_screw_d / 2, p.pivot_z, p.pivot_z + p.hub_r + 1, xm, p.pivot_y))
+        # A block under the hub for the blade of the servo's own arm, which points down,
+        # and behind it a lug for the screw that keeps the blade in.
+        (ya, yb), (za, zb) = p.sarm_block_y, p.sarm_block_z
+        s = s.fuse(box(p.hub_x[0], p.hub_x[1], ya, yb, za, zb))
+        pin_z = p.pivot_z - p.sarm_pin_r
+        s = s.fuse(box(p.hub_x[0], p.sarm_pin_x[1] + 1.0, ya, p.arm_y[0] + 0.1, pin_z - 3.0, pin_z + 3.0))
+        # The pivots: a boss on the +x side bar with a hole for the pivot screw, and a
+        # stub on the closed end of the hub.
+        s = s.fuse(cyl_x(p.pivot_boss_r, *p.pivot_boss_x, p.pivot_y, p.pivot_z))
+        s = s.cut(cyl_x(p.pivot_pilot_d / 2, p.pivot_boss_x[1] - p.pivot_pilot_depth, p.pivot_boss_x[1] + 1, p.pivot_y, p.pivot_z))
+        if journal:
+            s = s.fuse(cyl_x(p.journal_r, *p.journal_x, p.pivot_y, p.pivot_z))
+        # The pocket for the servo's arm, open to the back: the arm, already screwed on
+        # the shaft, drops in from behind. A slot for its sleeve, a slot for its blade
+        # that follows the blade's front edge, and a slot through the hub's end and
+        # the stub for the head of its screw.
+        py, pz, q = p.pivot_y, p.pivot_z, p.sarm_play
+        far = ya - 1
+        r = p.sarm_hub_d / 2 + q
+        bx0, bx1 = p.sarm_blade_x[0] - q, p.sarm_blade_x[1] + q
+        s = s.cut(cyl_x(r, bx0, p.hub_x[1] + 1, py, pz))
+        s = s.cut(box(bx0, p.hub_x[1] + 1, far, py, pz - r, pz + r))
+        a, b = p.sarm_w_hub / 2 + q, p.sarm_w_tip / 2 + q
+        r0, tip = p.sarm_hub_d / 2, pz - p.sarm_l - q
+        s = s.cut(prism_x([(far, pz), (py + a, pz), (py + a, pz - r0), (py + b, tip), (far, tip)], bx0, bx1))
+        r = p.sarm_screw_head_d / 2
+        s = s.cut(cyl_x(r, p.journal_x[0] - 1, bx0 + 0.1, py, pz))
+        s = s.cut(box(p.journal_x[0] - 1, bx0 + 0.1, far, py, pz - r, pz + r))
+        # The screw behind the blade: clearance through the hub's end, thread beyond.
+        s = s.cut(cyl_x(p.sarm_pin_d / 2 + 0.15, p.hub_x[0] - 1, bx0 + 0.1, p.sarm_pin_y, pin_z))
+        s = s.cut(cyl_x(p.lock_screw_d / 2, bx1 - 0.1, p.sarm_pin_x[1], p.sarm_pin_y, pin_z))
+        # The servo's cable leaves the underside of the case at its bottom end: a notch
+        # down into the bottom bar there (cut last, through the back of the shelf too).
+        s = s.cut(cut_later)
         s = s.removeSplitter()
         if deg:
             s.rotate(V(0, p.pivot_y, p.pivot_z), X, -deg)
         return s
 
-    def servo(self):
-        """Bought part, as a block: body, tabs and shaft."""
+    def servo(self, spline=True):
+        """Bought part, as a block: body, tabs and shaft (or without the spline, which
+        is pressed into the rocker's hub)."""
         p = self.p
         s = box(*p.servo_body_x, *p.servo_body_y, *p.servo_body_z)
         s = s.fuse(box(*p.servo_tab_x, *p.servo_body_y, *p.servo_tab_z))
         s = s.fuse(cyl_x(p.servo_boss_d / 2, p.servo_boss_top_x, p.servo_body_x[0], p.pivot_y, p.pivot_z))
+        # The bump over the next gear, beside the boss.
+        r = p.servo_bump_d / 2
+        s = s.fuse(cyl_x(r, p.servo_body_x[0] - p.servo_bump_h, p.servo_body_x[0], p.pivot_y, p.servo_housing_z[1] - r))
+        if not spline:
+            return s
         return s.fuse(cyl_x(p.servo_spline_d / 2, p.servo_shaft_tip_x, p.servo_boss_top_x, p.pivot_y, p.pivot_z))
 
     def ir_sensor(self):
-        """Bought part, as a block: the board and its two LEDs."""
+        """Bought part: the sensor's two LEDs, in their holders."""
         p = self.p
-        y0, y1 = p.ir_board_y
-        s = box(-p.ir_board_w / 2, p.ir_board_w / 2, y0, y1, p.ir_board_z0, p.ir_board_z0 + p.ir_board_t)
-        for side in (-1, 1):
-            s = s.fuse(cyl_y(p.ir_led_d / 2, y1, -p.ir_tip, side * p.ir_led_x, p.ir_z))
-        return s
+        x0, x1 = p.ir_led_tip_x, p.ir_led_tip_x + p.ir_led_l
+        s = cyl_x(p.ir_led_d / 2, x0, x1, p.ir_beam_y, p.ir_z)
+        return s.fuse(cyl_x(p.ir_led_d / 2, -x1, -x0, p.ir_beam_y, p.ir_z))
+
+    def electronics(self):
+        """Bought parts, as blocks, on the back of the stand's wall: the breadboard, and
+        on it the controller (at the bottom, USB socket down), the load cell's
+        amplifier and the IR sensor's board."""
+        p = self.p
+        (ya, yb), (z0, z1) = p.bb_y, p.bb_z
+        s = box(*p.bb_x, ya, yb, z0, z1)
+        s = s.fuse(box(-p.mcu_w / 2, p.mcu_w / 2, ya - p.mcu_t, ya, z0 + 2, z0 + 2 + p.mcu_l))
+        z = z0 + p.mcu_l + 8
+        s = s.fuse(box(-p.hx_l / 2, p.hx_l / 2, ya - p.hx_t, ya, z, z + p.hx_w))
+        z += p.hx_w + 6
+        return s.fuse(box(-p.ir_board_l / 2, p.ir_board_l / 2, ya - p.hx_t, ya, z, z + p.ir_board_w))
 
     def load_cell(self):
         """Bought part, as a block, along y."""
@@ -393,6 +546,25 @@ class Module:
             m = p.truss_margin
             holes = truss(x0 + m, x1 - m, zt + m, self.arm_z0() - m, 3, 4, p.truss_rib)
             s = cut_holes(s, holes, "xz", y0 - 1, y0 + p.stand_wall_t + 1)
+        # On the back: a frame that locates the breadboard (a ledge under it and a rail
+        # up each side of its lower half).
+        f, w, h = p.bb_fit, p.bb_frame_w, p.bb_frame_h
+        (bx0, bx1), bz0 = p.bb_x, p.bb_z[0]
+        s = s.fuse(box(bx0 - f - w, bx1 + f + w, y0 - h, y0, bz0 - f - w, bz0 - f))
+        for xa, xb in ((bx0 - f - w, bx0 - f), (bx1 + f, bx1 + f + w)):
+            s = s.fuse(box(xa, xb, y0 - h, y0, bz0 - f - w, bz0 + p.bb_l / 2))
+        # On top: the comb all the cables cross through. Teeth with heads, so each
+        # slot has a narrowed mouth.
+        ca, cb = p.comb_y
+        pitch, tw = p.comb_slot_w + p.comb_tooth_w, p.comb_tooth_w
+        zc = p.lc_bottom_z
+        for i in range(p.comb_slots + 1):
+            cx = pitch * (i - p.comb_slots / 2)
+            a, b, o = cx - tw / 2, cx + tw / 2, p.comb_head_over
+            tooth = [(a, zc - 0.5), (b, zc - 0.5), (b, zc + p.comb_h), (b + o, zc + p.comb_h),
+                     (b + o, zc + p.comb_h + p.comb_head_t), (a - o, zc + p.comb_h + p.comb_head_t),
+                     (a - o, zc + p.comb_h), (a, zc + p.comb_h)]
+            s = s.fuse(prism(tooth, "xz", ca, cb))
         return s.removeSplitter()
 
     def stand_arm(self):
@@ -438,14 +610,29 @@ class Module:
             t = cut_holes(t, holes, "xy", zf - 1, zf + p.tray_floor + 1)
         return t.removeSplitter()
 
-    def lid(self):
-        """A cap on the top of the rails: a plate and a skirt down the outside."""
+    def rails_outline(self, d=0.0):
+        """The outside of the rails seen from above, moved out by d, anticlockwise from
+        the back left corner, with the viewing slot bridged and the corners rounded as
+        on the rails (the corners that turn out grow by d, the two that turn in shrink)."""
         p = self.p
-        z1, hx, f, w = p.rail_z1, p.rails_hx, p.fit, p.lid_wall
-        ya, yb = -p.back_t, p.guard_y1
-        c = box(-hx - f - w, hx + f + w, ya - f - w, yb + f + w, z1 - p.lid_skirt, z1 + p.lid_t)
-        c = c.cut(box(-hx - f, hx + f, ya - f, yb + f, z1 - p.lid_skirt - 1, z1))
-        c = self._diamonds(c, -hx, hx, ya, yb, "xy", z1 - 1, z1 + p.lid_t + 1)
+        hx, c = p.rails_hx, p.corner_r
+        guard = p.guard_outline()[1]
+        end = (guard[2][0], p.guard_y1)
+        right = [(hx, -p.back_t), (hx, p.lip_y1), guard[0], guard[1], end]
+        radii = [c + d, c + d, max(0.0, c - d), c + p.guard_t + d, 0]
+        sharp = right + [(-x, y) for x, y in reversed(right)]
+        return rounded(grow(sharp, d) if d else sharp, radii + radii[::-1])
+
+    def lid(self):
+        """A cap on the top of the rails: a plate and a skirt down the outside, both
+        following the rails' outline."""
+        p = self.p
+        z1, f, w = p.rail_z1, p.fit, p.lid_wall
+        c = prism(self.rails_outline(f + w), "xy", z1 - p.lid_skirt, z1 + p.lid_t)
+        c = c.cut(prism(self.rails_outline(f), "xy", z1 - p.lid_skirt - 1, z1))
+        if self.lighten:
+            holes = diamonds(-p.slot_hx, p.slot_hx, 0, p.lip_y1 + 12, p.diamond_d, p.diamond_pitch)
+            c = cut_holes(c, holes, "xy", z1 - 1, z1 + p.lid_t + 1)
         return c.removeSplitter()
 
     def screw(self, length):
@@ -498,6 +685,19 @@ class Module:
         return Module(p, lighten=False).rails().common(box(-hx - 5, hx + 5, -p.back_t - 5, p.guard_y1 + 5, *TEST_Z)).removeSplitter()
 
 
+def _rails_bottom(self):
+    """The bottom of the rails, from the exit up to just under the load cell: the shelf
+    and horn openings, the servo's posts, the rocker's two bearings, the LED holders
+    and the gutters. To try the rocker, the servo and the LEDs on before printing the
+    whole rails. It holds the two lowest capsules."""
+    p = self.p
+    top = p.lc_bottom_z - 2.0
+    return self.rails().common(box(-100, 100, -100, 100, p.rail_z0 - 1, top)).removeSplitter()
+
+
+Module.rails_bottom = _rails_bottom
+
+
 def centre_of_mass(shape):
     """Centre of mass of a shape made of one or more solids."""
     solids = shape.Solids
@@ -518,8 +718,12 @@ def build(p):
 
     fixed = {"rails": m.rails(), "servo": m.servo(), "load_cell": m.load_cell(),
              "stand_base": m.stand_base(), "stand_wall": m.stand_wall(), "stand_arm": m.stand_arm(),
-             "ir_sensor": m.ir_sensor(), "tray": m.tray(), "lid": m.lid()}
-    capsules = m.capsules()
+             "ir_sensor": m.ir_sensor(), "electronics": m.electronics(), "tray": m.tray(), "lid": m.lid()}
+    # The foil's belly is soft and the hollow for it may be shallower than a full
+    # belly, so the capsules are checked without it; how far a full belly is pressed
+    # in is reported instead.
+    capsules = m.capsules(belly=False)
+    belly_press = m.capsules().common(fixed["rails"]).Volume > 1e-3
     placed = {**fixed, "rocker": m.rocker(), "capsules": capsules}
     for name in PRINTED:
         if not placed[name].isValid():
@@ -536,14 +740,17 @@ def build(p):
                         problems.append(f"{a} and {b} overlap by {v:.1f} mm3 ({where})")
 
     overlaps(placed, placed, "at rest")
-    rocker_rails = gap(placed["rocker"], fixed["rails"])
+    rocker_rails = gap(m.rocker(journal=False), fixed["rails"])
     rocker_sensor = gap(placed["rocker"], fixed["ir_sensor"])
+    servo_case = m.servo(spline=False)
+    rocker_servo = gap(placed["rocker"], servo_case)
     for step in range(1, SWING_STEPS + 1):
         deg = step * p.swing_deg / SWING_STEPS
         rocker = m.rocker(deg)
         overlaps({"rocker": rocker}, fixed, f"servo at {deg:g} degrees")
-        rocker_rails = min(rocker_rails, gap(rocker, fixed["rails"]))
+        rocker_rails = min(rocker_rails, gap(m.rocker(deg, journal=False), fixed["rails"]))
         rocker_sensor = min(rocker_sensor, gap(rocker, fixed["ir_sensor"]))
+        rocker_servo = min(rocker_servo, gap(rocker, servo_case))
 
     # The weighing path: everything hangs from the free end of the load cell.
     weighed = WEIGHED
@@ -552,18 +759,19 @@ def build(p):
                  "load cell to stand": gap(fixed["load_cell"], fixed["stand_arm"]),
                  "weighed parts to stand": min(gap(placed[n], s) for n in weighed
                                                for s in (stand, fixed["tray"])),
-                 "rocker to rails (whole swing)": rocker_rails,
+                 "rocker to rails, bearings apart (whole swing)": rocker_rails,
                  "rocker to load cell": gap(placed["rocker"], fixed["load_cell"]),
                  "servo to rails": gap(fixed["servo"], fixed["rails"]),
+                 "rocker to servo case (whole swing)": rocker_servo,
                  "rocker to exit sensor (whole swing)": rocker_sensor,
                  "servo to load cell": gap(fixed["servo"], fixed["load_cell"])}
     if clearance["rails to load cell"] > 1e-6:
         problems.append("the rails do not sit on the load cell")
     if clearance["load cell to stand"] > 1e-6:
         problems.append("the load cell does not sit on the stand")
-    for name, least in (("weighed parts to stand", STAND_GAP), ("rocker to rails (whole swing)", 0.5),
+    for name, least in (("weighed parts to stand", STAND_GAP), ("rocker to rails, bearings apart (whole swing)", 0.5),
                         ("rocker to load cell", 5.0), ("servo to load cell", 3.0),
-                        ("rocker to exit sensor (whole swing)", 1.0)):
+                        ("rocker to exit sensor (whole swing)", 1.0), ("rocker to servo case (whole swing)", 0.5)):
         if clearance[name] < least:
             problems.append(f"{name}: {clearance[name]:.2f} mm, needs {least:.2f} mm")
     # The screwdriver must reach the load-cell screws. The fixed end is screwed to the
@@ -584,6 +792,7 @@ def build(p):
     parts.append((p.servo_mass_g, centre_of_mass(placed["servo"])))
     parts.append((p.lc_mass_g, centre_of_mass(placed["load_cell"])))
     parts.append((p.ir_mass_g, centre_of_mass(placed["ir_sensor"])))
+    parts.append((p.bb_mass_g, centre_of_mass(placed["electronics"])))
     tipping = {}
     for label, n in (("full", p.n_capsules), ("empty", 0)):
         loaded = parts + [(p.capsule_mass_g * n, centre_of_mass(capsules))]
@@ -608,6 +817,8 @@ def build(p):
     print("clearances (mm):")
     for name, value in clearance.items():
         print(f"  {name:<30} {value:6.2f}")
+    if belly_press:
+        print(f"foil bellies: a full belly ({p.capsule_belly_h} mm) is pressed in up to {p.belly_press():.2f} mm by the back wall")
     print(f"on the load cell: {on_cell:.0f} g empty, {on_cell + p.n_capsules * p.capsule_mass_g:.0f} g full "
           f"(at {p.print_density} g/cm3)")
     print("centre of mass inside the footprint:")
@@ -634,13 +845,14 @@ def build(p):
     to_export = {name: placed[name] for name in (*PRINTED, *BOUGHT)}
     to_export["capsule"] = m.capsule()
     to_export["rails_test"] = m.rails_test()
+    to_export["rails_bottom"] = m.rails_bottom()
     to_export[f"screw_m4x{p.screw_fixed_l:g}"] = m.screw(p.screw_fixed_l)
     to_export[f"screw_m4x{p.screw_free_l:g}"] = m.screw(p.screw_free_l)
     for name, shape in to_export.items():
         mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.05, AngularDeflection=0.2)
         mesh.write(os.path.join(out, name + ".stl"))
     print(f"OK: no overlaps, weighed parts free; wrote dispenser.FCStd and {len(to_export)} STL files "
-          f"({len(PRINTED)} to print, rails_test, 2 screws, {len(PICTURED)} for pictures)")
+          f"({len(PRINTED)} to print, rails_test, rails_bottom, 2 screws, {len(PICTURED)} for pictures)")
     return []
 
 

@@ -70,10 +70,10 @@ def _box(cls, x0, x1, y0, y1, z0, z1, extra=""):
 EXPORT = os.path.join(HERE, "..", "06_cad", "01_single", "export")
 # CAD parts drawn in the scene: name -> colour. The rocker's turns with the servo.
 DRAWN = {"rails": "0.62 0.88 0.80 0.4", "stand_base": "0.10 0.10 0.11 1", "stand_wall": "0.14 0.14 0.15 1", "stand_arm": "0.18 0.18 0.19 1", "servo": "0.18 0.37 0.69 1",
-         "load_cell": "0.79 0.80 0.82 1", "ir_sensor": "0.10 0.25 0.60 1",
+         "load_cell": "0.79 0.80 0.82 1", "ir_sensor": "0.10 0.25 0.60 1", "electronics": "0.93 0.93 0.90 1",
          "tray": "0.25 0.25 0.27 1", "rocker": "0.85 0.65 0.29 1"}
-CABLE_R = 1.2          # mm, drawn radius of a cable (a bundle of jumper wires)
-CABLE_STEPS = 14
+CABLE_R = 0.9          # mm, drawn radius of a cable (a bundle of jumper wires)
+CABLE_STEPS = 6
 LYING = (0.7071068, 0.0, 0.7071068, 0.0)   # a capsule lying on the table
 
 
@@ -83,32 +83,58 @@ def park(p, i):
 
 
 def cables(p):
-    """The wiring, for the picture only: name -> (colour, start, hang, end) in mm. Each
-    is drawn as a curve from `start` to `end` that sags towards `hang`. The cables do
-    not collide and carry no force: in the real module they must hang slack, because
-    the servo, the exit sensor and the free end of the load cell are on the weighed side."""
-    bx, bz, face = sum(p.bb_x) / 2, p.bb_z, p.bb_y[1]
-    servo = (p.servo_body_x[1], p.pivot_y, p.servo_body_z[0] + 3)
-    sensor = (0.0, p.ir_board_y[0] - 6, p.ir_board_z0 + 3)
-    cell = (p.lc_w / 2, p.lc_y0 + p.lc_pad_l + 8, (p.lc_bottom_z + p.lc_top_z) / 2)
-    usb = (bx, face + 3, bz[0] - 12)
+    """The wiring, for the picture only: name -> (colour, points in mm). Each is drawn
+    as a smooth curve through its points. The cables do not collide and carry no force:
+    in the real module they must hang slack between the eyes on the rails and the comb
+    on the stand's wall, because the servo and the LEDs are on the weighed side.
+    Every cable crosses to the stand through the comb, then goes down the back of the
+    wall to the breadboard."""
+    ex, ey, ez = p.eye_centre
+    gx, gy = sum(p.gutter_x) / 2, p.lip_y1 - 2.0
+    cy, cz = sum(p.comb_y) / 2, p.lc_bottom_z + p.comb_h / 2
+    back = p.bb_y[0]                      # the breadboard's top face
+    bz0, bz1 = p.bb_z
+    left_led, cell, servo, right_led = p.comb_slot_x
+
+    def to_board(x, z):
+        """From the comb's slot at `x` over the wall and down to the breadboard at `z`."""
+        return [(x, cy, cz), (x, p.stand_back_y - 3, cz - 1), (x, back - 5, (cz + z) / 2), (x, back, z)]
+
+    def led(side, slot):
+        hx = side * (p.ir_holder_x[1] + 1)
+        return [(hx, p.ir_beam_y, p.ir_z), (side * (gx + 1), p.ir_holder_y[0] - 1, p.ir_z + 2),
+                (side * gx, gy, p.ir_z + 10), (side * gx, gy, p.gutter_z[1]),
+                (side * (p.rails_hx - 1), -p.back_t - 2, ez - 8), (side * ex, ey, ez),
+                ((side * ex + slot) / 2, (ey + cy) / 2, ez + 6)] + to_board(slot, bz1 - 6)
+
+    sx = p.servo_body_x[1]
+    usb = (0.0, back - p.mcu_t / 2, bz0 + 2)
     side = p.stand_x[1] + 60
     return {
-        "servo": ("0.85 0.45 0.10 1", servo, (servo[0] - 5, -50, bz[0] + 10), (bx + 18, face, bz[0] + 45)),
-        "exit sensor": ("0.20 0.65 0.30 1", sensor, (0, -45, bz[0] - 5), (bx - 18, face, bz[0] + 45)),
-        "load cell": ("0.75 0.15 0.15 1", cell, (cell[0] + 12, cell[1] + 8, bz[1] - 5), (bx, face, bz[1] - 12)),
-        "usb": ("0.15 0.15 0.15 1", usb, (bx + 10, face + 25, p.ground_z + 2), (side, face + 10, p.ground_z + 3)),
+        "servo": ("0.85 0.45 0.10 1", [(sx, p.pivot_y - 3, p.servo_body_z[0] + 3), (sx + 5, p.pivot_y - 9, p.pivot_z + 8),
+                                       (ex + 1, ey - 6, ez - 16), (ex, ey, ez), ((ex + servo) / 2, (ey + cy) / 2, ez + 9)]
+                  + to_board(servo, bz1 - 6)),
+        "emitter": ("0.20 0.65 0.30 1", led(-1, left_led)),
+        "receiver": ("0.25 0.55 0.85 1", led(1, right_led)),
+        "load cell": ("0.75 0.15 0.15 1", [(p.lc_w / 2, p.lc_y0 + p.lc_pad_l + 8, (p.lc_bottom_z + p.lc_top_z) / 2),
+                                           (p.lc_w / 2 + 6, p.lc_y0 + 6, p.lc_top_z + 4)] + to_board(cell, bz1 - 6)),
+        "usb": ("0.15 0.15 0.15 1", [usb, (0.0, back - 6, bz0 - 14), (8.0, back - 22, p.ground_z + 4), (side, back - 12, p.ground_z + 3)]),
     }
 
 
 def _cable_geoms(p):
     out = []
-    for colour, a, h, b in cables(p).values():
-        pts = []
-        for k in range(CABLE_STEPS + 1):
-            t = k / CABLE_STEPS
-            pts.append(tuple(((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * h[i] + t * t * b[i]) * MM for i in range(3)))
-        for u, v in zip(pts, pts[1:]):
+    for colour, pts in cables(p).values():
+        ctrl = [pts[0]] + list(pts) + [pts[-1]]
+        curve = []
+        for k in range(len(pts) - 1):                      # Catmull-Rom through the points
+            a, b, c, d = ctrl[k:k + 4]
+            for n in range(CABLE_STEPS):
+                t = n / CABLE_STEPS
+                curve.append(tuple(0.5 * ((2 * b[i]) + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t
+                                          + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t ** 3) * MM for i in range(3)))
+        curve.append(tuple(c * MM for c in pts[-1]))
+        for u, v in zip(curve, curve[1:]):
             out.append(f'<geom type="capsule" size="{CABLE_R * MM}" fromto="{" ".join(f"{c:.5f}" for c in u + v)}" '
                        f'rgba="{colour}" contype="0" conaffinity="0"/>')
     return "".join(out)
@@ -128,21 +154,32 @@ def build_xml(p=P, friction=0.3, guard=True):
         rails.append(_box("rail", a, b, 0, front, z0, z1))                             # side wall
         a, b = sorted((s * sx, s * gx))
         rails.append(_box("rail", a, b, p.groove_w, front, z0, z1))                    # front lip
+    guard_meshes = ""
     if guard:
-        for s in (-1, 1):
-            a, b = sorted((s * gx, s * (gx + p.wall)))
-            rails.append(_box("rail", a, b, front, p.guard_y1, z0, z1))                    # side wall, carried forward
-            a, b = sorted((s * p.guard_slot_w / 2, s * (gx + p.wall)))
-            rails.append(_box("rail", a, b, p.guard_y0, p.guard_y1, z0, z1))               # front cover, slot in the middle
+        # The guard follows the body: each straight piece of its wall is a convex mesh.
+        # (Its rounded corners and ends are left square here.)
+        inner, outer = p.guard_outline()
+        for s, side in ((-1, "left"), (1, "right")):
+            for k in range(len(inner) - 1):
+                quad = (inner[k], inner[k + 1], outer[k + 1], outer[k])
+                verts = " ".join(f"{s * x * MM:.6f} {y * MM:.6f} {z * MM:.6f}" for x, y in quad for z in (z0, z1))
+                guard_meshes += f'<mesh name="guard_{side}_{k}" vertex="{verts}"/>'
+                rails.append(f'<geom class="rail" type="mesh" mesh="guard_{side}_{k}"/>')
     # The rocker, in its own frame: origin on the shaft, drawn at rest.
     py, pz = p.pivot_y, p.pivot_z
+    # The shelf as a box: its top is a shallow hollow, but the rim stands on its flat middle.
     rocker = [_box("rocker", -p.shelf_hw, p.shelf_hw, 0, p.shelf_front - py, -p.shelf_t - pz, -pz)]
-    zp = p.pin_rest_z - pz
-    for s in (-1, 1):
-        rocker.append(f'<geom class="rocker" type="cylinder" size="{p.pin_r * MM}" '
-                      f'fromto="{s * p.pin_x * MM:.6f} 0 {zp * MM:.6f} '
-                      f'{s * p.pin_x * MM:.6f} {(p.pin_tip - py) * MM:.6f} {zp * MM:.6f}"/>')
-    rocker.append(_box("rocker", -p.pin_x - 3, p.pin_x + 3, -2, 2, -p.shelf_t - pz, zp + 3,
+    # The horns: each is cut into convex pieces (strips of its outline run along y, the
+    # front face cut on a slant), so the meshes, whose convex hulls MuJoCo collides
+    # with, are exact.
+    horn_meshes = ""
+    for s, side in ((-1, "left"), (1, "right")):
+        for k, strip in enumerate(p.horn_strips(s)):
+            pts = [(x, y, z) for x, z in strip for y in (p.horn_back_y, p.horn_front_y(z))]
+            verts = " ".join(f"{x * MM:.6f} {(y - py) * MM:.6f} {(z - pz) * MM:.6f}" for x, y, z in pts)
+            horn_meshes += f'<mesh name="horn_{side}_{k}" vertex="{verts}"/>'
+            rocker.append(f'<geom class="rocker" type="mesh" mesh="horn_{side}_{k}"/>')
+    rocker.append(_box("rocker", -p.arm_hx, p.arm_hx, -2, 2, -p.shelf_t - pz, p.arm_z1 - pz,
                        'contype="0" conaffinity="0"'))                                 # the arm, for the picture
     # The parts the capsules never touch in the rails, but may land on or roll against.
     sx0, sx1 = p.stand_x
@@ -188,7 +225,7 @@ def build_xml(p=P, friction=0.3, guard=True):
     <default class="capsule"><geom contype="1" conaffinity="0" rgba="0.35 0.6 0.7 1"/></default>
     <default class="edge"><geom contype="2" conaffinity="2" mass="0.000001" group="3"/></default>
   </default>
-  <asset>{capsule_mesh}{meshes}</asset>
+  <asset>{capsule_mesh}{meshes}{horn_meshes}{guard_meshes}</asset>
   <worldbody>
     <light pos="-0.3 0.5 0.8" dir="0.3 -0.5 -0.8" diffuse="0.8 0.8 0.8"/>
     <light pos="0.4 0.3 0.3" dir="-0.4 -0.3 -0.2" diffuse="0.35 0.35 0.35" castshadow="false"/>
@@ -310,9 +347,9 @@ def run_trial(p=P, friction=0.3, speed_scale=None, seed=0, loading="stacked", on
 # name -> (how the value is applied, field, values)
 SWEEPS = {
     "loading: how the rails are filled": ("loading", None, list(LOADINGS)),
-    "groove_w (mm): groove width, front to back, as simulated (a rim is 1.5)": ("param", "groove_w", [2.6, 3.1, 3.6, 4.0]),
+    "groove_w (mm): groove width, front to back, as simulated (a rim is 1.5)": ("param", "groove_w", [2.5, 3.1, 3.6, 4.0]),
     "rim_play (mm): groove bottom to the rim, each side": ("param", "rim_play", [0.2, 0.6, 1.2]),
-    "pin_drop (mm): how far the stack settles onto the pins": ("param", "pin_drop", [0.8, 1.5, 2.5, 3.5]),
+    "pin_drop (mm): how far the stack settles onto the pins": ("param", "pin_drop", [2.5, 3.5, 5.0, 6.0]),
     "swing_deg: servo travel": ("param", "swing_deg", [10.0, 12.0, 13.0, 16.0]),
     "speed: fraction of the servo's rated speed": ("speed", None, [0.1, 0.25, 0.5, 1.0]),
     "friction: coefficient between all surfaces": ("friction", None, [0.15, 0.3, 0.5]),

@@ -4,12 +4,14 @@
     python run.py --headless         run every cycle and print what each one released
     python run.py --render shot.png  save a picture of the loaded module
 
---scenario dual (the default): two tubes on one disc. The pocket rests empty over the
-exit hole. One cycle turns the disc to a tube, waits for a capsule to drop in, turns
-back to the exit hole and waits. The cycles alternate between the tubes.
+--scenario single (the default, and the current design): capsules on their side in two
+rails, released by a rocker. This runs the simulation in rail.py (see there);
+--loading is stacked or dropped.
 
---scenario single: capsules on their side in two rails, released by a rocker. This
-runs the simulation in rail.py (see there); --loading is stacked or dropped.
+--scenario dual (an earlier design, kept for history): two tubes on one disc. The
+pocket rests empty over the exit hole. One cycle turns the disc to a tube, waits for a
+capsule to drop in, turns back to the exit hole and waits. The cycles alternate
+between the tubes.
 
 A capsule counts as dispensed once it is below the floor plate.
 """
@@ -272,8 +274,9 @@ def rails(args, ap):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scenario", choices=["single", *scene.SCENARIOS], default=scene.P.variant,
-                    help="which module: single (capsules in rails, see rail.py) or dual (two tubes)")
+    ap.add_argument("--scenario", choices=["single", *scene.SCENARIOS], default="single",
+                    help="which module: single (capsules in rails, see rail.py; the default) or dual "
+                         "(two tubes, an earlier design)")
     ap.add_argument("--headless", action="store_true", help="no window; print the result")
     ap.add_argument("--render", metavar="PNG", help="save a picture of the loaded module and exit")
     ap.add_argument("--friction", type=float, default=0.3)

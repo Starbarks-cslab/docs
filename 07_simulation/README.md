@@ -1,20 +1,20 @@
 # Simulation
 
-Rigid-body simulation of the dispenser module in [MuJoCo](https://mujoco.readthedocs.io). It tests one question: does each cycle release exactly one capsule? For the single-tube module it also checks what the weighing pad reads.
+Rigid-body simulation of the dispenser module in [MuJoCo](https://mujoco.readthedocs.io). It tests one question: does each cycle release exactly one capsule?
 
-| One tube (`--scenario single`) | Two tubes (`--scenario dual`) |
+The current design is the **single dispenser** ([`../06_cad/01_single`](../06_cad/01_single)): one column of capsules held by their rims in two rails and released by a rocker. It is what every script runs by default. The two-tube module ([`../06_cad/02_dual`](../06_cad/02_dual)) is an earlier design, kept for history behind `--scenario dual`.
+
+| Single dispenser (the default) | Two tubes (`--scenario dual`, earlier design) |
 |---|---|
-| ![The simulated single-tube module on its stand](preview_single.png) | ![The simulated two-tube module on its stand](preview.png) |
+| ![The simulated single dispenser on its stand](preview_rail.png) | ![The simulated two-tube module on its stand](preview.png) |
 
 | File | Purpose |
 |---|---|
-| `scene.py` | Builds the MuJoCo model from `../06_cad/<variant>/params.py`: [`01_single`](../06_cad/01_single/params.py) or [`02_dual`](../06_cad/02_dual/params.py) |
-| `run.py` | Runs dispense cycles: interactive viewer, or `--headless` to print the result |
-| `sweep.py` | Varies one dimension at a time and counts how the cycles end |
-
-> **Out of date.** The results below were obtained with an earlier capsule model that had a 23 mm wide flat top. With the capsule as measured (36.7 mm rim, 29.4 mm tall, 10 mm flat top) the capsules lean on each other in the tube and the single-tube module released exactly one capsule in only 43% to 68% of cycles (`sweep.py --scenario single --only loading --seeds 20`). The tables have not been redone.
-
-> **Single module replaced.** [`../06_cad/01_single`](../06_cad/01_single) is now the rail dispenser, simulated by `rail.py` (`python rail.py`, `python rail.py --view`; picture: `preview_rail.png`). `python run.py --scenario single` runs it too. `sweep.py --scenario single`, `loading.py` and everything below about the single-tube module describe the earlier tube design and no longer run.
+| `rail.py` | The single dispenser, built from [`../06_cad/01_single/params.py`](../06_cad/01_single/params.py): one fill and its release cycles, the tolerance sweep, the viewer |
+| `run.py` | Runs dispense cycles: interactive viewer, or `--headless` to print the result. Runs `rail.py` unless `--scenario dual` |
+| `sweep.py` | Varies one dimension at a time and counts how the cycles end. Runs `rail.py`'s sweep unless `--scenario dual` |
+| `scene.py` | Builds the MuJoCo model of the earlier modules from [`../06_cad/02_dual/params.py`](../06_cad/02_dual/params.py) |
+| `loading.py` | Hand loading of the earlier one-tube module; no longer runs |
 
 ## Run
 
@@ -22,19 +22,33 @@ Rigid-body simulation of the dispenser module in [MuJoCo](https://mujoco.readthe
 pip install -r requirements.txt
 python run.py
 python run.py --headless --loading dropped
-python run.py --scenario single
+python run.py --render shot.png
 python sweep.py --seeds 10
-python sweep.py --scenario single --only loading --seeds 20
 ```
 
-`--scenario` picks the module: `dual` (two tubes on one disc, taken from alternately; the default) or `single` (one tube over a sliding plate). `--render shot.png` saves a picture. In the viewer, Space pauses and R restarts.
+These run the single dispenser. `--loading` sets how the rails are filled: `stacked` (capsules placed in the rails) or `dropped` (let fall in from the top, one after another); `--seed` picks the random fill. In the viewer, Space pauses and R restarts. `python rail.py` and `python rail.py --view` do the same directly. The results for the current geometry are in [`../06_cad/01_single/README.md`](../06_cad/01_single/README.md), under Checks.
+
+What is modelled: the rails, the rocker's shelf and horns and the guard collide as boxes and convex pieces generated from the same dimensions as the CAD; the STL files from `06_cad/01_single/export` are only the picture. The back wall is flat and has no openings, one rim cannot pass another, and the capsules have a flat base. See the text at the top of `rail.py`.
+
+## Earlier designs
+
+Everything below describes the earlier modules: the two-tube module, which still runs, and the one-tube modules that the single dispenser replaced, which do not.
+
+```
+python run.py --scenario dual
+python run.py --scenario dual --headless --loading dropped
+python sweep.py --scenario dual --seeds 10
+python sweep.py --scenario dual --only loading --seeds 20
+```
+
+> **Out of date.** The results below were obtained with an earlier capsule model that had a 23 mm wide flat top. With the capsule as measured (36.7 mm rim, 29.4 mm tall, 10 mm flat top) the capsules lean on each other in the tube and the one-tube module released exactly one capsule in only 43% to 68% of cycles. The tables have not been redone. Commands shown as `sweep.py --scenario single` or plain `sweep.py` in the results below were run on those earlier modules; today they run the rail dispenser.
 
 - **One tube:** the pocket of a sliding plate rests under the tube, holding the next capsule on the weighing pad. A cycle slides the plate 52 mm forward to the exit hole and back. After each cycle the dispensed capsule is taken away and the pad is read.
 - **Two tubes:** the pocket rests empty over the exit hole. A cycle fetches a capsule from one tube, brings it to the exit hole, backs off 8° and returns.
 
 The scene shows the whole module on its stand, standing on the table. The servo is a position actuator limited to the MG90S's rated torque and to a quarter of its rated speed (`disc_speed_fraction` or `plate_speed_fraction`). A capsule counts as dispensed once it is below the floor plate.
 
-`--loading` sets how the tube is filled; `--seed` picks the random fill.
+For these modules `--loading` sets how the tube is filled; `--seed` picks the random fill.
 
 | loading | meaning |
 |---|---|
