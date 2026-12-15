@@ -1,7 +1,7 @@
-﻿"""Dimensions of the single capsule dispenser, in millimetres.
+"""Dimensions of the single capsule dispenser, in millimetres.
 
 This is the only place dimensions live. `build.py` (FreeCAD) and
-`../../07_simulation/rail.py` (MuJoCo) both read it, so the CAD model and the
+`../../../controllers/simulation/rail.py` (MuJoCo) both read it, so the CAD model and the
 simulation always describe the same geometry.
 
 Coordinate system: z is up and z = 0 is the top of the shelf, where the lowest
@@ -54,7 +54,7 @@ class Params:
     # --- Rails -------------------------------------------------------------------
     # The groove must be narrower than two rims (2.5 mm), or one rim slips beside the next.
     # The tighter it is, the less a capsule can tip nose down.
-    groove_w: float = 2.2             # groove, front to back, as drawn (was 2.5, before that 3.6; 1.6, 2.2, 2.6 and 3.1 once printed too tight)
+    groove_w: float = 2.5             # groove, front to back, as drawn (2.2 printed: capsules stuck; before that 3.6; 1.6, 2.2, 2.6 and 3.1 once printed too tight)
     # The printer makes the grooves this much narrower than drawn (the 2.2 test piece
     # was still tight). The rule that one rim cannot slip beside the next applies to the
     # printed groove: measure it on the test piece, it may be a little wider than two rims
@@ -76,7 +76,7 @@ class Params:
     # The inside of the rails follows the capsule with curves instead of square steps:
     # the groove ends are rounded like the rim's rolled edge, the lip tips are half
     # round, and the belly recess is a shallow arc like the belly itself.
-    groove_fillet: float = 0.6        # (0.75 with the 2.5 mm groove) radius of the rounded groove ends: the curve starts close to the corner
+    groove_fillet: float = 0.75       # radius of the rounded groove ends: the curve starts close to the corner
     lip_tip_r: float = 1.25           # radius of the rounded back edge of each lip, where the rim slides
     exit_guide: float = 20.0          # the grooves go on this far below the shelf
     top_room: float = 10.0            # rails above a full stack (keeps the rails under 256 mm, to print standing)
@@ -165,6 +165,8 @@ class Params:
     rocker_speed_fraction: float = 0.25
     arm_hx: float = 19.5              # the arm: a plate behind the back wall carrying shelf and horns
     arm_t: float = 4.0
+    arm_rib_t: float = 3.0            # ribs on the back of the plate's side and top bars (the bare 4 mm bars snapped)
+    arm_rib_up: float = 6.0           # the top bar stands this much above the plate (the opening for the taller posts takes the plate's own top bar)
     arm_above_pins: float = 0.5       # arm above the top of the horns (more and its top comes too close to the back wall, swung)
     hub_r: float = 6.0                # hub that takes the servo spline, on the +x side of the arm
     hub_boss_gap: float = 0.6         # hub end to the top of the servo's gear boss
@@ -190,7 +192,7 @@ class Params:
     sarm_end_wall: float = 1.0        # hub's end wall outside the blade
     servo_cable_notch: float = 2.5    # notch in the opening at the case's bottom end, for the cable
     servo_cable_w: float = 4.5        # the cable leaves the underside of the case within this of its bottom end
-    servo_cable_drop: float = 3.5     # notch this deep into the plate's bottom bar, under the cable
+    servo_cable_drop: float = 1.2     # notch this deep into the plate's bottom bar, under the cable
     sarm_wall: float = 2.0            # pocket's wall in front of the blade
     sarm_pin_r: float = 12.0          # the screw behind the blade, below the shaft axis
     sarm_pin_d: float = 2.0           # M2 x 8 self-tapping screw
@@ -223,8 +225,21 @@ class Params:
     servo_torque_kgcm: float = 2.0
     servo_speed_s_per_60deg: float = 0.10
     servo_mass_g: float = 14.0
-    servo_post_l: float = 10.0        # posts on the rails that the tabs are screwed to
-    servo_flange_margin: float = 1.5  # the posts reach this far above and below the tabs
+    servo_post_l: float = 10.0        # posts on the rails that the tabs lie against
+    # The servo is not screwed through its tabs (those screws ran sideways and could not
+    # be reached): each post is a fork that a tab slides into from behind, and a strap
+    # across the back of the case, screwed into the posts from behind, keeps it in.
+    servo_fork_play: float = 0.4      # fork's slot wider than the tab
+    servo_fork_cheek: float = 2.5     # the fork's cheek on the far side of the tab
+    servo_fork_stop: float = 0.2      # play between the tab's front edge and the bottom of the slot
+    servo_clamp_t: float = 3.0        # the strap
+    servo_clamp_nip: float = 0.2      # posts end this short of the back of the case, so the strap bears on the case
+    servo_clamp_hole_d: float = 3.4   # M3 x 8 screws: clearance in the strap,
+    servo_clamp_pilot_d: float = 4.0  # hole for an M3 heat-set insert (4.6 mm over the knurls, 5.7 mm long: ASSUMED, check yours),
+    servo_clamp_screw_l: float = 8.0
+    servo_insert_depth: float = 7.2   # insert's length and 1.5 mm for the plastic it pushes ahead
+    servo_clamp_head: tuple = (5.5, 3.0)  # head diameter and height
+    servo_flange_margin: float = 3.7  # the posts reach this far above and below the tabs (8 mm posts: 2 mm of wall round the insert)
     # The servo sits in the middle, behind the back wall, and the rocker's plate has an
     # opening round it (case, tabs and posts), with these gaps.
     servo_window_side: float = 1.0    # opening to the ends of the case (0.7 printed too tight)
@@ -238,10 +253,13 @@ class Params:
     pivot_block_t: float = 5.5        # bearing block, along the axis
     pivot_block_hz: float = 6.5       # its half height
     pivot_gap: float = 0.8            # rocker to the bearing block and to the saddle, along the axis
-    pivot_hole_d: float = 3.3         # the block's hole: M3 running fit
-    pivot_pilot_d: float = 2.6        # hole in the boss that the M3 screw cuts its thread in
+    pivot_hole_d: float = 2.4         # the block's hole: M2 clearance; the screw is held by a nut in a slot in the block
+    pivot_pilot_d: float = 2.4        # hole in the boss: the rocker turns on the screw's end
     pivot_pilot_depth: float = 6.0
     pivot_screw_l: float = 12.0
+    pivot_nut_w: float = 4.0          # M2 nut across flats
+    pivot_nut_t: float = 1.6
+    pivot_nut_play: float = 0.3
     pivot_boss_r: float = 4.5
     journal_r: float = 4.0            # the stub on the hub
     journal_l: float = 4.0
@@ -859,6 +877,27 @@ class Params:
         return (x, x + self.servo_post_l)
 
     @property
+    def servo_cheek_x(self):
+        x = self.servo_tab_x[0] - self.servo_fork_play
+        return (x - self.servo_fork_cheek, x)
+
+    @property
+    def servo_post_y(self):
+        """Back end of the posts, and the bottom of the fork's slot."""
+        return (self.servo_body_y[0] + self.servo_clamp_nip, self.servo_body_y[1] + self.servo_fork_stop)
+
+    @property
+    def servo_post_zs(self):
+        """The two posts, below and above the case."""
+        return ((self.flange_z[0], self.servo_body_z[0] - 0.5), (self.servo_body_z[1] + 0.5, self.flange_z[1]))
+
+    @property
+    def servo_clamp_screws(self):
+        """(x, z) of the strap's two screws: in the middle of each post."""
+        x = sum(self.servo_post_x) / 2
+        return tuple((x, (a + b) / 2) for a, b in self.servo_post_zs)
+
+    @property
     def flange_z(self):
         """The back wall is carried sideways to the posts between these heights; the
         posts reach as far."""
@@ -1039,8 +1078,8 @@ class Params:
         need(self.servo_body_y[1] <= -self.back_t - 1, "the servo is closer than 1 mm to the back wall")
         wx, wz = self.servo_window_x, self.servo_window_z
         need(self.horn_x[0] >= wx[1] + 0.2, "the horns stand over the opening for the servo")
-        need(wz[1] + 2.0 <= self.arm_z1, "less than 2 mm of plate above the opening for the servo")
-        need(wz[0] >= self.shelf_rise + 1.5, "less than 1.5 mm of plate between the shelf and the opening for the servo")
+        need(self.arm_z1 + self.arm_rib_up - wz[1] - 0.8 >= 4.0, "the bar above the opening for the servo is less than 4 mm tall")
+        need(wz[0] + self.shelf_t >= 7.0, "less than 7 mm of plate under the opening for the servo")
         need(wz[0] - self.servo_cable_drop + self.shelf_t >= 5.0, "less than 5 mm of plate under the notch for the servo's cable")
         need(-self.arm_hx <= self.hub_x[1] - 1.5, "the hub does not reach the plate")
         engage = self.pivot_screw_l - self.pivot_block_t - self.pivot_gap
@@ -1060,8 +1099,12 @@ class Params:
         need(self.pivot_z - self.sarm_pin_r + 2.5 <= self.pivot_z - self.pivot_block_hz - 1.0, "the head of the screw behind the servo's arm meets the saddle")
         need(self.sarm_pin_r - 3.0 >= self.servo_boss_d / 2 + self.servo_boss_gap, "the screw behind the servo's arm is beside the gear boss")
         need(self.hub_r <= -self.back_t - self.pivot_y - 1.0, "the hub comes closer than 1 mm to the back wall")
-        need(self.servo_tab_hole_spacing / 2 + self.servo_tab_slot + 0.9 + 1.0
-             <= self.servo_tab_span / 2 + self.servo_flange_margin, "the slots for the servo screws run off the posts")
+        need(self.servo_cheek_x[0] >= wx[0] + 1.0, "the forks' cheeks are wider than the opening for the servo")
+        for a, b in self.servo_post_zs:
+            need(b - a - self.servo_clamp_pilot_d >= 2 * 1.9, "a post is too thin round the strap's insert")
+        need(self.servo_post_l - self.servo_clamp_pilot_d >= 2 * 1.9, "a post is too narrow round the strap's insert")
+        need(self.servo_clamp_screw_l - self.servo_clamp_t <= self.servo_insert_depth - 0.5, "the strap's screws bottom in the insert holes")
+        need(self.pivot_block_t - self.pivot_nut_t - self.pivot_nut_play >= 2 * 1.6, "less than 1.6 mm of block each side of the pivot's nut")
         need(min(self.diamond_rib, self.truss_rib) >= 2 * self.nozzle_d, "a lattice rib is thinner than two nozzle widths")
         need(self.diamond_d / math.sqrt(2) < self.capsule_body_d_top, "a capsule's top fits through a diamond hole")
         need(self.arm_z1 + 5 <= self.lc_bottom_z and self.flange_z[1] + 3 <= self.lc_bottom_z,

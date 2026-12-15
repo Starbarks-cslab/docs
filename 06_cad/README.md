@@ -9,4 +9,4 @@ Parametric models of the capsule dispenser, written as FreeCAD scripts. Each var
 
 The two variants share no code: each folder has its own `build.py` and `preview.py` (and `02_dual` its `stand.py`).
 
-`sketch.jpg` is the hand sketch the design started from. The simulation in [`../07_simulation`](../07_simulation) reads the same `params.py` files (the single module by default, `--scenario dual` for the other).
+`sketch.jpg` is the hand sketch the design started from. The simulation in [`../../controllers/simulation`](../../controllers/simulation) reads the same `params.py` files (the single module by default, `--scenario dual` for the other).

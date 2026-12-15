@@ -11,7 +11,7 @@ Parametric model of the capsule dispenser module, written as a FreeCAD script. T
 | `build.py` | [FreeCAD](https://www.freecad.org) 1.1 | `dispenser.FCStd` for the FreeCAD GUI, and the printed parts in `export/` |
 | `preview.py` | MuJoCo, numpy | `preview.png`, from the files in `export/` |
 
-[`../sketch.jpg`](../sketch.jpg) is the hand sketch the design started from. The simulation in [`../../07_simulation`](../../07_simulation) reads the same `params.py` (`--scenario dual`).
+[`../sketch.jpg`](../sketch.jpg) is the hand sketch the design started from. The simulation in [`../../../controllers/simulation`](../../../controllers/simulation) reads the same `params.py` (`--scenario dual`).
 
 ## How it works
 
@@ -71,7 +71,7 @@ Last run: 2.0 mm from the stand to the housing on the exact shape, 1.78 mm on th
 ## Before printing
 
 - **Measure the bought parts.** The capsule, servo, servo horn, load cell and IR sensor dimensions in `params.py` are nominal values marked `UNMEASURED`. Measure the real parts with calipers and correct them first.
-- **Disc thickness has about 2 mm of margin.** In the simulation the module works with the disc from 2 mm thinner to 0.5 mm thicker than the capsule, and with the tube 1.5 to 2.5 mm above the disc. See the results in [`../../07_simulation`](../../07_simulation).
+- **Disc thickness has about 2 mm of margin.** In the simulation the module works with the disc from 2 mm thinner to 0.5 mm thicker than the capsule, and with the tube 1.5 to 2.5 mm above the disc. See the results in [`../../../controllers/simulation`](../../../controllers/simulation).
 - **Size.** The stand, 208 × 211 × 161 mm, needs a bed of at least 210 mm, and supports under the arm and the cradle. The tube is the tallest part for six capsules; lower `n_capsules` if the printer is shorter.
 - **Screws:** 4 × M3 join the lid to the housing, 2 × M5 fix the load cell to the stand's post, M4 countersunk screws from above join the lid to the load cell's free end.
 - **Not designed yet:** cable routing, a lid for the tubes, and the fit of the servo horn in its recess.
