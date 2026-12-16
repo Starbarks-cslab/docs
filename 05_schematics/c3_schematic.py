@@ -1,15 +1,11 @@
-"""Schematic of the module controller (ESP32-C3) maintenance circuit.
-
-Run:  python maintenance_c3_schematic.py
-Writes maintenance_c3_schematic.svg and .png next to this file.
-"""
+"""Physical ESP32-C3 capsule module."""
 
 from pathlib import Path
 
 import schemdraw
 import schemdraw.elements as elm
 
-OUT = Path(__file__).with_name("maintenance_c3_schematic")
+OUT = Path(__file__)
 
 # Load cell wire colours (the usual ones; check the cell's datasheet)
 CELL_WIRES = [("E+", "red"), ("E-", "black"), ("A-", "white"), ("A+", "green")]
@@ -21,20 +17,16 @@ with schemdraw.Drawing(show=False) as d:
 
     # ---- ESP32-C3 ----
     c3_pins = [
-        elm.IcPin(name="3V3", side="top", slot="1/2"),
-        elm.IcPin(name="5V", side="top", slot="2/2"),
+        elm.IcPin(name="3V3", side="top"),
         elm.IcPin(name="GND", side="bottom", slot="1/1"),
-        elm.IcPin(name="GPIO0", side="left", slot=f"14/{ROWS}"),
-        elm.IcPin(name="GPIO1", side="left", slot=f"3/{ROWS}"),
         elm.IcPin(name="GPIO6", side="right", slot=f"{ROWS}/{ROWS}"),
         elm.IcPin(name="GPIO5", side="right", slot=f"{ROWS - 1}/{ROWS}"),
-        elm.IcPin(name="GPIO7", side="right", slot=f"5/{ROWS}"),
+        elm.IcPin(name="GPIO3", side="right", slot=f"5/{ROWS}"),
         elm.IcPin(name="GPIO10", side="right", slot=f"1/{ROWS}"),
     ]
     c3 = elm.Ic(pins=c3_pins, size=(6.5, ROWS + 1), pinspacing=1).label("ESP32-C3", "center", fontsize=16)
 
     elm.Vdd().at(c3["3V3"]).label("3V3")
-    elm.Vdd().at(c3["5V"]).label("5V")
     elm.Ground().at(c3["GND"])
 
     # ---- Load cell through the HX711 amplifier (two-wire serial to the C3) ----
@@ -76,8 +68,7 @@ with schemdraw.Drawing(show=False) as d:
         .label("Load cell\n10 kg", "center", fontsize=12)
     )
 
-    # ---- IR exit sensor on GPIO7 (output low while a capsule passes) ----
-    elm.Line().right().at(c3["GPIO7"]).length(4)
+    elm.Line().right().at(c3["GPIO3"]).length(4)
     ir_pins = [
         elm.IcPin(name="OUT", side="left", slot="1/1"),
         elm.IcPin(name="VCC", side="right", slot="2/2"),
@@ -100,29 +91,15 @@ with schemdraw.Drawing(show=False) as d:
         elm.IcPin(name="V+", side="right", slot="2/2"),
         elm.IcPin(name="GND", side="right", slot="1/2"),
     ]
-    servo = elm.Ic(pins=servo_pins, size=(4.5, 2.4), pinspacing=1.2).anchor("SIG").label("Servo", "center")
+    servo = elm.Ic(pins=servo_pins, size=(4.5, 2.4), pinspacing=1.2).anchor("SIG").label("MG90S", "center")
     elm.Line().right().at(servo["V+"]).length(1.5)
     supply = elm.Dot()
-    elm.Vdd().at(supply.center).label("5V")
+    elm.Vdd().at(supply.center).label("External 5 V")
     elm.Line().right().at(supply.center).length(2)
     elm.Capacitor2(polar=True).down().length(1.2).label("C1\n470 µF", loc="bottom")
     cap_low = d.here
     elm.Line().left().to(servo["GND"])
     elm.Line().down().at(cap_low).length(0.6)
-    elm.Ground()
-
-    # ---- Potentiometer on GPIO0 ----
-    elm.Line().left().at(c3["GPIO0"]).length(2)
-    pot = elm.Potentiometer().down().anchor("tap").label("RV1\n10 kΩ", loc="top")
-    elm.Resistor().up().at(pot.start).length(2.5).label("R8\n3.3 kΩ", loc="top")
-    elm.Vdd().label("3V3")
-    elm.Line().down().at(pot.end).length(0.5)
-    elm.Ground()
-
-    # ---- Test button on GPIO1 (internal pull-up) ----
-    elm.Line().left().at(c3["GPIO1"]).length(1)
-    elm.Button().left().label("SW1  test", loc="bottom")
-    elm.Line().down().length(1)
     elm.Ground()
 
     d.save(str(OUT.with_suffix(".svg")), transparent=False)

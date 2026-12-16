@@ -1,0 +1,45 @@
+@startuml Main_Controller_Startup
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+
+title Main Controller - Startup Flow
+
+participant "app_main" as App
+participant "Machine state task" as State
+participant "Status logger" as Logger
+participant "Identity / HTTP service" as Service
+participant "Wi-Fi" as Wifi
+participant "MQTT" as Mqtt
+participant "BLE" as Ble
+participant "Time sync" as Time
+participant "Runtime tasks" as Tasks
+
+App -> State: create state queue\nstart machine_state_task
+App -> Logger: start status_logging_task
+App -> Service: initialize identity and service
+App -> App: create module and data queues
+App -> Wifi: connect_wifi()
+
+alt Wi-Fi error and station not started
+  App -> State: report startup failure
+  App --> App: return
+else Wi-Fi station started
+  App -> Mqtt: initialize client
+  App -> Ble: initialize NimBLE\nscan, connect and subscribe to modules
+  App -> Tasks: start self_test_task
+  App -> Time: initialize time sync
+  App -> App: create input queue
+  App -> Tasks: start user_input_task
+  opt mock input enabled
+    App -> Tasks: start serial input driver
+  end
+  App -> Tasks: start data_dispatcher_task\nand module_receiver_task
+  App -> State: send BOOT_COMPLETE
+end
+
+note over App,Time
+  Other initialization errors report a failure and return.
+  A Wi-Fi connection error can continue if the station started;
+  self-test then handles recovery.
+end note
+@enduml

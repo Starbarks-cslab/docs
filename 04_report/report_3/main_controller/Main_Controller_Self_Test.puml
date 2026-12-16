@@ -1,0 +1,33 @@
+@startuml Main_Controller_Self_Test
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+
+title Main Controller - Periodic Self-Test
+
+participant "self_test_task" as Test
+participant "Wi-Fi" as Wifi
+participant "BLE" as Ble
+participant "Machine state" as State
+
+loop Every 10 seconds
+  Test -> Wifi: check connection
+  alt Wi-Fi disconnected
+    Test -> State: report Wi-Fi failure\nunless already out of service
+    Test -> Wifi: attempt reconnect
+  else Wi-Fi connected
+    opt current failure is Wi-Fi disconnected
+      Test -> State: report Wi-Fi recovery
+    end
+    Test -> Ble: check scanner readiness
+    alt BLE not ready
+      Test -> State: report BLE failure\nunless already out of service
+    else BLE ready and current failure is BLE scan unavailable
+      Test -> State: report BLE recovery
+    end
+  end
+end
+
+note over Test,Ble
+  BLE is checked only while Wi-Fi is connected.
+end note
+@enduml

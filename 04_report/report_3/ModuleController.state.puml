@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+top to bottom direction
+
+skinparam ArrowColor #527A75
+skinparam ArrowThickness 1.25
+skinparam state {
+  BackgroundColor #EDF4F1
+  BorderColor #527A75
+  FontColor #25423D
+  FontStyle bold
+}
+title Module Controller
+state "Idle" as state_0_Idle #D5EBE2
+state "Dispensing" as state_1_Dispensing #EDF4F1
+state "Fault" as state_2_Fault #F5DEDA
+[*] --> state_0_Idle
+state_0_Idle --> state_1_Dispensing : DispenseRequest
+state_1_Dispensing --> state_0_Idle : DispenseSucceeded
+state_1_Dispensing --> state_2_Fault : DispenseFailed
+state_2_Fault --> state_0_Idle : FaultCleared
+@enduml

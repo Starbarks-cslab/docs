@@ -1,0 +1,115 @@
+metadata:
+  title: ESP32-S3 main interface
+options:
+  bgcolor: WH
+  fontname: Arial
+
+connectors:
+  S3:
+    type: ESP32-S3
+    pins: [3V3, GND, GPIO12, GPIO11, GPIO10, GPIO9, GPIO8, GPIO7, GPIO19, GPIO20, GPIO13, GPIO14, GPIO15, GPIO16, GPIO17, GPIO18]
+    notes: GPIO13-18 proposed. Enable pull-ups on GPIO13-16.
+  LCD:
+    type: ILI9488 SPI module
+    pins: [VCC, GND, SCK, SDI, CS, DC, RST, BL_EN]
+    notes: 3.3 V module with backlight driver. BL_EN is logic only.
+  HOST:
+    type: USB host port to NFC reader
+    pins: [D-, D+, GND, VBUS]
+    notes: USB HID keyboard. Use native USB in host mode only.
+  VBUS:
+    type: Current-limited 5 V USB supply
+    pins: [5V, GND]
+  ENC:
+    type: Rotary encoder
+    pins: [A, B, COM]
+  OK:
+    type: Normally open
+    pins: [A, B]
+  CANCEL:
+    type: Normally open
+    pins: [A, B]
+  R1:
+    type: 330 ohm
+    pins: [A, B]
+  R2:
+    type: 330 ohm
+    pins: [A, B]
+  GREEN:
+    type: Green LED
+    pins: [Anode, Cathode]
+  RED:
+    type: Red LED
+    pins: [Anode, Cathode]
+
+cables:
+  SPI:
+    category: bundle
+    wirecount: 8
+    colors: [RD, BK, OG, YE, BU, GN, WH, VT]
+  USB:
+    category: bundle
+    wirecount: 3
+    colors: [WH, GN, BK]
+  POWER:
+    category: bundle
+    wirecount: 2
+    colors: [RD, BK]
+  ROTARY:
+    category: bundle
+    wirecount: 3
+    colors: [BU, YE, BK]
+  KEYS:
+    category: bundle
+    wirecount: 4
+    colors: [GN, BK, RD, BK]
+  STATUS:
+    category: bundle
+    wirecount: 4
+    colors: [GN, BK, RD, BK]
+  W1:
+    category: bundle
+    wirecount: 1
+    colors: [GN]
+  W2:
+    category: bundle
+    wirecount: 1
+    colors: [RD]
+
+connections:
+  - - S3: [3V3, GND, GPIO12, GPIO11, GPIO10, GPIO9, GPIO8, GPIO7]
+    - SPI: [1-8]
+    - LCD: [VCC, GND, SCK, SDI, CS, DC, RST, BL_EN]
+  - - S3: [GPIO19, GPIO20, GND]
+    - USB: [1-3]
+    - HOST: [D-, D+, GND]
+  - - VBUS: [5V, GND]
+    - POWER: [1, 2]
+    - HOST: [VBUS, GND]
+  - - S3: [GPIO13, GPIO14, GND]
+    - ROTARY: [1-3]
+    - ENC: [A, B, COM]
+  - - S3: [GPIO15, GND]
+    - KEYS: [1, 2]
+    - OK: [A, B]
+  - - S3: [GPIO16, GND]
+    - KEYS: [3, 4]
+    - CANCEL: [A, B]
+  - - S3: [GPIO17]
+    - STATUS: [1]
+    - R1: [A]
+  - - R1: [B]
+    - W1: [1]
+    - GREEN: [Anode]
+  - - S3: [GND]
+    - STATUS: [2]
+    - GREEN: [Cathode]
+  - - S3: [GPIO18]
+    - STATUS: [3]
+    - R2: [A]
+  - - R2: [B]
+    - W2: [1]
+    - RED: [Anode]
+  - - S3: [GND]
+    - STATUS: [4]
+    - RED: [Cathode]
