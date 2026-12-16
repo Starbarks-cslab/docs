@@ -1,7 +1,7 @@
-﻿"""Dimensions of the capsule dispenser, in millimetres.
+"""Dimensions of the capsule dispenser, in millimetres.
 
 This is the only place dimensions live. `build.py` and `stand.py` (FreeCAD) and
-`../../07_simulation/scene.py` (MuJoCo) all read it, so the CAD model and the
+`../../../controllers/simulation/scene.py` (MuJoCo) all read it, so the CAD model and the
 simulation always describe the same geometry.
 
 Coordinate system: z is up, the disc axis is the z axis, and the top face of the

@@ -2,7 +2,7 @@
 
     python preview.py
 
-Needs MuJoCo and numpy (see ../../07_simulation/requirements.txt), and the files that
+Needs MuJoCo and numpy (see ../../../controllers/simulation/requirements.txt), and the files that
 `build.py` writes to export/. Only draws; it checks nothing.
 
 Views: the module from the front and from the back, the side, and the mechanism
@@ -26,7 +26,7 @@ MID = (10, -20, (P.ground_z + P.rail_z1) / 2)
 VIEWS = (("front", -55, -14, 0.72, MID), ("back", 125, -14, 0.72, MID),
          ("side", 180, -4, 0.72, MID), ("mechanism", 35, -8, 0.22, (5, -12, 25)))
 SIZE = (800, 800)
-COLOURS = {"stand_base": "0.10 0.10 0.11 1", "stand_wall": "0.14 0.14 0.15 1", "stand_arm": "0.18 0.18 0.19 1", "rails": "0.62 0.88 0.80 0.45", "rocker": "0.85 0.65 0.29 1",
+COLOURS = {"stand_base": "0.10 0.10 0.11 1", "stand_wall": "0.14 0.14 0.15 1", "stand_arm": "0.18 0.18 0.19 1", "rails": "0.62 0.88 0.80 0.45", "rocker": "0.85 0.65 0.29 1", "servo_clamp": "0.55 0.80 0.72 1",
            "servo": "0.18 0.37 0.69 1", "load_cell": "0.79 0.80 0.82 1", "ir_sensor": "0.10 0.25 0.60 1", "electronics": "0.93 0.93 0.90 1",
            "tray": "0.25 0.25 0.27 1", "lid": "0.62 0.88 0.80 0.6"}
 

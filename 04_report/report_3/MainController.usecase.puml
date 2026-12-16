@@ -1,0 +1,170 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+skinparam nodesep 10
+skinparam ranksep 90
+
+actor "User" as actor_User
+
+usecase "**Authenticate User**\nUC_MAIN_0001" as uc_UC_MAIN_0001 #D6EAF8
+usecase "**Accept User**\nUC_MAIN_0002" as uc_UC_MAIN_0002 #FCF3CF
+usecase "**Reject User**\nUC_MAIN_0003" as uc_UC_MAIN_0003 #D6EAF8
+usecase "**Select Flavor**\nUC_MAIN_0004" as uc_UC_MAIN_0004 #D6EAF8
+usecase "**Register Capsule Request**\nUC_MAIN_0005" as uc_UC_MAIN_0005 #FCF3CF
+usecase "**Capsule Request Successful**\nUC_MAIN_0006" as uc_UC_MAIN_0006 #FCF3CF
+usecase "**Capsule Request Fail**\nUC_MAIN_0007" as uc_UC_MAIN_0007 #FCF3CF
+usecase "**Dispense Capsule**\nUC_MAIN_0008" as uc_UC_MAIN_0008 #FCF3CF
+usecase "**Reject Empty Flavor Request**\nUC_MAIN_0009" as uc_UC_MAIN_0009 #D6EAF8
+usecase "**Confirm User Outcome**\nUC_MAIN_0010" as uc_UC_MAIN_0010 #D6EAF8
+
+rectangle " " as spacer_0_0 #transparent;line:transparent
+usecase " " as spacer_0_1 #transparent;line:transparent
+usecase " " as spacer_0_3 #transparent;line:transparent
+rectangle " " as spacer_1_0 #transparent;line:transparent
+usecase " " as spacer_1_3 #transparent;line:transparent
+rectangle " " as spacer_2_0 #transparent;line:transparent
+usecase " " as spacer_2_1 #transparent;line:transparent
+rectangle " " as spacer_3_0 #transparent;line:transparent
+usecase " " as spacer_3_3 #transparent;line:transparent
+rectangle " " as spacer_4_0 #transparent;line:transparent
+usecase " " as spacer_4_1 #transparent;line:transparent
+usecase " " as spacer_4_2 #transparent;line:transparent
+rectangle " " as spacer_5_0 #transparent;line:transparent
+usecase " " as spacer_5_1 #transparent;line:transparent
+usecase " " as spacer_5_3 #transparent;line:transparent
+usecase " " as spacer_6_1 #transparent;line:transparent
+usecase " " as spacer_6_2 #transparent;line:transparent
+rectangle " " as spacer_7_0 #transparent;line:transparent
+usecase " " as spacer_7_1 #transparent;line:transparent
+usecase " " as spacer_7_2 #transparent;line:transparent
+usecase " " as spacer_7_3 #transparent;line:transparent
+rectangle " " as spacer_8_0 #transparent;line:transparent
+usecase " " as spacer_8_2 #transparent;line:transparent
+usecase " " as spacer_8_3 #transparent;line:transparent
+rectangle " " as spacer_9_0 #transparent;line:transparent
+usecase " " as spacer_9_1 #transparent;line:transparent
+usecase " " as spacer_9_2 #transparent;line:transparent
+usecase " " as spacer_9_3 #transparent;line:transparent
+rectangle " " as spacer_10_0 #transparent;line:transparent
+usecase " " as spacer_10_3 #transparent;line:transparent
+rectangle " " as spacer_11_0 #transparent;line:transparent
+usecase " " as spacer_11_1 #transparent;line:transparent
+usecase " " as spacer_11_2 #transparent;line:transparent
+usecase " " as spacer_11_3 #transparent;line:transparent
+rectangle " " as spacer_12_0 #transparent;line:transparent
+usecase " " as spacer_12_3 #transparent;line:transparent
+
+rectangle "R_MAIN_0001" as req_MainController_R_MAIN_0001 #D6EAF8
+rectangle "R_MAIN_0002" as req_MainController_R_MAIN_0002 #D6EAF8
+rectangle "R_MAIN_0003" as req_MainController_R_MAIN_0003 #D6EAF8
+rectangle "R_MAIN_0008" as req_MainController_R_MAIN_0008 #D6EAF8
+rectangle "R_MAIN_0010" as req_MainController_R_MAIN_0010 #D6EAF8
+
+actor_User --> uc_UC_MAIN_0001
+actor_User --> uc_UC_MAIN_0004
+actor_User --> uc_UC_MAIN_0008
+actor_User --> uc_UC_MAIN_0009
+actor_User --> uc_UC_MAIN_0010
+uc_UC_MAIN_0001 ..> uc_UC_MAIN_0002 : <<include>>
+uc_UC_MAIN_0001 ..> uc_UC_MAIN_0003 : <<include>>
+uc_UC_MAIN_0004 ..> uc_UC_MAIN_0005 : <<include>>
+uc_UC_MAIN_0005 ..> uc_UC_MAIN_0006 : <<include>>
+uc_UC_MAIN_0005 ..> uc_UC_MAIN_0007 : <<include>>
+uc_UC_MAIN_0001 ..> req_MainController_R_MAIN_0001 : refines
+uc_UC_MAIN_0003 ..> req_MainController_R_MAIN_0002 : refines
+uc_UC_MAIN_0004 ..> req_MainController_R_MAIN_0003 : refines
+uc_UC_MAIN_0009 ..> req_MainController_R_MAIN_0008 : refines
+uc_UC_MAIN_0010 ..> req_MainController_R_MAIN_0010 : refines
+spacer_0_0 -[hidden]right- spacer_1_0
+spacer_1_0 -[hidden]right- spacer_2_0
+spacer_2_0 -[hidden]right- spacer_3_0
+spacer_3_0 -[hidden]right- spacer_4_0
+spacer_4_0 -[hidden]right- spacer_5_0
+spacer_5_0 -[hidden]right- actor_User
+actor_User -[hidden]right- spacer_7_0
+spacer_7_0 -[hidden]right- spacer_8_0
+spacer_8_0 -[hidden]right- spacer_9_0
+spacer_9_0 -[hidden]right- spacer_10_0
+spacer_10_0 -[hidden]right- spacer_11_0
+spacer_11_0 -[hidden]right- spacer_12_0
+spacer_0_1 -[hidden]right- uc_UC_MAIN_0001
+uc_UC_MAIN_0001 -[hidden]right- spacer_2_1
+spacer_2_1 -[hidden]right- uc_UC_MAIN_0004
+uc_UC_MAIN_0004 -[hidden]right- spacer_4_1
+spacer_4_1 -[hidden]right- spacer_5_1
+spacer_5_1 -[hidden]right- spacer_6_1
+spacer_6_1 -[hidden]right- spacer_7_1
+spacer_7_1 -[hidden]right- uc_UC_MAIN_0008
+uc_UC_MAIN_0008 -[hidden]right- spacer_9_1
+spacer_9_1 -[hidden]right- uc_UC_MAIN_0009
+uc_UC_MAIN_0009 -[hidden]right- spacer_11_1
+spacer_11_1 -[hidden]right- uc_UC_MAIN_0010
+uc_UC_MAIN_0002 -[hidden]right- req_MainController_R_MAIN_0001
+req_MainController_R_MAIN_0001 -[hidden]right- uc_UC_MAIN_0003
+uc_UC_MAIN_0003 -[hidden]right- req_MainController_R_MAIN_0003
+req_MainController_R_MAIN_0003 -[hidden]right- spacer_4_2
+spacer_4_2 -[hidden]right- uc_UC_MAIN_0005
+uc_UC_MAIN_0005 -[hidden]right- spacer_6_2
+spacer_6_2 -[hidden]right- spacer_7_2
+spacer_7_2 -[hidden]right- spacer_8_2
+spacer_8_2 -[hidden]right- spacer_9_2
+spacer_9_2 -[hidden]right- req_MainController_R_MAIN_0008
+req_MainController_R_MAIN_0008 -[hidden]right- spacer_11_2
+spacer_11_2 -[hidden]right- req_MainController_R_MAIN_0010
+spacer_0_3 -[hidden]right- spacer_1_3
+spacer_1_3 -[hidden]right- req_MainController_R_MAIN_0002
+req_MainController_R_MAIN_0002 -[hidden]right- spacer_3_3
+spacer_3_3 -[hidden]right- uc_UC_MAIN_0006
+uc_UC_MAIN_0006 -[hidden]right- spacer_5_3
+spacer_5_3 -[hidden]right- uc_UC_MAIN_0007
+uc_UC_MAIN_0007 -[hidden]right- spacer_7_3
+spacer_7_3 -[hidden]right- spacer_8_3
+spacer_8_3 -[hidden]right- spacer_9_3
+spacer_9_3 -[hidden]right- spacer_10_3
+spacer_10_3 -[hidden]right- spacer_11_3
+spacer_11_3 -[hidden]right- spacer_12_3
+spacer_0_0 -[hidden]-> spacer_0_1
+spacer_0_1 -[hidden]-> uc_UC_MAIN_0002
+uc_UC_MAIN_0002 -[hidden]-> spacer_0_3
+spacer_1_0 -[hidden]-> uc_UC_MAIN_0001
+uc_UC_MAIN_0001 -[hidden]-> req_MainController_R_MAIN_0001
+req_MainController_R_MAIN_0001 -[hidden]-> spacer_1_3
+spacer_2_0 -[hidden]-> spacer_2_1
+spacer_2_1 -[hidden]-> uc_UC_MAIN_0003
+uc_UC_MAIN_0003 -[hidden]-> req_MainController_R_MAIN_0002
+spacer_3_0 -[hidden]-> uc_UC_MAIN_0004
+uc_UC_MAIN_0004 -[hidden]-> req_MainController_R_MAIN_0003
+req_MainController_R_MAIN_0003 -[hidden]-> spacer_3_3
+spacer_4_0 -[hidden]-> spacer_4_1
+spacer_4_1 -[hidden]-> spacer_4_2
+spacer_4_2 -[hidden]-> uc_UC_MAIN_0006
+spacer_5_0 -[hidden]-> spacer_5_1
+spacer_5_1 -[hidden]-> uc_UC_MAIN_0005
+uc_UC_MAIN_0005 -[hidden]-> spacer_5_3
+actor_User -[hidden]-> spacer_6_1
+spacer_6_1 -[hidden]-> spacer_6_2
+spacer_6_2 -[hidden]-> uc_UC_MAIN_0007
+spacer_7_0 -[hidden]-> spacer_7_1
+spacer_7_1 -[hidden]-> spacer_7_2
+spacer_7_2 -[hidden]-> spacer_7_3
+spacer_8_0 -[hidden]-> uc_UC_MAIN_0008
+uc_UC_MAIN_0008 -[hidden]-> spacer_8_2
+spacer_8_2 -[hidden]-> spacer_8_3
+spacer_9_0 -[hidden]-> spacer_9_1
+spacer_9_1 -[hidden]-> spacer_9_2
+spacer_9_2 -[hidden]-> spacer_9_3
+spacer_10_0 -[hidden]-> uc_UC_MAIN_0009
+uc_UC_MAIN_0009 -[hidden]-> req_MainController_R_MAIN_0008
+req_MainController_R_MAIN_0008 -[hidden]-> spacer_10_3
+spacer_11_0 -[hidden]-> spacer_11_1
+spacer_11_1 -[hidden]-> spacer_11_2
+spacer_11_2 -[hidden]-> spacer_11_3
+spacer_12_0 -[hidden]-> uc_UC_MAIN_0010
+uc_UC_MAIN_0010 -[hidden]-> req_MainController_R_MAIN_0010
+req_MainController_R_MAIN_0010 -[hidden]-> spacer_12_3
+@enduml

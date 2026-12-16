@@ -1,0 +1,34 @@
+@startuml Main_Controller_Architecture
+!include Main_Controller_Diagram_Style.puml
+
+title Main Controller - Architecture and Task Sources
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 50
+
+component "Main Controller (ESP32-S3)" as Controller {
+  package "Queue-driven tasks" {
+    component "user_input_task" as InputTask
+    component "machine_state_task" as StateTask
+    component "module_receiver_task" as ReceiverTask
+    component "data_dispatcher_task\nmodule status on arrival\nmain status every 30 s" as DispatcherTask
+  }
+  package "Time-driven tasks" {
+    component "status_logging_task\ntimer: every 1 s\nreads and logs state" as LoggingTask
+    component "self_test_task\ntimer: every 10 s\nchecks Wi-Fi and BLE" as SelfTestTask
+  }
+}
+component "Card input\n(mock driver currently)" as CardInput
+component "Module controllers (ESP32-C3)\nmodule_status_task: every 1 s\nBLE status; zero-valued sensors" as Modules
+component "Server REST API" as Rest
+component "MQTT broker" as Broker
+
+CardInput --> InputTask : enqueue card event
+InputTask --> Rest : authenticate / refresh identity
+Modules --> ReceiverTask : BLE status indications
+ReceiverTask --> DispatcherTask : forward status via data_queue
+DispatcherTask --> Rest : HTTP main and module status
+DispatcherTask --> Broker : MQTT main and module status
+
+@enduml

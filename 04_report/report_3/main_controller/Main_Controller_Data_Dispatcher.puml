@@ -1,0 +1,30 @@
+@startuml Main_Controller_Data_Dispatcher
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+
+title Main Controller - Status Publishing
+
+participant "data_dispatcher_task" as Dispatcher
+participant "data_queue" as DataQueue
+participant "Service layer" as Service
+participant "MQTT client" as Mqtt
+participant "REST API" as Rest
+
+loop Main status: immediately, then every 30 seconds
+  Dispatcher -> Service: report machine status
+  Service -> Mqtt: publish main status
+  Service -> Rest: POST main status
+end
+
+loop Module status: on each queued indication
+  DataQueue -> Dispatcher: module state and readings
+  Dispatcher -> Service: report module status
+  Service -> Service: look up registered module flavor
+  alt Registered module
+    Service -> Mqtt: queue module status\nQoS 1, retained
+    Service -> Rest: POST module status
+  else No registered flavor
+    Service -> Service: log and skip module status
+  end
+end
+@enduml

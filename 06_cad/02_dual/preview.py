@@ -2,7 +2,7 @@
 
     python preview.py
 
-Needs MuJoCo and numpy (see ../../07_simulation/requirements.txt), and the files that
+Needs MuJoCo and numpy (see ../../../controllers/simulation/requirements.txt), and the files that
 `build.py` writes to export/. Only draws; it checks nothing.
 """
 

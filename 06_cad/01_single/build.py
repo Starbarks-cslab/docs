@@ -49,10 +49,10 @@ Z = V(0, 0, 1)
 TIP_MARGIN = 10.0          # mm, centre of mass inside the footprint
 STAND_GAP = 5.0            # mm, least distance from the weighed parts to the stand
 SWING_STEPS = 5            # the rocker is tested at this many steps of its swing
-PRINTED = ("rails", "rocker", "stand_base", "stand_wall", "stand_arm", "tray", "lid")
+PRINTED = ("rails", "rocker", "servo_clamp", "stand_base", "stand_wall", "stand_arm", "tray", "lid")
 PICTURED = ("capsule", "servo", "load_cell", "ir_sensor", "electronics")  # exported for pictures only
 BOUGHT = ("servo", "load_cell", "ir_sensor", "electronics")
-WEIGHED = ("rails", "rocker", "servo", "ir_sensor", "capsules", "lid")
+WEIGHED = ("rails", "rocker", "servo_clamp", "servo", "ir_sensor", "capsules", "lid")
 X = V(1, 0, 0)
 TEST_Z = (110.0, 120.0)    # the short piece of rails printed first, to try the grooves
 
@@ -325,19 +325,27 @@ class Module:
         r = r.fuse(box(hx - c, bx1, -p.back_t, 0, p.pivot_z - hz, p.pivot_z + hz))
         r = r.fuse(box(bx0, bx1, y0, -p.back_t, p.pivot_z - hz, p.pivot_z + hz))
         r = r.cut(cyl_x(p.pivot_hole_d / 2, bx0 - 1, bx1 + 1, p.pivot_y, p.pivot_z))
+        # A slot for the pivot screw's M2 nut, open to the back: the nut drops in and
+        # cannot turn, and the screw is tightened into it.
+        nt, nw = (p.pivot_nut_t + p.pivot_nut_play) / 2, (p.pivot_nut_w + p.pivot_nut_play) / 2
+        nx = (bx0 + bx1) / 2
+        r = r.cut(box(nx - nt, nx + nt, y0 - 1, p.pivot_y + p.pivot_nut_w / 2 / math.cos(math.radians(30)) + 0.2, p.pivot_z - nw, p.pivot_z + nw))
         sx0, sx1 = p.saddle_x
         jr = p.journal_r + p.journal_fit
         r = r.fuse(box(sx0, -hx + c, -p.back_t, 0, p.pivot_z - hz, p.pivot_z + hz))
         r = r.fuse(box(sx0, sx1, y0, -p.back_t, p.pivot_z - hz, p.pivot_z + hz))
         r = r.cut(cyl_x(jr, sx0 - 1, sx1 + 1, p.pivot_y, p.pivot_z))
         r = r.cut(box(sx0 - 1, sx1 + 1, y0 - 1, p.pivot_y, p.pivot_z - jr, p.pivot_z + jr))
-        for za, zb in ((p.flange_z[0], p.servo_body_z[0] - 0.5), (p.servo_body_z[1] + 0.5, p.flange_z[1])):
-            r = r.fuse(box(px0, px1, p.servo_body_y[0], -p.back_t, za, zb))
-        for z in p.servo_tab_holes_z:  # slots for M2 self-tapping screws
-            t = p.servo_tab_slot
-            r = r.cut(cyl_x(0.9, px0 - 1, px1 - 2, p.pivot_y, z - t))
-            r = r.cut(cyl_x(0.9, px0 - 1, px1 - 2, p.pivot_y, z + t))
-            r = r.cut(box(px0 - 1, px1 - 2, p.pivot_y - 0.9, p.pivot_y + 0.9, z - t, z + t))
+        # Each post is a fork: the tab slides in from behind between the post and a
+        # cheek, down to the bottom of the slot. No screw goes through the tabs.
+        cx0, cx1 = p.servo_cheek_x
+        yback, ystop = p.servo_post_y
+        for za, zb in p.servo_post_zs:
+            r = r.fuse(box(px0, px1, yback, -p.back_t, za, zb))
+            r = r.fuse(box(cx0, cx1, p.servo_body_y[0] + 2.0, -p.back_t, za, zb))
+            r = r.fuse(box(cx0, px0 + 0.1, ystop, -p.back_t, za, zb))
+        for x, z in p.servo_clamp_screws:  # the strap's screws, from behind
+            r = r.cut(cyl_y(p.servo_clamp_pilot_d / 2, yback - 1, yback + p.servo_insert_depth, x, z))   # M3 heat-set inserts
 
         # Block that sits on the free end of the load cell; M4 screws from above.
         bx = p.lc_w / 2 + p.lc_block_side
@@ -387,13 +395,22 @@ class Module:
         # The plate goes round the servo, which sits in the middle: an opening for the
         # case, its tabs and the posts, a slot for the gear boss, and a web out to the hub.
         (wx0, wx1), (wz0, wz1) = p.servo_window_x, p.servo_window_z
-        s = s.cut(box(wx0, wx1, ya - 1, yb + 0.05, wz0, wz1))
-        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, ya - 1, yb + 0.05, wz0, wz0 + 8.0))   # the servo's cable
-        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, ya - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
+        # Ribs on the back of the side bars and the top bar, and the plate carried out
+        # to the hub's end above the hub: the bare bars snapped.
+        yr, web_z0 = ya - p.arm_rib_t, p.pivot_z - p.hub_r - 3
+        top = p.arm_z1 + p.arm_rib_up
+        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, ya, yb, web_z0, p.arm_z1))
+        s = s.fuse(box(p.hub_x[0], wx0, yr, ya + 0.1, web_z0, top))
+        s = s.fuse(box(wx1, p.arm_hx, yr, ya + 0.1, -p.shelf_t, top))   # down to the plate's bottom
+        s = s.fuse(box(p.hub_x[0], p.arm_hx, yr, ya + 0.1, wz1 + 0.8, p.arm_z1 + p.arm_rib_up))
+        s = s.cut(box(wx0, wx1, yr - 1, yb + 0.05, wz0, wz1))
+        if p.arm_z1 - wz1 < 1.2:   # no sliver of plate left over the opening: the rib is the top bar
+            s = s.cut(box(wx0, wx1, ya, yb + 0.05, wz1 - 0.1, p.arm_z1 + 0.1))
+        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, yr - 1, yb + 0.05, wz0, wz0 + 8.0))   # the servo's cable
+        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, yr - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
         # (The housing is oblong: the slot reaches up past the bump beside the boss.)
         g = p.servo_boss_gap
-        s = s.cut(box(p.hub_x[1], wx0 + 0.1, ya - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
-        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, ya, yb, p.pivot_z - p.hub_r - 3, p.pivot_z + p.hub_r + 3))
+        s = s.cut(box(p.hub_x[1], wx0 + 0.1, yr - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
         # The shelf, with a shallow hollow across its top. The middle 1.2 mm is flat, so
         # the straight segments of the outline stay under the rim where it stands.
         n = 24
@@ -441,6 +458,24 @@ class Module:
         if deg:
             s.rotate(V(0, p.pivot_y, p.pivot_z), X, -deg)
         return s
+
+    def servo_clamp(self):
+        """The strap across the back of the servo's case, screwed into the two posts
+        from behind with M2 x 16 screws."""
+        p = self.p
+        y = p.servo_body_y[0]
+        s = box(*p.servo_post_x, y - p.servo_clamp_t, y, *p.flange_z)
+        for x, z in p.servo_clamp_screws:
+            s = s.cut(cyl_y(p.servo_clamp_hole_d / 2, y - p.servo_clamp_t - 1, y + 1, x, z))
+        return s
+
+    def servo_clamp_heads(self):
+        """The heads of the strap's screws (for the clearance check)."""
+        p = self.p
+        y = p.servo_body_y[0] - p.servo_clamp_t
+        d, h = p.servo_clamp_head
+        a, b = (cyl_y(d / 2, y - h, y, x, z) for x, z in p.servo_clamp_screws)
+        return a.fuse(b)
 
     def servo(self, spline=True):
         """Bought part, as a block: body, tabs and shaft (or without the spline, which
@@ -716,7 +751,7 @@ def build(p):
         return problems
     m = Module(p)
 
-    fixed = {"rails": m.rails(), "servo": m.servo(), "load_cell": m.load_cell(),
+    fixed = {"rails": m.rails(), "servo_clamp": m.servo_clamp(), "servo": m.servo(), "load_cell": m.load_cell(),
              "stand_base": m.stand_base(), "stand_wall": m.stand_wall(), "stand_arm": m.stand_arm(),
              "ir_sensor": m.ir_sensor(), "electronics": m.electronics(), "tray": m.tray(), "lid": m.lid()}
     # The foil's belly is soft and the hollow for it may be shallower than a full
@@ -742,7 +777,7 @@ def build(p):
     overlaps(placed, placed, "at rest")
     rocker_rails = gap(m.rocker(journal=False), fixed["rails"])
     rocker_sensor = gap(placed["rocker"], fixed["ir_sensor"])
-    servo_case = m.servo(spline=False)
+    servo_case = m.servo(spline=False).fuse(m.servo_clamp()).fuse(m.servo_clamp_heads())
     rocker_servo = gap(placed["rocker"], servo_case)
     for step in range(1, SWING_STEPS + 1):
         deg = step * p.swing_deg / SWING_STEPS
@@ -802,7 +837,7 @@ def build(p):
         tipping[label] = (mass, com, margin)
         if margin < TIP_MARGIN:
             problems.append(f"{label}: centre of mass is only {margin:.1f} mm inside the footprint")
-    on_cell = sum(placed[n].Volume * density for n in ("rails", "rocker", "lid")) + p.servo_mass_g + p.ir_mass_g
+    on_cell = sum(placed[n].Volume * density for n in ("rails", "rocker", "servo_clamp", "lid")) + p.servo_mass_g + p.ir_mass_g
     solid = Module(p, lighten=False)
     solid_volume = {n: getattr(solid, n)().Volume for n in PRINTED}
 

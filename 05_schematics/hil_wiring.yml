@@ -1,0 +1,53 @@
+metadata:
+  title: Three-board hardware-in-the-loop bench
+options:
+  bgcolor: WH
+  fontname: Arial
+
+connectors:
+  PC:
+    type: Simulation PC / USB hub
+    pins: [USB1, USB2, USB3]
+    pinlabels: [Bridge, Module, Main]
+  PICO:
+    type: Raspberry Pi Pico 2
+    pins: [USB, 4, 5, 6, 7, 8]
+    pinlabels: [HIL data, GP2 OUT, GP3 IN, GP4 IN, GP5 OUT, GND]
+    notes: Do not join power rails.
+  C3:
+    type: ESP32-C3
+    pins: [GPIO10, GPIO9, GPIO8, GPIO7, GND, USB]
+    pinlabels: [HX711 DT IN, HX711 SCK OUT, Servo PWM OUT, IR blocked IN, GND, Power / logs]
+    notes: BLE to S3. Disconnect HX711, IR and servo.
+  S3:
+    type: ESP32-S3
+    pins: [USB]
+    pinlabels: [Mock input / logs]
+    notes: BLE to C3. One USB cable for COM9 controls and COM10 display. Wi-Fi to server.
+
+cables:
+  USB1: &usb
+    type: USB cable
+    wirecount: 1
+    colors: [GY]
+  USB2: *usb
+  USB3: *usb
+  GPIO:
+    category: bundle
+    wirecount: 5
+    colors: [OG, YE, BU, GN, BK]
+    notes: 3.3 V logic
+
+connections:
+  - - PC: [USB1]
+    - USB1: [1]
+    - PICO: [USB]
+  - - PC: [USB2]
+    - USB2: [1]
+    - C3: [USB]
+  - - PC: [USB3]
+    - USB3: [1]
+    - S3: [USB]
+  - - PICO: [4-8]
+    - GPIO: [1-5]
+    - C3: [GPIO10, GPIO9, GPIO8, GPIO7, GND]
