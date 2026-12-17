@@ -1,0 +1,21 @@
+@startuml Overview_User_Input
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+title User input
+
+participant "Input driver" as Driver
+participant "User input task" as Input
+participant "Service" as Service
+participant "User / machine state" as State
+
+loop On each queued input
+  Driver -> Input: card, encoder or button event
+  opt Authentication or mock dispense
+    Input -> Service: request API operation
+    Service --> Input: result
+  end
+  opt Accepted input
+    Input -> State: update session or selection
+  end
+end
+@enduml

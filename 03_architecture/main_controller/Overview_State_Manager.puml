@@ -1,0 +1,15 @@
+@startuml Overview_State_Manager
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+title State manager
+
+participant "Event sources" as Source
+participant "State manager" as Manager
+participant "Machine state" as State
+
+loop On each queued event
+  Source -> Manager: state, failure or recovery event
+  Manager -> Manager: apply transition rules
+  Manager -> State: update state if appropriate
+end
+@enduml

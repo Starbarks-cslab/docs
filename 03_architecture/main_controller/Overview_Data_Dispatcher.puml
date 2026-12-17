@@ -1,0 +1,18 @@
+@startuml Overview_Data_Dispatcher
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+title Data dispatcher
+
+participant "Data queue" as Queue
+participant "Data dispatcher" as Dispatcher
+participant "Service" as Service
+participant "MQTT / REST" as Network
+
+loop On queued status, at startup or every 30 s
+  opt Module status is queued
+    Queue -> Dispatcher: module status
+  end
+  Dispatcher -> Service: report module or machine status
+  Service -> Network: publish status
+end
+@enduml

@@ -150,11 +150,7 @@ capsule.
 
 \section{RTESY}
 
-\subsection{Scheduling}
-To document: changes to real-time tasks, priorities, periods, and deadlines.
-
-\subsection{Concurrency}
-To document: changes to task interactions, synchronization, and shared resources.
+\input{new_include/rtesy}
 
 \section{COMCS}
 
@@ -167,7 +163,20 @@ To document: the physical prototype layout, including processors, sensors, and
 actuators.
 
 \subsection{Software Demo}
-To document: the demo setup and the basic prototype functionality shown.
+The C++ server provides a REST API backed by SQLite for authentication,
+users, budgets, devices, flavors and module settings. It accepts device status
+and operation reports, maintains snapshots and warning history, and publishes
+health and device-change notifications over MQTT. Device observations currently
+arrive through REST; the server does not yet consume device reports from MQTT.
+
+The dashboard supports administrator management and combines REST snapshots
+with MQTT updates for device health, stock estimates, warnings and activity.
+It identifies stale or incomplete readings.
+
+The ESP32-S3 main controller handles machine state, authentication, BLE module
+status and REST/MQTT reporting. The ESP32-C3 module advertises BLE status and
+sends periodic indications. Physical module peripherals and main-controller
+display updates remain to be integrated.
 
 \section{CCSAR}
 

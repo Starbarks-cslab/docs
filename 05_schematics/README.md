@@ -8,6 +8,10 @@ Circuit diagrams generated from text. The images are committed, so the tools are
 | Main controller | [S3 wiring](s3_wiring.svg) | [S3 circuit](s3_schematic.svg) |
 | Three-board HIL bench | [HIL wiring](hil_wiring.svg) | [HIL schematic](hil_schematic.svg) |
 
+The earlier maintenance C3 design is also retained:
+[wiring](maintenance_c3_wiring.svg) and [schematic](maintenance_c3_schematic.svg).
+The physical capsule module design above is the current C3 reference.
+
 Use signal names, not connector row numbers. Only the Pico 2 includes physical header numbers.
 
 - **C3:** Power the [C3](c3_pinout.jpeg) by USB. Use a separate regulated 5 V supply rated for servo stall current, with common ground and C1 near the servo. Check the load cell colours and the HW-201 output: the firmware expects high when blocked by default. Match the firmware polarity to the actual sensor.
