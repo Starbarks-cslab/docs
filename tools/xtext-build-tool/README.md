@@ -45,7 +45,7 @@ must preserve the classes and fields expected by the Python validators and rende
 ramde build
 ```
 
-By default, generated files go to `01_documentation/generated/`. For example, `Example.usecase` produces `Example.usecase.puml` and `Example.usecase.svg`. You can also pass model files or folders and choose another output folder:
+By default, `build`, `watch` and `generate` write to `generated/` under the tool root, regardless of the working directory. The tool groups artifacts into `metamodels/` (grammar diagrams), `models/` (domain instances), `protocols/` (including REST), `requirements/`, `use-cases/` and `state-machines/` (including simulators). For example, `Example.usecase` produces `generated/use-cases/Example.usecase.puml` and `generated/use-cases/Example.usecase.svg`. Custom output directories retain the input layout:
 
 ```sh
 ramde build 03_models/Example.requirements 03_models/Example.usecase
@@ -177,12 +177,18 @@ quoted clauses are complete or testable requirements.
 
 Code generation uses Jinja templates to transform the capsule-dispenser state and domain models into both a standalone Python CLI simulator and an interactive HTML visualization. See [Code generation](01_documentation/architecture/08-code-generation.md).
 
+To reference a separate state machine, put `import "UserSession.state"` before
+`initial` and declare `State "Working" { submachine "UserSession" }`. The name
+must match the imported `StateMachineModel`. References cannot form cycles.
+The parent diagram shows `Working : UserSession`. Simulators identify the
+submachine but step through one diagram at a time; simulate the child separately.
+
 ```sh
 ramde generate /path/to/dispenser.state --domain /path/to/dispenser.domain
-python3 generated/capsule_dispenser.py
+python3 generated/state-machines/capsule_dispenser.py
 ```
 
-Browser interface: [generated/capsule_dispenser.html](generated/capsule_dispenser.html).
+Browser interface: [generated/state-machines/capsule_dispenser.html](generated/state-machines/capsule_dispenser.html).
 
 ## Adding a DSL
 

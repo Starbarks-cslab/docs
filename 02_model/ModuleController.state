@@ -1,18 +1,62 @@
 StateMachineModel "Module Controller" {
-    initial "Idle"
+    initial "Initializing"
     states {
+        State "Initializing" {
+            do "Initialize peripherals and tare load cell"
+        },
         State "Idle",
-        State "Dispensing",
-        State "Fault"
+        State "Dispensing" {
+            do "Recheck sensors; release and reload"
+        },
+        State "Verifying" {
+            do "Check IR edges and weight drop"
+        },
+        State "DispenseSucceeded" {
+            do "Report success twice over BLE"
+        },
+        State "DispenseFailed" {
+            do "Report failure twice over BLE"
+        },
+        State "Fault" {
+            do "Monitor sensors; reject requests"
+        }
     }
     transitions {
-        "Idle" -> "Dispensing"
-            trigger "DispenseRequest",
-        "Dispensing" -> "Idle"
-            trigger "DispenseSucceeded",
-        "Dispensing" -> "Fault"
-            trigger "DispenseFailed",
+        "Initializing" -> "Idle"
+            trigger "StatusCheck"
+            guard "sensors ready",
+        "Initializing" -> "Fault"
+            trigger "StatusCheck"
+            guard "stale, blocked or empty",
+        "Idle" -> "Fault"
+            trigger "SensorFault",
         "Fault" -> "Idle"
-            trigger "FaultCleared"
+            trigger "SensorsReady",
+        "Idle" -> "Dispensing"
+            trigger "DispenseRequest"
+            guard "sensors ready, not busy, command queued"
+            effect "save baseline",
+        "Dispensing" -> "Verifying"
+            trigger "MotionComplete"
+            guard "verification queued",
+        "Dispensing" -> "DispenseFailed"
+            trigger "Sensor, motion or queue failure",
+        "Verifying" -> "DispenseSucceeded"
+            trigger "FreshSample"
+            guard "one IR interruption, beam clear, single capsule drop before deadline",
+        "Verifying" -> "DispenseFailed"
+            trigger "Sample gap, multiple IR entries or timeout",
+        "DispenseSucceeded" -> "Idle"
+            trigger "ReportingComplete"
+            guard "sensors ready",
+        "DispenseSucceeded" -> "Fault"
+            trigger "ReportingComplete"
+            guard "sensor fault",
+        "DispenseFailed" -> "Idle"
+            trigger "ReportingComplete"
+            guard "sensors ready",
+        "DispenseFailed" -> "Fault"
+            trigger "ReportingComplete"
+            guard "sensor fault"
     }
 }

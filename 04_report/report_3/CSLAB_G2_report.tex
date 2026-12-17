@@ -26,9 +26,9 @@
 \newcommand{\secref}[1]{Section~\secnum{#1}}
 \newcommand{\chapref}[1]{Chapter~\secnum{#1}}
 
-\newcommand{\gendir}{.}
-\newcommand{\archdir}{.}  % hand-maintained architecture diagrams
-\newcommand{\mcdir}{main_controller}  % main controller task diagrams
+\newcommand{\gendir}{old_include}
+\newcommand{\archdir}{old_include}  % hand-maintained architecture diagrams
+\newcommand{\mcdir}{old_include/main_controller}  % main controller task diagrams
 % \taskdiagram{<width>}{<file.png>}{<caption>}{<label>}: a main controller task diagram.
 \newcommand{\taskdiagram}[4]{%
   \begin{figure}[H]
@@ -36,7 +36,7 @@
     \includegraphics[width=#1,height=0.8\textheight,keepaspectratio]{\mcdir/#2}
     \caption{#3}\label{#4}
   \end{figure}}
-\graphicspath{{./}}
+\graphicspath{{old_include/}{new_include/}}
 
 % Placeholder shown when an artifact has not been generated (yet).
 \newcommand{\missingartifact}[1]{%
@@ -826,7 +826,7 @@ connect to the microcontrollers.
 \end{table}
 
 \needspace{44\baselineskip}
-\section{Communication Technologies}
+\section{Communication Technologies}\label{sec:comcs:technologies}
 
 The communication and supporting technologies are detailed in
 Table~\ref{tab:comcs:comms}. BLE connects the parts of a dispenser, while MQTT and
@@ -1368,6 +1368,6 @@ Table~\ref{tab:ccsar:routines} lists the planned routines.
 
 \end{newcontent}
 
-\input{third_delivery}
+\input{new_include/third_delivery}
 
 \end{document}

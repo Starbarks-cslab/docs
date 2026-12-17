@@ -14,4 +14,4 @@ tools/ocl-bridge/target/
 tools/ocl-bridge/dependency-reduced-pom.xml
 
 01_documentation/generated
-generated
+/generated/

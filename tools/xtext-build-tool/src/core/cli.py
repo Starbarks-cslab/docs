@@ -53,7 +53,7 @@ def _common_options(fn):
     )(fn)
     fn = click.option(
         "-o", "--out", "out_dir", type=click.Path(file_okay=False, path_type=Path),
-        help="Output folder [default: 02_documentation/generated].",
+        help="Output folder [default: generated/ in the build tool directory].",
     )(fn)
     fn = click.argument(
         "inputs", nargs=-1, type=click.Path(exists=True, path_type=Path),
@@ -139,7 +139,8 @@ def build_cmd(inputs, out_dir, svg, png, links, layout, ocl_check, omit_refines,
 )
 @click.option(
     "-o", "--out", "output", type=click.Path(dir_okay=False, path_type=Path),
-    default="generated/capsule_dispenser.py", show_default=True,
+    default=lambda: paths.generated_dir() / "state-machines" / "capsule_dispenser.py",
+    show_default="generated/state-machines/capsule_dispenser.py in the build tool directory",
     help="Output basename; generates sibling .py and .html files.",
 )
 @click.option(
@@ -216,7 +217,8 @@ def check_cmd(inputs, derived):
             click.echo(f"OK    {source.name}")
         if derived:
             for d in report.derived:
-                click.echo(f"  {source.name}:{d.line}: {d.cls}.{d.name} = {d.value}")
+                filename = Path(d.filename).name if d.filename else source.name
+                click.echo(f"  {filename}:{d.line}: {d.cls}.{d.name} = {d.value}")
     sys.exit(1 if failed else 0)
 
 

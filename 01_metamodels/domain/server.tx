@@ -1,0 +1,97 @@
+import system
+
+Server:
+    'server' name=EString '{'
+        'import' importURI=STRING
+        database=Database
+        restApi=RestApi
+        mqttBroker=MqttBroker
+    '}'
+;
+
+Database:
+    'database' name=EString '{'
+        'users' '{' users*=UserAccount '}'
+        'devices' '{' devices*=Device '}'
+        'flavors' '{' flavors*=[Flavor|EString][','] '}'
+        'modules' '{' modules*=Module '}'
+        'events' '{' events*=DeviceEvent '}'
+        'warnings' '{' warnings*=Warning '}'
+    '}'
+;
+
+UserAccount:
+    'account' user=[User|EString] '{'
+        'capsuleBudget' !'-' capsuleBudget=INT
+        'isAdmin' isAdmin=BOOL
+        'isActive' isActive=BOOL
+    '}'
+;
+
+Device:
+    'device' deviceId=EString '{'
+        'name' name=STRING
+        'controller' controller=[MainController|EString]
+        'modules' '{' modules*=[Module|EString][','] '}'
+        'connection' connection=ConnectionState
+        'serviceState' serviceState=ServiceState
+        ('fault' fault=STRING)?
+        ('lastStatus' lastStatus=STRING)?
+    '}'
+;
+
+ConnectionState: 'UNKNOWN' | 'PRIMARY' | 'FALLBACK' | 'OFFLINE';
+ServiceState: 'ENABLED' | 'DISABLED';
+
+Module:
+    'module' moduleId=EString '{'
+        'controller' controller=[ModuleController|EString]
+        'lowStockThreshold' lowStockThreshold=INT
+        'unitWeight' unitWeight=FLOAT
+        'sensorTolerance' sensorTolerance=FLOAT
+        'verificationIntervalSeconds' verificationIntervalSeconds=INT
+        'retryLimit' retryLimit=INT
+        observation=WeightObservation?
+        'stockState' stockState=StockState
+        'state' state=ModuleState
+        ('fault' fault=STRING)?
+        ('lastStatus' lastStatus=STRING)?
+    '}'
+;
+
+WeightObservation: 'weight' weight=[Weight|EString] 'weightObservedAt' weightObservedAt=STRING;
+StockState: 'UNKNOWN' | 'CONFIRMED' | 'UNCERTAIN';
+ModuleState: 'UNKNOWN' | 'IDLE' | 'DISPENSING' | 'FAULT';
+
+DeviceEvent:
+    'device-event' eventId=EString '{'
+        'device' device=[Device|EString]
+        'module' module=[Module|EString]
+        'eventType' eventType=EventType
+        'timestamp' timestamp=STRING
+        ('account' account=[UserAccount|EString])?
+        'flavor' flavor=[Flavor|EString]
+        'quantity' quantity=INT
+        ('fault' fault=STRING)?
+    '}'
+;
+
+EventType: 'dispenseSucceeded' | 'dispenseFailed' | 'refillConfirmed' | 'faultRaised' | 'faultCleared';
+
+Warning:
+    'warning' warningId=EString '{'
+        'device' device=[Device|EString]
+        ('module' module=[Module|EString])?
+        'type' type=EString
+        'status' status=WarningStatus
+        'message' message=STRING
+        'createdAt' createdAt=STRING
+        'updatedAt' updatedAt=STRING
+    '}'
+;
+
+WarningStatus: 'active' | 'resolved';
+
+RestApi: 'rest-api' name=EString;
+MqttBroker: 'mqtt-broker' name=EString;
+

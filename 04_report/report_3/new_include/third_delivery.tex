@@ -1,0 +1,194 @@
+\chapter{Third Delivery}\label{ch:third-delivery}
+
+\section{RAMDE}
+
+\subsection{Domain Model Updates}
+
+
+The System metamodel shows the real physical components of the dispenser, 
+including locations, users, controllers, sensors, and actuators. On the other 
+hand, the server metamodel focuses on the logical representation 
+of the system, capturing devices, modules, and observations without detailing 
+the physical hardware. The REST API, the MQTT broker , and the BLE contract 
+details are not included in metamodels, these are represented in other grammars 
+and exported in table format, as shown in \secref{sec:comcs:technologies}.
+
+With these changes we think the system is more understandable and accurately 
+represented, with a clear separation between the physical dispenser and the 
+server's logical records.
+
+\clearpage
+\subsubsection{System metamodel}
+Figure~\ref{fig:third:system-grammar} distinguishes the main controller's
+user interface from the hardware that dispenses capsules. Each module
+controller serves one flavor. Its sensors measure weight and detect capsule
+passage, while its actuator moves the servo between the load and release
+positions.
+
+\fullpagefigure{new_include/system_grammar.png}
+  {System metamodel: locations, controllers and hardware components}
+  {fig:third:system-grammar}
+
+\subsubsection{Server metamodel}
+Figure~\ref{fig:third:server-grammar} shows how server records refer to the
+physical system. A device references a main controller, and each registered
+module references its module controller. A weight observation adds a timestamp
+to a sensor reading without duplicating the measured value.
+
+\fullpagefigure{new_include/server_grammar.png}
+  {Server metamodel and references to the system metamodel}
+  {fig:third:server-grammar}
+
+\begin{landscapepage}
+\subsubsection{Starbarks system instance}
+In the example installation in Figure~\ref{fig:third:system-instance}, the
+main controller is in the ground-floor break room. It connects to two modules:
+\texttt{ModuleA} holds espresso capsules and measures 120\,g, while
+\texttt{ModuleB} holds decaf capsules and measures 35\,g.
+
+\fullpagefigure{new_include/system_starbarks.png}
+  {Starbarks dispenser installation and sensor readings}
+  {fig:third:system-instance}
+
+\subsubsection{Starbarks server instance}
+Figure~\ref{fig:third:server-instance} illustrates how the server uses the
+decaf reading. With a unit weight of 10\,g and a sensor tolerance of 0.5\,g,
+the server estimates three capsules remaining. This falls below the threshold
+of five, explaining the active low-stock warning for \texttt{module-02}.
+
+\fullpagefigure{new_include/server_starbarks.png}
+  {Starbarks server records for a successful dispense and a low-stock warning}
+  {fig:third:server-instance}
+\end{landscapepage}
+
+\subsection{State Machines}
+
+The proposed design separates the main controller's operating modes from the
+steps of a user session. The module controller independently verifies each
+physical dispense.
+
+\subsubsection{Main Controller State Machine}
+
+Figure~\ref{fig:third:main-state} shows the Main Controller state machine. 
+The start state is \texttt{Booting}, where the controller waits for 
+initialization to complete. It then transitions to \texttt{Idle}. While idle, 
+the controller runs self-tests, publishes MQTT telemetry, and waits for the authentication of a user card.
+When a card is presented, the controller transitions to \texttt{Working}.
+The notation \texttt{Working : UserSession} identifies the
+submachine detailed in Figure~\ref{fig:third:session-state}. Completing that
+submachine returns the controller to \texttt{Idle}. A failure can interrupt
+any step of the session. Leaving \texttt{Working} clears the session and selection.
+
+On failure, the controller records the active fault and where to resume.
+The diagram uses \emph{operational conditions restored} to describe when
+recovery is possible. In the current firmware, the self-test monitors Wi-Fi
+and BLE readiness. A non-Wi-Fi fault takes priority over a Wi-Fi disconnection.
+The controller accepts a recovery report only if it matches the active fault
+and Wi-Fi is connected, even when the fault affected BLE.
+
+Interrupted work resumes in \texttt{Idle} rather than repeating a dispense.
+If boot finishes while the
+machine is out of service, the recovery target also changes to \texttt{Idle}.
+
+In the model, \texttt{MaintenanceCompleted} returns the controller from
+\texttt{Maintenance} to \texttt{Idle}.
+
+\fullpagefigure{new_include/MainController.state.png}
+  {Main controller operating modes and recovery targets}
+  {fig:third:main-state}
+
+\subsubsection{Module Controller State Machine}
+
+Figure~\ref{fig:third:module-state} shows the Module Controller state machine.
+The controller starts in \texttt{Initializing}, where it prepares the module
+and checks the sensors. If the sensors are ready, it transitions to
+\texttt{Idle} and waits for a dispense request. Otherwise, it enters
+\texttt{Fault}.
+
+When the controller accepts a request, it enters \texttt{Dispensing} and
+operates the release mechanism. Once the movement is complete, it enters
+\texttt{Verifying} to check whether exactly one capsule was released.
+If the sensors confirm this, the controller transitions to
+\texttt{DispenseSucceeded}. If dispensing or verification fails, it
+transitions to \texttt{DispenseFailed}.
+
+After reporting either result, the controller returns to \texttt{Idle} if
+the sensors are ready or enters \texttt{Fault} otherwise. A sensor fault
+can also occur while the controller is idle. In \texttt{Fault}, the
+controller rejects requests until the sensors are ready, then returns
+to \texttt{Idle}.
+
+\fullpagefigure{new_include/ModuleController.state.png}
+  {Module controller actuation, verification and result reporting}
+  {fig:third:module-state}
+
+\subsubsection{User Session State Machine}
+
+Figure~\ref{fig:third:session-state} shows the User Session state machine
+that runs while the Main Controller is in \texttt{Working}. The session
+starts in \texttt{Authenticating}, where the controller checks the user's
+card. If authentication succeeds, the session transitions to
+\texttt{SelectingFlavor}. Otherwise, it reaches the final state,
+\texttt{SessionEnded}, and the Main Controller returns to \texttt{Idle}.
+
+In \texttt{SelectingFlavor}, the user turns the encoder to choose a flavor.
+Presenting another card has no effect. Pressing Cancel returns the session
+to \texttt{Authenticating}, where the controller clears the previous selection
+and waits for a new card.
+
+Pressing OK moves the session to \texttt{Dispensing} if the user has a
+positive balance, the selected module is available and the controller can
+send the request. Otherwise, the controller displays an error and the session
+remains in \texttt{SelectingFlavor}. While dispensing, the controller ignores
+further input. The session returns to \texttt{SelectingFlavor} after either
+outcome, but only a successful dispense reduces the user's balance by one
+capsule.
+
+\fullpagefigure{new_include/UserSession.state.png}
+  {UserSession submachine of the main controller's Working state}
+  {fig:third:session-state}
+
+\section{RTESY}
+
+\subsection{Scheduling}
+To document: changes to real-time tasks, priorities, periods, and deadlines.
+
+\subsection{Concurrency}
+To document: changes to task interactions, synchronization, and shared resources.
+
+\section{COMCS}
+
+No updates to existing documentation for this section.
+
+\section{CSLAB}
+
+\subsection{Hardware Demo}
+To document: the physical prototype layout, including processors, sensors, and
+actuators.
+
+\subsection{Software Demo}
+To document: the demo setup and the basic prototype functionality shown.
+
+\section{CCSAR}
+
+No updates to existing documentation for this section.
+
+\section{Conclusion and Future Work}
+
+For this delivery we focused on updating the documentation considering the 
+provided feedback. RAMDE diagrams were updated to better reflect the current 
+system state and interactions. RTESY documentation was updated to better 
+describe the scheduling and concurrency aspects of the system. Communications
+were not updated and as such there are no changes to report for COMCS.
+Some progress on the assembly implementation of the device driver has been made, 
+but it is not yet complete so no updates can be reported for CCSAR.
+
+Future work will involve:
+
+\begin{itemize}
+  \item RAMDE: Implement code generation from models by generating the REST API from a grammar.
+  \item Improve system performance by tuning task priorities, periods, and deadlines in the RTESY layer.
+  \item Improve physical hardware quality and design, load cell mounting is still problematic.
+  \item Finish implementing the user interface of the Main Controller.
+  \item Conduct some sort of testing with virtual devices or simulations.
+\end{itemize}

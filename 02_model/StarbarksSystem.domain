@@ -1,0 +1,75 @@
+server CapsuleServer {
+    import "Starbarks.system"
+    database CoffeeDB {
+        users {
+            account "demo-admin" {
+                capsuleBudget 10
+                isAdmin true
+                isActive true
+            }
+            account "demo-user" {
+                capsuleBudget 9
+                isAdmin false
+                isActive true
+            }
+        }
+        devices {
+            device "dispenser-01" {
+                name "Main dispenser"
+                controller StarbarksController_001
+                modules { "module-01", "module-02" }
+                connection PRIMARY
+                serviceState ENABLED
+            }
+        }
+        flavors { espresso, decaf }
+        modules {
+            module "module-01" {
+                controller ModuleA
+                lowStockThreshold 5
+                unitWeight 10.0
+                sensorTolerance 0.5
+                verificationIntervalSeconds 60
+                retryLimit 2
+                weight WeightA weightObservedAt "2026-12-17T12:00:00Z"
+                stockState CONFIRMED
+                state IDLE
+            }
+            module "module-02" {
+                controller ModuleB
+                lowStockThreshold 5
+                unitWeight 10.0
+                sensorTolerance 0.5
+                verificationIntervalSeconds 60
+                retryLimit 2
+                weight WeightB weightObservedAt "2026-12-17T12:00:00Z"
+                stockState CONFIRMED
+                state IDLE
+            }
+        }
+        events {
+            device-event "event-01" {
+                device "dispenser-01"
+                module "module-02"
+                eventType dispenseSucceeded
+                timestamp "2026-12-17T11:59:59Z"
+                account "demo-user"
+                flavor decaf
+                quantity 1
+            }
+        }
+        warnings {
+            warning "system-module-02-LOW_STOCK" {
+                device "dispenser-01"
+                module "module-02"
+                type LOW_STOCK
+                status active
+                message "Decaf: 3 capsules remaining"
+                createdAt "2026-12-17T12:00:00Z"
+                updatedAt "2026-12-17T12:00:00Z"
+            }
+        }
+    }
+    rest-api ServerApi
+    mqtt-broker DispenserBroker
+}

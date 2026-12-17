@@ -6,12 +6,12 @@ Invariants and derived values are written in OCL and evaluated by Eclipse OCL th
 
 ```mermaid
 flowchart LR
-    TX["selected metamodel directory/domain.tx"] -->|"ocl/schema.py"| S["schema.json<br/>classes, attributes, references"]
-    M["03_models/*.domain"] -->|"textX"| PM["Python model"]
+    TX["domain/system.tx alone or imported by domain/server.tx"] -->|"ocl/schema.py"| S["schema.json<br/>classes, attributes, references"]
+    M["02_model: .domain or .system"] -->|"textX"| PM["Python model"]
     PM -->|"ocl/export.py"| I["instance.json<br/>objects, links, source locations"]
     S --> J
     I --> J
-    O["selected metamodel directory/domain.ocl"] --> J["tools/ocl-bridge<br/>Eclipse OCL"]
+    O["server.ocl or system.ocl"] --> J["tools/ocl-bridge<br/>Eclipse OCL"]
     J -->|"JSON: violations, derived"| B["ocl/bridge.py"]
     B --> C["ramde check / ramde build"]
 ```
@@ -26,13 +26,12 @@ flowchart LR
 Each DSL opts in by setting `ocl="<name>.ocl"` in its `DSLSpec`. The file is a Complete OCL document whose package name equals the DSL name:
 
 ```ocl
-package cddsl
+package systemdsl
 
-context CapsuleDispenserModel
-inv UniqueServoNames: self.moduleControllers->isUnique(m | m.servo.name)
-
-context ModuleController
-def: verifiesDispense : Boolean = not self.irSensor.oclIsUndefined()
+context SystemDocument
+inv UniqueSensorNames: self.moduleControllers->collect(m | m.components)
+  ->selectByKind(Sensor)->isUnique(s | s.name)
+def: moduleCount : Integer = self.moduleControllers->size()
 
 endpackage
 ```
@@ -64,5 +63,5 @@ ramde health                      # reports whether the bridge jar is found
 Example of a violation (two module controllers with a servo of the same name):
 
 ```text
-03_models/Bad.domain:1:1: CapsuleDispenserModel violates OCL invariant UniqueServoNames
+02_model/Bad.system:1:1: SystemDocument violates OCL invariant UniqueSensorNames
 ```

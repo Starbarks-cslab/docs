@@ -141,6 +141,16 @@ ReqModel MainController
             verificationMethod INSPECTION
             type SUPPORTABILITY
             author "Gabriel, Tiago, Pedro"
+        },
+        Requirement "R_MAIN_0014"
+        {
+            title "Allow Only One Pending Dispense"
+            IF "a dispense request is pending" THEN THE SYSTEM SHALL "not issue another dispense command to any module until the pending request ends.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
         }
     }
     // Risk assessments (likelihood, severity) are drafts: review them.

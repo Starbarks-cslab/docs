@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-DOCS_DIR_NAME = "01_documentation"
 METAMODELS_DIR_NAME = "02_metamodels"
 MODELS_DIR_NAME = "03_models"
 TOOLS_DIR_NAME = "tools"
@@ -52,8 +51,38 @@ def tools_dir() -> Path:
 
 
 def generated_dir() -> Path:
-    """Default output folder for generated diagrams (git-ignored)."""
-    return project_root() / DOCS_DIR_NAME / "generated"
+    """Shared output folder for generated models, documents and simulators."""
+    return project_root() / "generated"
+
+
+def output_base(out_dir: Path, relative: Path | str) -> Path:
+    """Group tool-managed outputs while preserving custom output layouts."""
+    if out_dir.resolve() == generated_dir().resolve():
+        category = {
+            ".protocol": "protocols",
+            ".rest": "protocols",
+            ".requirements": "requirements",
+            ".usecase": "use-cases",
+            ".state": "state-machines",
+        }.get(Path(relative).suffix, "models")
+        out_dir = out_dir / category
+    return out_dir / relative
+
+
+def diagram_base(base: Path, suffix: str) -> Path:
+    if suffix.endswith("_grammar"):
+        root = generated_dir().resolve()
+        resolved = base.resolve()
+        if resolved.is_relative_to(root / "models"):
+            base = root / "metamodels" / resolved.relative_to(root / "models")
+        return base.with_name(suffix.lstrip("."))
+    if not suffix:
+        stem = base.stem.lower()
+        if base.suffix == ".system":
+            return base.with_name(f"system_{stem}")
+        if base.suffix == ".domain":
+            return base.with_name(f"server_{stem.removesuffix('system') or stem}")
+    return Path(f"{base}{suffix}")
 
 
 def workspace_files(model_file: str | os.PathLike | None, pattern: str) -> list[Path]:

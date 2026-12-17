@@ -61,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: model-documentation
-          path: build/site/
+          path: tools/xtext-build-tool/generated/
           if-no-files-found: error
           include-hidden-files: true
 
@@ -104,17 +104,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: model-documentation
-          path: build/site
+          path: tools/xtext-build-tool/generated
       - uses: actions/download-artifact@v4
         with:
           name: report
-          path: build/site/report
+          path: tools/xtext-build-tool/generated/report
       - name: Refresh artifact manifest
         run: make site-manifest
       - name: Package GitHub Pages site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/site/
+          path: tools/xtext-build-tool/generated/
 
   deploy:
     needs: package-pages

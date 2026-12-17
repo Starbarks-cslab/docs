@@ -2,6 +2,7 @@ reference projdsl as req
 
 StateMachineModel:
     'StateMachineModel' name=EString '{'
+        imports*=MachineImport
         'initial' initial=[State|EString]
         'states' '{' states+=State[','] '}'
         ('finals' '{' finals+=[State|EString][','] '}')?
@@ -9,9 +10,14 @@ StateMachineModel:
     '}'
 ;
 
+MachineImport:
+    'import' importURI=STRING
+;
+
 State:
     'State' name=EString
     ('{'
+        ('submachine' submachine=[StateMachineModel|EString])?
         ('entry' entry=EString)?
         ('do' doActivity=EString)?
         ('exit' exit=EString)?

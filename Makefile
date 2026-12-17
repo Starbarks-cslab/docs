@@ -21,8 +21,9 @@ RAMDE := $(VENV_BIN)/ramde
 export PLANTUML_JAR := $(CURDIR)/.cache/plantuml.jar
 METAMODELS_DIR ?= $(CURDIR)/01_metamodels
 MODEL_DIR ?= $(CURDIR)/02_model
-OUT_DIR ?= build/site
-GENERATED_DIR ?= $(CURDIR)/build/report-artifacts
+TOOL_DIR := tools/xtext-build-tool
+GENERATED_DIR ?= $(TOOL_DIR)/generated
+OUT_DIR ?= $(GENERATED_DIR)
 LAYOUT ?= dot
 export USECASE_MODEL_ROOT := $(MODEL_DIR)
 
@@ -31,7 +32,6 @@ export USECASE_MODEL_ROOT := $(MODEL_DIR)
 # Everything: validate the models, build the site outputs and the LaTeX report.
 all: build report
 
-TOOL_DIR := tools/xtext-build-tool
 OCL_BRIDGE_DIR := $(TOOL_DIR)/tools/ocl-bridge
 OCL_BRIDGE_JAR := $(OCL_BRIDGE_DIR)/target/ocl-bridge-0.1.0.jar
 VENV_STAMP := .venv/.installed

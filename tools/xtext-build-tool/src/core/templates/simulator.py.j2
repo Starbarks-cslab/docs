@@ -25,7 +25,7 @@ def main():
     while True:
         print("\nState:", simulator.state)
         details = MODEL["state_details"].get(simulator.state, {})
-        for label in ("entry", "do", "exit"):
+        for label in ("submachine", "entry", "do", "exit"):
             if details.get(label):
                 print("{}: {}".format(label.title(), details[label]))
         if details.get("satisfies"):
