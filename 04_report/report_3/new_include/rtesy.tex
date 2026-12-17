@@ -83,11 +83,11 @@ work and activation, not a separate scheduling policy.
 \end{table}
 
 The WCET symbols represent the maximum \emph{CPU execution time} of one job,
-including the relevant worst-case path, not network or queue waiting time. 
+including the relevant worst-case path, not network or queue waiting time.
 Logging, shared locks, interrupts, the network stacks and other ESP-IDF tasks can also affect timing.
 
 In particular, input and dispatcher jobs can suspend during synchronous network operations;
-the self-test can wait on a full state queue. 
+the self-test can wait on a full state queue.
 
 \paragraph{Theoretical response-time calculation.}
 
@@ -206,11 +206,11 @@ self-tests; several hardware operations remain to be implemented.
 The main controller keeps shared machine state, machine
 configuration and user session data in singletons, protected by mutexes.
 
-The state task processes transitions, fault and recovery events for Booting,
-Idle, Working, Maintenance and Out-of-Service. User-flow phases track login
-and selection and manage the authentication session.
+State task processes state transitions, fault and recovery
+events for Booting, Idle, Working, Maintenance and Out-of-Service. 
+The phases that handle user flow track login and selection handle clearing 
+and settings the authentication singleton.
 
 Module controllers send status through BLE, and the main controller validates it
 and reports status to the server through MQTT and REST. Authentication uses REST, and Wi-Fi
 reconnection and time synchronization are implemented.
-

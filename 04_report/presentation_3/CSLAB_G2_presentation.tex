@@ -9,14 +9,14 @@
 \usepackage{lmodern}
 \usepackage{booktabs}
 \usepackage{array}
-\graphicspath{{../presentation_1/figures/}{../report_3/new_include/}{../report_3/old_include/}{../../03_architecture/main_controller/}}
+\graphicspath{{figures/}{../presentation_1/figures/}{../../03_architecture/main_controller/}{../../build/report-artifacts/}}
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 \title{Smart Coffee Capsules Dispenser}
-\subtitle{CSLAB Group 2 -- Third Delivery}
+\subtitle{CSLAB Group 2 -- Second Delivery}
 \author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
-\date{18 December 2026}
+\date{11 December 2026}
 
 \begin{document}
 
@@ -105,7 +105,7 @@
       \textbf{Priority} & \textbf{Core} \\
     \midrule
     Machine state & Processes state, failure and recovery events & Queue & 7 & Either \\
-    User input & Authenticates cards and creates sessions & Queue & 6 & 0 \\
+    User input & Authenticates cards and creates sessions & Queue & 6 & 1 \\
     Module receiver & Validates BLE status and forwards it & Queue & 5 & 0 \\
     Data dispatcher & Reports machine and module status & Queue / 30\,s & 4 & 0 \\
     Status logging & Logs machine state and reason & Every 1\,s & 3 & 1 \\
