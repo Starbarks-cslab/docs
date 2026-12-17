@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from textx import get_location
 from textx.exceptions import TextXSemanticError
+from textx.scoping.providers import PlainNameImportURI
 
 from ..codegen import StateMachineWebRenderer
 from ..dsl.spec import DSLSpec
@@ -13,13 +14,26 @@ from .ucdsl import QualifiedRequirementScope
 
 def configure(metamodel) -> None:
     metamodel.register_scope_providers({
+        "State.submachine": PlainNameImportURI(search_path=[]),
         "State.satisfies": QualifiedRequirementScope(),
         "Transition.satisfies": QualifiedRequirementScope(),
     })
-    metamodel.register_model_processor(check_model)
+    metamodel.register_obj_processors({"StateMachineModel": check_model})
 
 
-def check_model(model, metamodel) -> None:
+def _check_nesting(model, ancestors=()) -> None:
+    for state in model.states:
+        if state.submachine is None:
+            continue
+        if state.submachine is model or state.submachine in ancestors:
+            raise TextXSemanticError("Recursive submachine reference.", **get_location(state))
+        if state in model.finals:
+            raise TextXSemanticError("A final state cannot invoke a submachine.", **get_location(state))
+        _check_nesting(state.submachine, (*ancestors, model))
+
+
+def check_model(model) -> None:
+    _check_nesting(model)
     seen_states = set()
     for state in model.states:
         if state.name in seen_states:

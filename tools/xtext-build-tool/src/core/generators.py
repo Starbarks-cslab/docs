@@ -4,7 +4,7 @@
     textx generate 04_models/smarthome.usecase --target svg --links vscode -o out/
     textx list-generators
 
-Without ``-o`` the output goes to ``02_documentation/generated`` (not next to the model).
+Without ``-o`` the output goes to ``generated/`` in the build tool directory.
 For whole-project builds and watch mode use the ``ramde`` CLI instead.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from textx import TextXError, generator
 from textx.registration import GeneratorParam
 
 from . import paths
-from .build import write_diagram
+from .plantuml.output import diagram_views, write_plantuml
 from .dsl import DSL_REGISTRY
 from .plantuml import RenderError
 
@@ -27,19 +27,18 @@ _PARAMS = [
 
 def _run(model, output_path, overwrite, links, layout, *, svg: bool) -> None:
     out_dir = Path(output_path) if output_path else paths.generated_dir()
-    base = out_dir / Path(model._tx_filename).name
+    base = paths.output_base(out_dir, Path(model._tx_filename).name)
     suffix = ".svg" if svg else ".puml"
-    target = Path(f"{base}{suffix}")
-    if target.exists() and not overwrite:
-        print(f"-- Not overwriting {target} (use --overwrite)")
-        return
     try:
-        write_diagram(
-            model, base, links=str(links), layout=str(layout), puml=not svg, svg=svg
-        )
+        for view, source in diagram_views(model, base, str(links), str(layout)).items():
+            target = Path(f"{view}{suffix}")
+            if target.exists() and not overwrite:
+                print(f"-- Not overwriting {target} (use --overwrite)")
+                continue
+            write_plantuml(source, view, puml=not svg, svg=svg)
+            print(f"-- Generated {target}")
     except (RenderError, ValueError) as exc:
         raise TextXError(str(exc)) from exc
-    print(f"-- Generated {target}")
 
 
 def _generator_entry_point(spec, target):

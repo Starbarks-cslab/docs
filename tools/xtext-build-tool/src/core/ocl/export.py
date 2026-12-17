@@ -27,6 +27,7 @@ def export_instance(model) -> dict:
     seen: dict = {}
     _walk(model, seen)
     ids = {key: f"o{i}" for i, key in enumerate(seen)}
+    local_types = {cls._tx_fqn for cls in model._tx_metamodel}
     objects, locations = [], {}
     for key, obj in seen.items():
         attrs, refs = {}, {}
@@ -40,7 +41,8 @@ def export_instance(model) -> dict:
             elif value is not None:
                 attrs[attr_name] = value
         objects.append({"id": ids[key], "class": type(obj).__name__, "attrs": attrs, "refs": refs})
-        if get_model(obj) is model:
+        owner = get_model(obj)
+        if owner is model or type(owner)._tx_fqn in local_types:
             loc = get_location(obj)
-            locations[ids[key]] = {"line": loc["line"], "col": loc["col"]}
+            locations[ids[key]] = {"line": loc["line"], "col": loc["col"], "filename": loc["filename"]}
     return {"root": ids[id(model)], "objects": objects, "locations": locations}

@@ -1,0 +1,76 @@
+package systemdsl
+
+context SystemDocument
+inv NonEmptyName: self.name <> ''
+inv ControllersPresent: self.mainControllers->notEmpty() and self.moduleControllers->notEmpty()
+inv UniqueUserIds: self.users->isUnique(u | u.name)
+inv UniqueCardIdentifiers: self.users->isUnique(u | u.cardIdentifier)
+inv UniqueFlavorIds: self.flavors->isUnique(f | f.name)
+inv UniqueMainControllerNames: self.mainControllers->isUnique(c | c.name)
+inv UniqueModuleControllerNames: self.moduleControllers->isUnique(m | m.name)
+inv ModuleControllerNamesDistinctFromMainControllers:
+  self.moduleControllers->forAll(m | self.mainControllers->forAll(c | c.name <> m.name))
+inv UniqueInstallation: self.mainControllers->collect(c | c.moduleControllers)->isUnique(m | m)
+inv UniqueSensorNames: self.moduleControllers->collect(m | m.components)
+  ->selectByKind(Sensor)->isUnique(s | s.name)
+inv UniqueActuatorNames: self.moduleControllers->collect(m | m.components)
+  ->selectByKind(Actuator)->isUnique(a | a.name)
+def: mainControllerCount : Integer = self.mainControllers->size()
+def: moduleCount : Integer = self.moduleControllers->size()
+
+context Building
+inv NonEmptyName: self.name <> ''
+inv NonEmptyBuildingAddress: self.address <> ''
+inv UniqueFloorNames: self.floors->isUnique(f | f.name)
+
+context Floor
+inv NonEmptyName: self.name <> ''
+
+context Room
+inv NonEmptyName: self.name <> ''
+
+context Point
+inv NonEmptyName: self.name <> ''
+
+context User
+inv NonEmptyId: self.name <> ''
+inv NonEmptyDisplayName: self.displayName <> ''
+inv NonEmptyCardIdentifier: self.cardIdentifier <> ''
+
+context Flavor
+inv NonEmptyId: self.name <> ''
+inv NonEmptyDisplayName: self.displayName <> ''
+
+context MainController
+inv NonEmptyName: self.name <> ''
+inv LocationRequired: not self.location.oclIsUndefined()
+inv ExactlyOneReader: self.ioComponents->selectByKind(NFCReader)->size() = 1
+inv ExactlyOneEncoder: self.ioComponents->selectByKind(RotaryEncoder)->size() = 1
+inv ExactlyOneDisplay: self.ioComponents->selectByKind(LCD)->size() = 1
+inv ExactlyOneOkButton: self.ioComponents->selectByKind(Button)->select(b | b.role = 'OK')->size() = 1
+inv ExactlyOneCancelButton: self.ioComponents->selectByKind(Button)->select(b | b.role = 'CANCEL')->size() = 1
+inv UniqueButtonNames: self.ioComponents->selectByKind(Button)->isUnique(b | b.name)
+def: moduleCount : Integer = self.moduleControllers->size()
+
+context ModuleController
+inv NonEmptyName: self.name <> ''
+inv ActiveFlavor: self.flavor.isActive
+inv PositiveCapacity: self.capacity > 0
+inv IrSensorRequired: self.components->selectByKind(Sensor)
+  ->exists(s | s.measures.oclIsKindOf(IrPresence))
+inv WeightSensorRequired: self.components->selectByKind(Sensor)
+  ->exists(s | s.measures.oclIsKindOf(Weight))
+inv AngleActuatorRequired: self.components->selectByKind(Actuator)
+  ->exists(a | a.actuates.oclIsKindOf(ServoAngles))
+
+context ServoAngles
+inv ServoAnglesWithinRange:
+  self.loadDegrees >= 0 and self.loadDegrees <= 180
+  and self.releaseDegrees >= 0 and self.releaseDegrees <= 180
+  and self.loadDegrees <> self.releaseDegrees
+
+context Weight
+inv NonNegativeWeight: self.grams >= 0
+inv NonEmptyName: self.name <> ''
+
+endpackage

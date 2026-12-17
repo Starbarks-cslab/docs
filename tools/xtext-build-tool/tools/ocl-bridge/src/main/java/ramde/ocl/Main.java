@@ -35,7 +35,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 public class Main {
-    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
     private static final Pattern DEF = Pattern.compile("(?m)^\\s*def\\b\\s*\\w*\\s*:\\s*(\\w+)\\s*:");
 
     public static void main(String[] args) throws Exception {
@@ -97,7 +97,7 @@ public class Main {
                     Object value = ocl.evaluate(obj, k.getSpecification().getBodyExpression());
                     v.addProperty("name", defName);
                     boolean plain = value instanceof Number || value instanceof Boolean || value instanceof String;
-                    v.add("value", GSON.toJsonTree(ocl.isInvalid(value) ? null : (plain ? value : String.valueOf(value))));
+                    v.add("value", GSON.toJsonTree(value == null || ocl.isInvalid(value) ? null : (plain ? value : String.valueOf(value))));
                     derived.add(v);
                 } else if ("invariant".equals(k.getStereotype()) && !ocl.check(obj, k)) {
                     v.addProperty("constraint", k.getName());

@@ -1,37 +1,61 @@
 StateMachineModel "Main Controller" {
+    import "UserSession.state"
     initial "Booting"
     states {
-        State "Booting",
-        State "Idle",
-        State "Working",
+        State "Booting" {
+            do "Wait for initialization to complete"
+        },
+        State "Idle" {
+            do "Run self-tests and publish MQTT telemetry"
+        },
+        State "Working" {
+            submachine "UserSession"
+            exit "Clear session and selection"
+        },
         State "Maintenance",
-        State "OutOfService"
+        State "OutOfService" {
+            do "Monitor system readiness"
+        }
     }
     transitions {
         "Booting" -> "Idle"
             trigger "BootComplete",
         "Idle" -> "Working"
-            trigger "WorkStarted",
+            trigger "CardPresented",
         "Working" -> "Idle"
-            trigger "WorkFinished",
+            label "SessionEnded",
         "Idle" -> "Maintenance"
             trigger "MaintenanceRequested",
+        "Maintenance" -> "Idle"
+            trigger "MaintenanceCompleted",
         "Booting" -> "OutOfService"
-            trigger "FailureReported",
+            trigger "FailureReported"
+            effect "resume = Booting",
         "Idle" -> "OutOfService"
-            trigger "FailureReported",
+            trigger "FailureReported"
+            effect "resume = Idle",
         "Working" -> "OutOfService"
-            trigger "FailureReported",
+            trigger "FailureReported"
+            effect "resume = Idle",
         "Maintenance" -> "OutOfService"
-            trigger "FailureReported",
+            trigger "FailureReported"
+            effect "resume = Maintenance",
+        "OutOfService" -> "OutOfService"
+            trigger "BootComplete"
+            guard "resume = Booting"
+            effect "resume = Idle",
+        "OutOfService" -> "OutOfService"
+            trigger "FailureReported"
+            guard "higher priority fault"
+            effect "update active fault",
         "OutOfService" -> "Booting"
             trigger "RecoveryReported"
-            guard "failed before boot completed",
+            guard "operational conditions restored and resume = Booting",
         "OutOfService" -> "Idle"
             trigger "RecoveryReported"
-            guard "failed in Idle or Working",
+            guard "operational conditions restored and resume = Idle",
         "OutOfService" -> "Maintenance"
             trigger "RecoveryReported"
-            guard "failed in Maintenance"
+            guard "operational conditions restored and resume = Maintenance"
     }
 }

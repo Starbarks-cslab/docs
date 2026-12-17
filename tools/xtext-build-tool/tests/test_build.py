@@ -202,17 +202,196 @@ def test_write_diagram_can_skip_puml(tmp_path, monkeypatch):
     assert not Path(f"{base}.puml").exists()
 
 
+def test_domain_rejects_unattached_module_but_allows_device_only_warning(tmp_path):
+    from textx import TextXSemanticError
+    from core.languages import configure_metamodels
+
+    project = Path(__file__).resolve().parents[3]
+    source = tmp_path / "StarbarksSystem.domain"
+    shutil.copy(project / "02_model" / "Starbarks.system", tmp_path)
+    text = (project / "02_model" / source.name).read_text(encoding="utf-8")
+    text = text.replace('"module-01", "module-02"', '"module-02"')
+    before, warning = text.split("warnings {")
+    try:
+        configure_metamodels(project / "01_metamodels")
+        source.write_text(before + "warnings {" + warning.replace("module-02", "module-01"))
+        with pytest.raises(TextXSemanticError, match="not attached"):
+            build_mod.load_model(source)
+        source.write_text(before + "warnings {" + warning.replace('module "module-02"', ""))
+        assert build_mod.load_model(source).database.warnings[0].module is None
+    finally:
+        configure_metamodels(None)
+
+
+def test_domain_event_needs_registered_account_and_keeps_historical_flavor(tmp_path):
+    from textx import TextXSemanticError
+    from core.languages import configure_metamodels
+
+    project = Path(__file__).resolve().parents[3]
+    shutil.copy(project / "02_model" / "Starbarks.system", tmp_path)
+    source = tmp_path / "StarbarksSystem.domain"
+    text = (project / "02_model" / source.name).read_text(encoding="utf-8")
+    try:
+        configure_metamodels(project / "01_metamodels")
+        source.write_text(text.replace("flavor decaf", "flavor espresso"), encoding="utf-8")
+        event = build_mod.load_model(source).database.events[0]
+        assert event.flavor.name == "espresso"
+        assert event.module.controller.flavor.name == "decaf"
+        start = text.index('account "demo-user" {')
+        source.write_text(text[:start] + text[text.index("}", start) + 1:], encoding="utf-8")
+        with pytest.raises(TextXSemanticError, match="demo-user"):
+            build_mod.load_model(source)
+    finally:
+        configure_metamodels(None)
+
+
+def test_domain_rejects_weight_from_another_module(tmp_path):
+    from textx import TextXSemanticError
+    from core.languages import configure_metamodels
+
+    project = Path(__file__).resolve().parents[3]
+    shutil.copy(project / "02_model" / "Starbarks.system", tmp_path)
+    source = tmp_path / "StarbarksSystem.domain"
+    text = (project / "02_model" / source.name).read_text(encoding="utf-8")
+    source.write_text(text.replace("weight WeightA", "weight WeightB"), encoding="utf-8")
+    try:
+        configure_metamodels(project / "01_metamodels")
+        with pytest.raises(TextXSemanticError, match="measured by the attached module"):
+            build_mod.load_model(source)
+    finally:
+        configure_metamodels(None)
+
+
+def test_domain_system_resolves_hardware_and_rejects_duplicate_installation(tmp_path):
+    from textx import TextXSemanticError
+    from core.languages import configure_metamodels
+
+    project = Path(__file__).resolve().parents[3]
+    source = tmp_path / "Starbarks.system"
+    shutil.copy(project / "02_model" / source.name, source)
+    try:
+        configure_metamodels(project / "01_metamodels")
+        system = build_mod.load_model(source)
+        main = system.mainControllers[0]
+        assert main.moduleControllers[1] is system.moduleControllers[1]
+        assert {part.name for part in main.ioComponents} >= {"CardReader", "StatusDisplay"}
+        text = source.read_text(encoding="utf-8")
+        source.write_text(text.replace("ModuleA, ModuleB", "ModuleA, ModuleA"), encoding="utf-8")
+        with pytest.raises(TextXSemanticError, match="Duplicate installed module"):
+            build_mod.load_model(source)
+    finally:
+        configure_metamodels(None)
+
+
+def test_domain_generated_views_split_grammar_and_instance(tmp_path, monkeypatch):
+    from core import paths
+    from core.languages import configure_metamodels
+
+    project = Path(__file__).resolve().parents[3]
+    source = project / "02_model" / "Starbarks.system"
+    monkeypatch.setattr(paths, "generated_dir", lambda: tmp_path)
+    try:
+        configure_metamodels(project / "01_metamodels")
+        result = build_mod.build_file(
+            source, tmp_path, project, links="none", layout="dot", svg=False, ocl_check=False,
+        )
+        assert result.ok, result.error
+        assert set(result.output_paths) == {
+            tmp_path / "models" / "02_model" / "system_starbarks.puml",
+            tmp_path / "metamodels" / "02_model" / "system_grammar.puml",
+        }
+    finally:
+        configure_metamodels(None)
+
+
+def test_domain_views_show_only_direct_references(tmp_path):
+    from core.languages import configure_metamodels
+
+    project = Path(__file__).resolve().parents[3]
+    source = project / "02_model" / "StarbarksSystem.domain"
+    try:
+        configure_metamodels(project / "01_metamodels")
+        result = build_mod.build_file(
+            source, tmp_path, source.parent, links="none", layout="dot", svg=False, ocl_check=False,
+        )
+        assert result.ok, result.error
+        server = (tmp_path / "server_grammar.puml").read_text(encoding="utf-8")
+        instance = (tmp_path / "server_starbarks.puml").read_text(encoding="utf-8")
+        assert "class server.Server" in server
+        assert 'server.Database --> "0..*" system.Flavor: flavors' in server
+        assert "class system." not in server
+        assert "system.User: user" in server
+        assert "system.MainController: controller" in server
+        assert "mainControllers" not in server
+        assert "mainControllers" not in instance
+        assert 'device_0 --> "1" main_0 : controller' in instance
+        assert "system.ModuleController: controller" in server
+        assert 'server.WeightObservation --> "1" system.Weight: weight' in server
+        assert "releaseDegrees" not in server
+        assert 'package "system"' in instance
+        assert "releaseDegrees" not in instance
+        assert 'server.Device --> "0..*" server.Module: modules' in server
+        assert 'server.DeviceEvent --> "0..1" server.UserAccount: account' in server
+        assert 'server.Warning --> "0..1" server.Module: module' in server
+        assert 'server.Module *--> "0..1" server.WeightObservation: observation' in server
+        assert "server.DeviceModule" not in server and "server.Endpoint" not in server
+        assert "device_0 --> module_0 : modules" in instance
+        for table in ("modules", "events", "warnings"):
+            assert f": {table}" in instance
+        source = source.with_name("Starbarks.system")
+        result = build_mod.build_file(
+            source, tmp_path, source.parent, links="none", layout="dot", svg=False, ocl_check=False,
+        )
+        assert result.ok, result.error
+        system = (tmp_path / "system_grammar.puml").read_text(encoding="utf-8")
+        for entity in ("User", "Flavor", "MainController", "ModuleController", "NFCReader", "Button", "LCD", "RotaryEncoder"):
+            assert f"class system.{entity} " in system
+        assert "system.SystemDocument" not in system
+        assert 'system.Building *--> "1..*" system.Floor: floors' in system
+        assert "system.User: users" not in system
+        assert 'system.Floor *--> "1..*" system.Location: locations' in system
+        assert "system.Location <|-- system.Room" in system
+        assert "system.Location <|-- system.Point" in system
+        assert 'system.MainController --> "1" system.Location: location' in system
+        assert 'system.MainController *--> "1..*" system.IoComponent: ioComponents' in system
+        assert "system.User -->" not in system
+        assert "system.IoComponent <|-- system.InputComponent" in system
+        assert "system.IoComponent <|-- system.OutputComponent" in system
+        assert "system.OutputComponent <|-- system.LCD" in system
+        assert 'system.ModuleController --> "1" system.Flavor: flavor' in system
+        assert 'system.ModuleController *--> "1..*" system.Component: components' in system
+        assert "class system.Value " not in system
+        assert "system.Actuation <|-- system.ServoAngles" in system
+        assert "system.Measurement <|-- system.IrPresence" in system
+        assert "system.Measurement <|-- system.Weight" in system
+        assert "system.ServoAngles: angles" not in system
+        for kind, role, target in (("Sensor", "measures", "Measurement"), ("Actuator", "actuates", "Actuation")):
+            assert f"system.Component <|-- system.{kind}" in system
+            assert f"class system.{target} <<abstract>>" in system
+            assert f"system.{kind} *-->  system.{target}: {role}" in system
+        instance = result.puml.read_text(encoding="utf-8")
+        assert "world *--" not in instance
+        assert "building *-- user_" not in instance
+        assert instance.count("<<User>>") == 2
+        assert 'main_0 --> "1" location_0_1 : location' in instance
+        assert instance.count(' --> "1" flavor_') == 2
+        assert "server." not in system and "controller." not in system
+        assert "CardReader" in instance and "releaseDegrees = 90" in instance
+        assert "user_0 -->" not in instance
+        assert "grams = 120.0" in instance and "present = false" in instance
+    finally:
+        configure_metamodels(None)
+
+
 def test_build_file_preserves_relative_folder(tmp_path, monkeypatch):
     src = _touch(tmp_path / "models" / "sub" / "m.usecase")
-    captured = {}
 
     model = type("UCModel", (), {})()
     monkeypatch.setattr(build_mod, "load_model", lambda p: model)
     monkeypatch.setattr(
         plantuml_output,
-        "write_diagram",
-        lambda model, base, **kw: captured.setdefault("base", base)
-        and (Path(f"{base}.puml"), None, None),
+        "diagram_views",
+        lambda model, base, *args: {base: "diagram"},
     )
     out = tmp_path / "out"
     result = build_mod.build_file(
@@ -220,7 +399,7 @@ def test_build_file_preserves_relative_folder(tmp_path, monkeypatch):
         ocl_check=False,
     )
     assert result.ok
-    assert captured["base"] == out / "sub" / "m.usecase"
+    assert result.puml == out / "sub" / "m.usecase.puml"
 
 
 def test_build_file_captures_errors_and_continues(tmp_path, monkeypatch):
@@ -228,7 +407,7 @@ def test_build_file_captures_errors_and_continues(tmp_path, monkeypatch):
     model = type("UCModel", (), {})()
     monkeypatch.setattr(build_mod, "load_model", lambda p: model)
     monkeypatch.setattr(
-        plantuml_output, "write_diagram",
+        plantuml_output, "diagram_views",
         lambda *a, **k: (_ for _ in ()).throw(ValueError("bad model")),
     )
     result = build_mod.build_file(
@@ -246,8 +425,8 @@ def test_build_file_falls_back_to_file_parent(tmp_path, monkeypatch):
     monkeypatch.setattr(build_mod, "load_model", lambda p: model)
     monkeypatch.setattr(
         plantuml_output,
-        "write_diagram",
-        lambda model, base, **kw: (Path(f"{base}.puml"), None, None),
+        "diagram_views",
+        lambda model, base, *args: {base: "diagram"},
     )
     result = build_mod.build_file(
         src.resolve(), tmp_path / "out", tmp_path / "models", links="none", layout="dot", svg=False,

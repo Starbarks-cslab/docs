@@ -1,0 +1,75 @@
+// File scope for name resolution, not a domain entity.
+SystemDocument:
+    'system' name=EString
+    building=Building
+    (users+=User | flavors+=Flavor | moduleControllers+=ModuleController | mainControllers+=MainController)*
+;
+
+Building:
+    'building' name=EString '{'
+        'address' address=STRING
+        floors+=Floor
+    '}'
+;
+
+Floor:
+    'floor' name=EString '{' locations+=Location '}'
+;
+
+Location: Room | Point;
+Room: 'room' name=EString;
+Point: 'point' name=EString;
+
+User:
+    'user' name=EString '{'
+        'displayName' displayName=STRING
+        'cardIdentifier' cardIdentifier=STRING
+    '}'
+;
+
+Flavor:
+    'flavor' name=EString '{'
+        'displayName' displayName=STRING
+        'active' isActive=BOOL
+    '}'
+;
+
+MainController:
+    'main-controller' name=EString '{'
+        'location' location=[Location|EString]
+        ioComponents+=IoComponent
+        'modules' '{' moduleControllers+=[ModuleController|EString][','] '}'
+    '}'
+;
+
+IoComponent: InputComponent | OutputComponent;
+InputComponent: 'input' (NFCReader | RotaryEncoder | Button);
+OutputComponent: 'output' LCD;
+
+NFCReader: 'nfc-reader' name=EString;
+RotaryEncoder: 'rotary-encoder' name=EString;
+Button: 'button' name=EString 'role' role=ButtonRole;
+ButtonRole: 'OK' | 'CANCEL';
+LCD: 'lcd' name=EString;
+
+ModuleController:
+    'module-controller' name=EString '{'
+        'flavor' flavor=[Flavor|EString]
+        'capacity' capacity=INT
+        components+=Component
+    '}'
+;
+
+Component: Sensor | Actuator;
+Sensor: 'sensor' name=EString 'measures' measures=Measurement 'healthy' healthy=BOOL;
+Actuator: 'actuator' name=EString 'actuates' actuates=Actuation;
+
+Measurement: IrPresence | Weight;
+IrPresence: name='infraredPresence' present=BOOL;
+Weight: 'weightGrams' name=EString grams=FLOAT;
+
+Actuation: ServoAngles;
+ServoAngles: name='angleDegrees' 'load' loadDegrees=INT 'release' releaseDegrees=INT;
+
+EString: STRING | ID;
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

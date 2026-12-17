@@ -23,9 +23,10 @@ class Violation:
     cls: str
     line: int
     col: int
+    filename: str | None = None
 
     def format(self, filename: str) -> str:
-        return f"{filename}:{self.line}:{self.col}: {self.cls} violates OCL invariant {self.constraint}"
+        return f"{self.filename or filename}:{self.line}:{self.col}: {self.cls} violates OCL invariant {self.constraint}"
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class Derived:
     value: object
     line: int
     col: int
+    filename: str | None = None
 
 
 @dataclass(frozen=True)

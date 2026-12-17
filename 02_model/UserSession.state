@@ -1,0 +1,41 @@
+StateMachineModel "UserSession" {
+    initial "Authenticating"
+    states {
+        State "Authenticating" {
+            entry "Clear session and selection"
+            do "Wait for a card if needed, then authenticate and refresh modules"
+        },
+        State "SelectingFlavor",
+        State "Dispensing" {
+            do "Ignore input until BLE result"
+        },
+        State "SessionEnded"
+    }
+    finals { "SessionEnded" }
+    transitions {
+        "Authenticating" -> "SessionEnded"
+            trigger "LoginFailed"
+            effect "show error",
+        "Authenticating" -> "SelectingFlavor"
+            trigger "SessionEstablished"
+            effect "select first module",
+        "SelectingFlavor" -> "Authenticating"
+            trigger "Cancel",
+        "SelectingFlavor" -> "SelectingFlavor"
+            trigger "EncoderTurned"
+            effect "move selection",
+        "SelectingFlavor" -> "SelectingFlavor"
+            trigger "OK"
+            guard "no budget, unavailable or queue failed"
+            effect "show error",
+        "SelectingFlavor" -> "Dispensing"
+            trigger "OK"
+            guard "budget positive, module available, BLE request queued",
+        "Dispensing" -> "SelectingFlavor"
+            trigger "DispenseSucceeded"
+            effect "debit one capsule",
+        "Dispensing" -> "SelectingFlavor"
+            trigger "DispenseFailed"
+            effect "keep budget"
+    }
+}

@@ -123,7 +123,9 @@
         element("dispenser").append(text("dt", "Main controller"), text("dd", main.name + " (" + main.deviceId + ")"));
         main.moduleControllers.forEach(module => element("dispenser").append(
           text("dt", "Module controller " + module.name),
-          text("dd", "Capsule " + module.capsule + " (" + module.capsuleType + ", flavor " + module.flavor + ") · Servo " + module.servo +(module.irSensor ? " \u00b7 IR sensor " + module.irSensor : " \u00b7 no IR sensor"))
+          text("dd", ["Flavor " + module.flavor, ...module.components.map(part =>
+            part.name + ("measures" in part ? " measures " + part.measures : " actuates " + part.actuates)
+          )].join(" · "))
         ));
       });
     }
@@ -168,7 +170,7 @@
       const stateDetails = MODEL.state_details[simulator.state] || {};
       const behavior = element("state-behavior");
       behavior.replaceChildren();
-      for (const [label, key] of [["Entry", "entry"], ["Do", "do"], ["Exit", "exit"], ["Satisfies", "satisfies"]]) {
+      for (const [label, key] of [["Submachine", "submachine"], ["Entry", "entry"], ["Do", "do"], ["Exit", "exit"], ["Satisfies", "satisfies"]]) {
         const value = Array.isArray(stateDetails[key]) ? stateDetails[key].join(", ") : stateDetails[key];
         if (value) behavior.append(text("dt", label), text("dd", value));
       }

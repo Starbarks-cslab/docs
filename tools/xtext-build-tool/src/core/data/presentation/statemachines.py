@@ -39,6 +39,8 @@ class StateMachinesPumlRenderer(PumlRenderer):
 
         for state in model.states:
             label = links.label(state, escape(quote_text(state.name)))
+            if state.submachine:
+                label += " : " + escape(quote_text(state.submachine.name))
             fill = "#D5EBE2" if state is model.initial else "#EDF4F1"
             if state.name.casefold() in {"error", "fault", "failure"}:
                 fill = "#F5DEDA"
@@ -60,6 +62,7 @@ class StateMachinesPumlRenderer(PumlRenderer):
             out.append(f'state "{label}" as {aliases[id(state)]}{final_tag} {fill}')
 
         out.append(f"[*] --> {aliases[id(model.initial)]}")
+        loop_labels: dict[str, list[str]] = {}
         for transition in model.transitions:
             parts = [
                 transition.trigger or transition.label,
@@ -78,6 +81,10 @@ class StateMachinesPumlRenderer(PumlRenderer):
                     for wrapped in textwrap.wrap(quote_text(part), width=self.LABEL_WRAP)
                 ]
                 label = escape("\n".join(lines))
+                if transition.source is transition.target:
+                    # Graphviz otherwise routes successive loops through earlier labels.
+                    loop_labels.setdefault(aliases[id(transition.source)], []).append(label)
+                    continue
                 out.append(
                     f'{aliases[id(transition.source)]} --> '
                     f'{aliases[id(transition.target)]} : {label}'
@@ -87,5 +94,7 @@ class StateMachinesPumlRenderer(PumlRenderer):
                     f'{aliases[id(transition.source)]} --> {aliases[id(transition.target)]}'
                 )
 
+        for alias, labels in loop_labels.items():
+            out.append(f"{alias} --> {alias} : " + "\\n\\n".join(labels))
         out.append("@enduml")
         return "\n".join(out)

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .. import paths
 from ..dsl.rendering import RenderRequest
 from . import to_plantuml
 from .common import Links
@@ -43,15 +44,21 @@ def write_plantuml(
     return puml_path, svg_path, png_path
 
 
+def diagram_views(model, base: Path, links: str, layout: str, omit_refines: bool = False) -> dict[Path, str]:
+    from ..dsl import dsl_for_model
+
+    renderer = dsl_for_model(model).renderer
+    if renderer is None:
+        raise ValueError(f"No diagram renderer for {type(model).__name__}")
+    views = renderer.render_views(model, Links(links), layout, omit_refines)
+    return {paths.diagram_base(base, suffix): source for suffix, source in views.items()}
+
+
 class PlantUMLDiagramRenderer:
     def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
-        paths = write_diagram(
-            model,
-            request.target_base,
-            links=request.links,
-            layout=request.layout,
-            svg=request.svg,
-            png=request.png,
-            omit_refines=request.omit_refines,
+        views = diagram_views(model, request.target_base, request.links, request.layout, request.omit_refines)
+        return tuple(
+            path for base, source in views.items()
+            for path in write_plantuml(source, base, svg=request.svg, png=request.png)
+            if path is not None
         )
-        return tuple(path for path in paths if path is not None)

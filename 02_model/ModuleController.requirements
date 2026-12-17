@@ -35,6 +35,16 @@ ReqModel ModuleController
             verificationMethod TEST
             type FUNCTIONALITY
             author "Gabriel, Tiago, Pedro"
+        },
+        Requirement "R_MOD_0004"
+        {
+            title "Confirm Capsule Passage by Infrared Sensor"
+            WHEN "the module controller attempts to dispense one capsule", THE SYSTEM SHALL "report success only if the infrared beam is interrupted exactly once and is clear again when the weight check succeeds.";
+            status DRAFT
+            priority HIGH
+            verificationMethod TEST
+            type FUNCTIONALITY
+            author "Gabriel, Tiago, Pedro"
         }
     }
     // Risk assessments (likelihood, severity) are drafts: review them.

@@ -1,0 +1,58 @@
+system StarbarksSystem
+
+building Porto {
+    address "Rua Dr. Antonio Bernardino de Almeida 431, 4249-015 Porto"
+    floor "Ground floor" {
+        point MainEntrance
+        room BreakRoom
+    }
+    floor "First floor" {
+        point StairLanding
+    }
+}
+
+user "demo-admin" {
+    displayName "Demo Admin"
+    cardIdentifier "CARD-ADMIN-0001"
+}
+
+user "demo-user" {
+    displayName "Demo User"
+    cardIdentifier "CARD-USER-0001"
+}
+
+flavor espresso {
+    displayName "Espresso"
+    active true
+}
+
+flavor decaf {
+    displayName "Decaf"
+    active true
+}
+
+module-controller ModuleA {
+    flavor espresso
+    capacity 15
+    actuator ServoA actuates angleDegrees load 0 release 90
+    sensor LoadCellA measures weightGrams WeightA 120.0 healthy true
+    sensor IRSensorA measures infraredPresence false healthy true
+}
+
+module-controller ModuleB {
+    flavor decaf
+    capacity 15
+    actuator ServoB actuates angleDegrees load 0 release 90
+    sensor LoadCellB measures weightGrams WeightB 35.0 healthy true
+    sensor IRSensorB measures infraredPresence false healthy true
+}
+
+main-controller StarbarksController_001 {
+    location BreakRoom
+    input nfc-reader CardReader
+    input rotary-encoder FlavorSelector
+    input button OkButton role OK
+    input button CancelButton role CANCEL
+    output lcd StatusDisplay
+    modules { ModuleA, ModuleB }
+}

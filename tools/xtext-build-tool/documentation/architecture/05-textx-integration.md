@@ -66,4 +66,4 @@ sequenceDiagram
     G-->>U: "-- Generated <target>"
 ```
 
-Behavioural differences from `ramde build`: output defaults to `01_documentation/generated/` (not next to the model), refuses to overwrite unless `--overwrite`, wraps renderer failures into `TextXError`, and emits only the requested format.
+Like `ramde build`, textX writes to `generated/` under the tool root by default. It refuses to overwrite unless `--overwrite`, wraps renderer failures into `TextXError`, and emits only the requested format.

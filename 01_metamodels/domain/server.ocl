@@ -1,0 +1,78 @@
+package cddsl
+
+context Server
+inv NonEmptyName: self.name <> ''
+inv ServerNameDistinct: self.database.devices->forAll(d | d.controller.name <> self.name)
+
+context Database
+inv UniqueFlavorIds: self.flavors->isUnique(f | f.name)
+inv UniqueUserIds: self.users->isUnique(a | a.user.name)
+inv RegisteredFlavors: self.modules->forAll(m | self.flavors->includes(m.controller.flavor)) and
+  self.events->forAll(e | self.flavors->includes(e.flavor))
+inv HasActiveAdmin: self.users->exists(u | u.isAdmin and u.isActive)
+inv UniqueDeviceIds: self.devices->isUnique(d | d.deviceId)
+inv UniqueDeviceControllers: self.devices->isUnique(d | d.controller)
+inv UniqueModuleIds: self.modules->isUnique(m | m.moduleId)
+inv UniqueModuleControllers: self.modules->isUnique(m | m.controller)
+inv UniqueAttachments: self.devices->collect(d | d.modules)->isUnique(m | m)
+inv UniqueEventIds: self.events->isUnique(e | e.eventId)
+inv UniqueWarningIds: self.warnings->isUnique(w | w.warningId)
+
+context Warning
+inv WarningAttachmentExists: self.module.oclIsUndefined() or self.device.modules->includes(self.module)
+
+context DeviceEvent
+inv EventAttachmentExists: self.device.modules->includes(self.module)
+inv ValidEventPayload:
+  (self.eventType = 'dispenseSucceeded' and not self.account.oclIsUndefined() and self.quantity = 1) or
+  (self.eventType = 'dispenseFailed' and not self.account.oclIsUndefined() and self.quantity = 0) or
+  (self.eventType = 'refillConfirmed' and self.account.oclIsUndefined() and self.quantity > 0) or
+  ((self.eventType = 'faultRaised' or self.eventType = 'faultCleared') and
+    self.account.oclIsUndefined() and self.quantity = 0)
+
+context UserAccount
+inv NonNegativeBudget: self.capsuleBudget >= 0
+def: canDispense : Boolean = self.isActive and self.capsuleBudget > 0
+
+context Device
+inv CorrectController: self.modules->forAll(m | self.controller.moduleControllers->includes(m.controller))
+inv NonEmptyDeviceId: self.deviceId <> ''
+inv NonEmptyName: self.name <> ''
+def: acceptsRequests : Boolean =
+  self.serviceState = 'ENABLED' and (self.connection = 'PRIMARY' or self.connection = 'FALLBACK')
+
+context WeightObservation
+inv NonNegativeWeight: self.weight.grams >= 0
+inv NonEmptyObservationTime: self.weightObservedAt <> ''
+
+context Module
+inv NonEmptyModuleId: self.moduleId <> ''
+inv NonNegativeThreshold: self.lowStockThreshold >= 0
+inv PositiveCapsuleWeight: self.unitWeight > 0
+inv WeightToleranceBelowCapsuleWeight:
+  self.sensorTolerance >= 0 and self.sensorTolerance < self.unitWeight
+inv PositiveVerificationInterval: self.verificationIntervalSeconds > 0
+inv NonNegativeRetryLimit: self.retryLimit >= 0
+inv ConfirmedStockNeedsWeight: self.stockState = 'CONFIRMED' implies not self.observation.oclIsUndefined()
+inv FaultMakesStockUncertain: self.state = 'FAULT' implies self.stockState <> 'CONFIRMED'
+def: flavorId : String = self.controller.flavor.name
+def: estimatedStock : Integer =
+  if self.observation.oclIsUndefined() or self.unitWeight <= 0 then null
+  else ((self.observation.weight.grams - self.sensorTolerance).max(0.0) / self.unitWeight).floor()
+  endif
+def: lowStock : Boolean = self.stockState = 'CONFIRMED' and self.estimatedStock <= self.lowStockThreshold
+
+inv WeightMeasuredByModule: self.observation.oclIsUndefined() or
+  self.controller.components->selectByKind(Sensor)->exists(s | s.measures = self.observation.weight)
+inv LowStockThresholdWithinCapacity: self.lowStockThreshold < self.controller.capacity
+inv StockWithinCapacity: self.estimatedStock.oclIsUndefined() or self.estimatedStock <= self.controller.capacity
+def: sensorsAvailable : Boolean =
+  self.controller.components->selectByKind(Sensor)->exists(s | s.measures.oclIsKindOf(Weight))
+  and self.controller.components->selectByKind(Sensor)->exists(s | s.measures.oclIsKindOf(IrPresence))
+  and self.controller.components->selectByKind(Sensor)->forAll(s | s.healthy)
+inv IdleModuleSensorsAvailable: self.state = 'IDLE' implies self.sensorsAvailable
+def: availableForDispense : Boolean =
+  self.state = 'IDLE' and self.stockState = 'CONFIRMED' and self.estimatedStock > 0
+  and self.sensorsAvailable
+
+endpackage

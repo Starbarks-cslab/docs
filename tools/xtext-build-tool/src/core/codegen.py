@@ -34,6 +34,7 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
     } for item in state_model.transitions]
     state_details = {
         state.name: {
+            "submachine": state.submachine.name if state.submachine else "",
             "entry": state.entry or "",
             "do": state.doActivity or "",
             "exit": state.exit or "",
@@ -44,29 +45,34 @@ def generate_source(state_model, domain_model=None, *, target="cli") -> str:
     }
     dispenser = None
     if domain_model is not None:
-        if type(domain_model).__name__ != "CapsuleDispenserModel":
-            raise ValueError("Expected a CapsuleDispenserModel")
+        if type(domain_model).__name__ != "Server":
+            raise ValueError("Expected a server domain model")
+        system, = domain_model._tx_loaded_models
         dispenser = {
-            "name": domain_model.name,
-            "buildingAddress": domain_model.buildingAddress,
-            "server": domain_model.server.name,
+            "name": system.name,
+            "buildingAddress": system.building.address,
+            "server": domain_model.name,
             "mainControllers": [
                 {
-                    "name": main.name,
-                    "deviceId": main.deviceId,
+                    "name": device.controller.name,
+                    "deviceId": device.deviceId,
                     "moduleControllers": [
                         {
                             "name": module.name,
-                            "capsule": module.capsule.name,
-                            "capsuleType": module.capsule.type,
-                            "flavor": module.capsule.flavor.name,
-                            "servo": module.servo.name,
-                            "irSensor": module.irSensor.name if module.irSensor is not None else None,
+                            "flavor": module.flavor.name,
+                            "components": [
+                                {"name": part.name,
+                                 "measures": "weightGrams" if hasattr(part.measures, "grams") else part.measures.name,
+                                 "healthy": part.healthy}
+                                if hasattr(part, "measures")
+                                else {"name": part.name, "actuates": part.actuates.name}
+                                for part in module.components
+                            ],
                         }
-                        for module in main.moduleControllers
+                        for module in device.controller.moduleControllers
                     ],
                 }
-                for main in domain_model.mainControllers
+                for device in domain_model.database.devices
             ],
         }
     data = {

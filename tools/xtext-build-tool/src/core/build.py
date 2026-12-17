@@ -8,7 +8,7 @@ from typing import Callable, Iterable
 
 from textx import TextXError, metamodel_for_file
 
-from . import ocl
+from . import ocl, paths
 from .documents import DocumentBuildError
 from .dsl import DSL_REGISTRY
 from .dsl.rendering import RenderRequest
@@ -76,7 +76,7 @@ def build_file(
             rel_parent = path.parent.relative_to(base_dir)
         except ValueError:
             rel_parent = Path()
-        base = out_dir / rel_parent / path.name  # e.g. smarthome.usecase -> smarthome.usecase.svg
+        base = paths.output_base(out_dir, rel_parent / path.name)
         if model is None:
             model = load_model(path)
         spec: DSLSpec | None = next(
