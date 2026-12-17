@@ -14,6 +14,17 @@
 
 ![](./main_controller/Main_Controller_Architecture.png)
 
+Task sequence overviews used in the report:
+
+- [State manager](./main_controller/Overview_State_Manager.puml) ([PNG](./main_controller/Overview_State_Manager.png))
+- [User input](./main_controller/Overview_User_Input.puml) ([PNG](./main_controller/Overview_User_Input.png))
+- [Module receiver](./main_controller/Overview_Module_Receiver.puml) ([PNG](./main_controller/Overview_Module_Receiver.png))
+- [Data dispatcher](./main_controller/Overview_Data_Dispatcher.puml) ([PNG](./main_controller/Overview_Data_Dispatcher.png))
+- [Self-test](./main_controller/Overview_Self_Test.puml) ([PNG](./main_controller/Overview_Self_Test.png))
+- [Status logging](./main_controller/Overview_Status_Logging.puml) ([PNG](./main_controller/Overview_Status_Logging.png))
+
+Existing diagrams:
+
 - [Architecture source](./main_controller/Main_Controller_Architecture.puml)
 - [Startup flow](./main_controller/Main_Controller_Startup.puml) ([PNG](./main_controller/Main_Controller_Startup.png))
 - [Card authentication flow](./main_controller/Main_Controller_User_Input.puml) ([PNG](./main_controller/Main_Controller_User_Input.png))

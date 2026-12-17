@@ -1,0 +1,17 @@
+@startuml Overview_Module_Receiver
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+title Module receiver
+
+participant "BLE" as Ble
+participant "Module receiver" as Receiver
+participant "Data queue" as Queue
+
+loop On each queued BLE status
+  Ble -> Receiver: module status
+  Receiver -> Receiver: parse and validate
+  opt Status is valid and can be timed
+    Receiver -> Queue: enqueue status
+  end
+end
+@enduml

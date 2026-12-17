@@ -1,0 +1,16 @@
+@startuml Overview_Self_Test
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+title Self-test
+
+participant "Self-test task" as Test
+participant "Wi-Fi / BLE" as Network
+participant "State manager" as Manager
+
+loop Every 10 seconds
+  Test -> Network: check readiness / reconnect Wi-Fi
+  opt Failure or recovery
+    Test -> Manager: report event
+  end
+end
+@enduml

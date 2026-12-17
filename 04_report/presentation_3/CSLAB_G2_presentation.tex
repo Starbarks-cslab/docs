@@ -1,0 +1,211 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{beaver}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\graphicspath{{../presentation_1/figures/}{../report_3/new_include/}{../report_3/old_include/}{../../03_architecture/main_controller/}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Smart Coffee Capsules Dispenser}
+\subtitle{CSLAB Group 2 -- Third Delivery}
+\author{Gabriel Rocha \and Pedro Chaves \and Tiago Barros}
+\date{18 December 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+  \vspace{-1.5em}
+  \begin{center}
+    \includegraphics[height=0.3\textheight]{starbarks.png}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Outline}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{enumerate}
+      \item Domain model and machine states
+      \item REST server and data management
+      \item Main and module controllers
+      \item Assembly driver
+      \item Dashboard and remaining work
+    \end{enumerate}
+  \end{columns}
+\end{frame}
+
+\section{Domain model and state machine}
+
+\begin{frame}{Domain model}
+  \begin{columns}[T]
+    \column{0.62\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{CapsuleDispenser.capsuledomain.png}
+    \column{0.38\textwidth}
+    \small
+    \begin{itemize}
+      \item Dispensers, flavor modules and shared user budgets.
+      \item Stock, sensor, servo and dispense rules are checked as model
+            constraints.
+      \item Model grammars and constraints are validated in the RAMDE workflow.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Controller state machines}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \centering
+    \textbf{Main controller}\\[0.5em]
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{MainController.state.png}
+    \column{0.5\textwidth}
+    \centering
+    \textbf{Module controller}\\[0.5em]
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{ModuleController.state.png}
+  \end{columns}
+\end{frame}
+
+\section{REST authentication server}
+
+\begin{frame}{REST authentication server}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \begin{itemize}
+      \item C++ REST service backed by SQLite.
+      \item Card-based user and administrator access; device reports use a
+            per-device key.
+      \item Manage users, budgets, devices, flavors and module settings.
+      \item Record operation events and warning transitions.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \begin{itemize}
+      \item Real-time snapshots and warnings for the dashboard.
+      \item MQTT publishes server health and device-change notifications.
+      \item Controllers currently send status and events through REST; the
+            server does not yet consume their MQTT reports.
+      \item API documentation and automated tests are included.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\section{Real-Time System (RTESY)}
+
+\begin{frame}{ESP32-S3: main controller taskset}
+  \small
+  \begin{tabular}{@{}L{0.19\textwidth}L{0.34\textwidth}L{0.22\textwidth}cc@{}}
+    \toprule
+    \textbf{Task} & \textbf{Responsibility} & \textbf{Activation} &
+      \textbf{Priority} & \textbf{Core} \\
+    \midrule
+    Machine state & Processes state, failure and recovery events & Queue & 7 & Either \\
+    User input & Authenticates cards and creates sessions & Queue & 6 & 0 \\
+    Module receiver & Validates BLE status and forwards it & Queue & 5 & 0 \\
+    Data dispatcher & Reports machine and module status & Queue / 30\,s & 4 & 0 \\
+    Status logging & Logs machine state and reason & Every 1\,s & 3 & 1 \\
+    Self-test & Checks Wi-Fi and BLE; reports failures & Every 10\,s & 2 & 1 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small The serial mock input driver is optional; authentication and reporting use
+  the service layer rather than a separate service dispatcher task.
+\end{frame}
+
+\begin{frame}{ESP32-C3: module controller}
+  \begin{itemize}
+    \item FreeRTOS task queues and periodic scheduling are in place.
+    \item Advertises a BLE status service and sends periodic indications to the
+          main controller.
+    \item Wi-Fi recovery and UTC timestamps are implemented for the status path.
+    \item Weight, infrared and servo operations still use placeholders; physical
+          peripheral integration remains.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Main controller architecture}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Architecture.png}
+\end{frame}
+
+\begin{frame}{Startup sequence}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Startup.png}
+\end{frame}
+
+\begin{frame}{User input and card authentication}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_User_Input.png}
+\end{frame}
+
+\begin{frame}{Data dispatcher and status reporting}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Data_Dispatcher.png}
+\end{frame}
+
+\begin{frame}{Periodic self-test}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Self_Test.png}
+\end{frame}
+
+\begin{frame}{Periodic status logging}
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Main_Controller_Status_Logging.png}
+\end{frame}
+
+\begin{frame}{RTESY video}
+  \centering
+  \vfill
+  \href{https://youtu.be/EUI_k2o4v8Q}{\Large Watch the video on YouTube}
+  \vfill
+\end{frame}
+
+\section{Assembly drivers}
+
+\begin{frame}{Assembly drivers}
+  \begin{itemize}
+    \item An initial RISC-V assembly routine reads the ESP32-C3 infrared sensor
+          input and returns whether an obstacle is detected.
+    \item The routine currently lives in a standalone project; integration into
+          the module-controller firmware remains future work.
+  \end{itemize}
+\end{frame}
+
+\section{Dashboard and remaining work}
+
+\begin{frame}{Dashboard and real-time monitoring}
+  \begin{itemize}
+    \item Administrator tools for users, capsule budgets, flavors, devices and
+          module settings.
+    \item Live device and module status combines REST snapshots with MQTT
+          notifications.
+    \item Stock estimates, current warnings, event history and activity charts
+          help operators see what is happening.
+    \item Stale or incomplete readings are identified instead of shown as
+          confirmed values.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What remains}
+  \begin{itemize}
+    \item Connect the module's load cell, servo and infrared sensor; replace
+          placeholder readings with measured results.
+    \item Finish the main controller's LCD/LED updates and module self-tests.
+    \item Integrate the assembly sensor routine and verify end-to-end dispensing
+          with real hardware.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \begin{center}
+    {\Huge Questions?}\\[2em]
+    \includegraphics[height=0.5\textheight]{starbarks.png}
+  \end{center}
+\end{frame}
+
+\end{document}

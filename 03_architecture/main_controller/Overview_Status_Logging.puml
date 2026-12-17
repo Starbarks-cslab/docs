@@ -1,0 +1,14 @@
+@startuml Overview_Status_Logging
+!include Main_Controller_Diagram_Style.puml
+hide footbox
+title Status logging
+
+participant "Status logger" as Logger
+participant "Machine / user state" as State
+participant "Console" as Console
+
+loop Every 1 second
+  Logger -> State: read snapshots
+  Logger -> Console: log status
+end
+@enduml
