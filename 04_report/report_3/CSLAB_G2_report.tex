@@ -16,7 +16,8 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 % Keep the accepted second-delivery text without its review markup.
-\usepackage[final]{changes}
+\newcommand{\added}[1]{#1}
+\newcommand{\replaced}[2]{#1}
 \newenvironment{newcontent}{}{}
 \newcommand{\newcontentrestofpage}{\par}
 

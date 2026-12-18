@@ -1,9 +1,8 @@
 \subsection{ESP32-S3: Main Controller Taskset}\label{sec:third:rtesy:s3}
 
-The implemented ESP32-S3 tasks are summarized in Table~\ref{tab:third:rtesy:s3}.
-Logging and networking run on different cores. Future display updates are planned
-for the logging core, allowing state updates to proceed while the system renders,
-without waiting for HTTP requests or packet processing.
+Table~\ref{tab:third:rtesy:s3} lists the ESP32-S3 tasks.
+Logging and networking run on different cores; future display updates will
+run on the logging core.
 
 \begin{table}[H]
   \centering
@@ -40,14 +39,10 @@ without waiting for HTTP requests or packet processing.
 
 \subsubsection{Main Controller: Timing Analysis}
 
-Table~\ref{tab:third:rtesy:s3-timing} describes application tasks created by the
-main controller. The core and priority assignments come from
-\texttt{main/task\_config.h} and \texttt{main/main.c}.
-
-The scheduler is preemptive and fixed-priority. Core affinity restricts where
-a task may run; the state manager has no affinity and may execute on either
-core. The algorithm column describes each task's own
-work and activation, not a separate scheduling policy.
+Table~\ref{tab:third:rtesy:s3-timing} shows the task timing model.
+Core and priority assignments come from
+\texttt{main/\allowbreak task\_config.h} and \texttt{main/\allowbreak main.c}.
+Scheduling is preemptive and fixed-priority. The state manager can run on either core.
 
 \begin{table}[H]
   \centering
@@ -60,105 +55,137 @@ work and activation, not a separate scheduling policy.
                   >{\raggedright\arraybackslash}p{0.43\linewidth}@{}}
     \toprule
     \textbf{Task} & \textbf{Core} & \textbf{Priority} & \textbf{WCET} &
-      \textbf{Activation and algorithm} \\
+      \textbf{Activation and work} \\
     \midrule
-    State manager & Either & 7 & $C_{\mathrm{state}}$: unknown &
+    State manager & Either & 7 & Unknown &
       Wait for a state event; apply the transition or fault/recovery rules. \\
-    User input & 0 & 6 & $C_{\mathrm{input}}$: unknown &
+    User input & 0 & 6 & 2\,ms &
       Wait for input; authenticate, update the selection or submit a mock dispense. \\
-    Module receiver & 0 & 5 & $C_{\mathrm{recv}}$: unknown &
+    Module receiver & 0 & 5 & 1\,ms &
       Wait for BLE data; parse and validate it, then enqueue status. \\
-    Data dispatcher & 0 & 4 & $C_{\mathrm{dispatch}}$: unknown &
+    Data dispatcher & 0 & 4 & 2\,ms &
       Wait for status or a 30\,s timeout; publish status via MQTT and REST. \\
-    Status logging & 1 & 3 & $C_{\mathrm{log}}$: unknown &
+    Status logging & 1 & 3 & 1\,ms &
       Every 1\,s, read snapshots and log them; use \texttt{xTaskDelayUntil}. \\
-    Self-test & 1 & 2 & $C_{\mathrm{test}}$: unknown &
+    Self-test & 1 & 2 & 2\,ms &
       Every 10\,s, check Wi-Fi and BLE, report faults or recovery, and attempt Wi-Fi reconnection; use \texttt{xTaskDelayUntil}. \\
-    Mock input (optional) & 1 & 5 & $C_{\mathrm{mock}}$: unknown &
+    Mock input (optional) & 1 & 5 & Unknown &
       Read serial input, parse commands and enqueue input events. \\
-    Test tunnel (optional) & 0 & 5 & $C_{\mathrm{tunnel}}$: unknown &
+    Test tunnel (optional) & 0 & 5 & Unknown &
       Relay a network request until the connection closes. \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The WCET symbols represent the maximum \emph{CPU execution time} of one job,
-including the relevant worst-case path, not network or queue waiting time.
-Logging, shared locks, interrupts, the network stacks and other ESP-IDF tasks can also affect timing.
+The WCET values are theoretical assumptions, not measured bounds. They describe
+CPU time per job, excluding network and queue waits. The dispatcher's 2\,ms
+applies to each module or machine report.
 
-In particular, input and dispatcher jobs can suspend during synchronous network operations;
-the self-test can wait on a full state queue.
-
-\paragraph{Theoretical response-time calculation.}
+\paragraph{Theoretical response times}
+The following examples use the table's WCETs and ignore blocking,
+interrupts, scheduler overhead and tasks outside each example.
 
 \paragraph{Core 1}
-Consider the two periodic tasks on core~1. For this example, assume logging
-needs at most 1\,ms of CPU time and self-test needs at most 2\,ms. These are
-example values, not measured or proven WCETs. Also assume each task must
-finish before its next period, higher-priority tasks can interrupt lower-priority
-tasks, and there are no other tasks, blocking, release delays, interrupts,
-scheduler overhead or overruns.
-
-Logging has higher priority, so it finishes in 1\,ms. Self-test can be
-interrupted by logging. Its response time $R_{\mathrm{test}}$, in milliseconds,
-is calculated as:
+Logging runs every 1\,s and self-test every 10\,s, with deadlines equal to
+their periods. Logging has higher priority and can interrupt self-test.
+The response times, calculated in milliseconds, are:
 \[
  R_{\mathrm{log}}=1\,\mathrm{ms},\qquad
  R_{\mathrm{test}}=2+\left\lceil
  \frac{R_{\mathrm{test}}}{1000}\right\rceil 1=3\,\mathrm{ms}.
 \]
-Together, the tasks use $1/1000+2/10000=0.0012$ (0.12\%) of one core in
-this example, and both finish before their assumed deadlines. We plan to add
-display updates to the status logging task, so this figure does not predict
-future CPU use; the added work will need its own timing analysis.
+Their utilization is $1/1000+2/10000=0.0012$ (0.12\%).
+Both finish before their assumed deadlines.
 
 \paragraph{Core 0}
-For an illustrative calculation, assume user input needs 2\,ms at most once
-per second and the module receiver needs 1\,ms at most once per second. Assume
-the dispatcher needs 2\,ms for each module report, at most once per second,
-and 2\,ms for each machine report, every 30 seconds. These execution times and
-event rates are hypothetical, not measured bounds or configured limits. Under
-the same simplified assumptions as above, the CPU utilization is
+Assume at most one input event and one module report per second,
+plus one machine report every 30\,s. These arrival rates are hypothetical.
+The utilization is:
 \[
  U_0=\frac{2}{1000}+\frac{1}{1000}+
      \frac{2}{1000}+\frac{2}{30000}
      \approx 0.00507\quad (0.507\%).
 \]
-If one job of each kind is ready at the same time and no other work arrives,
-the higher-priority input and receiver finish after 2\,ms and 3\,ms.
-Both dispatcher jobs then finish within 7\,ms of that release. This is a
-simplified batch example; it ignores the dependency between receiving and
-dispatching module status, as well as network waits.
+If all four jobs are ready together and no more work arrives, input finishes
+after 2\,ms, the receiver after 3\,ms, and both dispatcher jobs by 7\,ms.
+This batch example ignores the dependency between receiving and dispatching status.
 
-Neither example proves that the real system meets deadlines: the state
-manager can run on either core, and optional development tasks, system tasks
-and blocking are excluded. Event-driven tasks have no specified arrival limits
-or deadlines, and their queue and network delays are not bounded here. Real
-WCETs, arrival rates, blocking and interference must be established before
-calculating actual utilization or response-time bounds.
+These examples do not prove real deadlines: actual WCETs, arrival limits,
+waiting times and interference have not been established.
 
-\paragraph{Task overviews}
+\paragraph{Measured scheduling evidence}
+ESP-IDF SystemView recorded task switches and interrupts on both cores over USB.
+Our visualizer replays the saved trace. Figures~\ref{fig:third:rtesy:trace-1s}
+and~\ref{fig:third:rtesy:trace-100ms} show the five-minute recording
+(297.153\,s decoded) at 60\,s.
+Blue is core~0, orange core~1, and pink interrupts. Trace overflows and
+instrumentation overhead limit the timing results.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\linewidth]{../../03_architecture/main_controller/Overview_State_Manager.png}\par\smallskip
-  \includegraphics[width=0.82\linewidth]{../../03_architecture/main_controller/Overview_User_Input.png}
+  \includegraphics[width=0.68\linewidth,height=0.42\textheight,keepaspectratio]{new_include/s3_task_timeline_1s.png}
+  \caption{Recorded ESP32-S3 scheduling: one-second window ending at 60\,s.}
+  \label{fig:third:rtesy:trace-1s}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\linewidth,height=0.42\textheight,keepaspectratio]{new_include/s3_task_timeline_100ms.png}
+  \caption{The same persisted trace: 100\,ms detail ending at 60\,s.}
+  \label{fig:third:rtesy:trace-100ms}
+\end{figure}
+
+\paragraph{Theoretical and recorded comparison}
+For the same task groups, the trace recovered 16.609\,ms of CPU time on core~0
+and 73.060\,ms on core~1 over 297.153\,s.
+Table~\ref{tab:third:rtesy:comparison} divides these totals by the recording duration,
+excluding interrupts and other system tasks. Overflows make the recorded shares
+incomplete; they cannot validate the assumed WCETs.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Theoretical utilization and recorded CPU share of the example tasks}
+  \label{tab:third:rtesy:comparison}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.08\linewidth}
+                  >{\raggedright\arraybackslash}p{0.44\linewidth}
+                  >{\raggedright\arraybackslash}p{0.18\linewidth}
+                  >{\raggedright\arraybackslash}p{0.18\linewidth}@{}}
+    \toprule
+    \textbf{Core} & \textbf{Tasks} & \textbf{Theory (\%)} & \textbf{Recorded (\%)} \\
+    \midrule
+    0 & User input, module receiver and data dispatcher & 0.507 & 0.0056 \\
+    1 & Status logging and self-test & 0.120 & 0.0246 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \textbf{State manager}\par\smallskip
+  \includegraphics[width=0.65\linewidth,height=0.27\textheight,keepaspectratio]{../../03_architecture/main_controller/Overview_State_Manager.png}\par\smallskip
+  \textbf{User input}\par\smallskip
+  \includegraphics[width=0.65\linewidth,height=0.27\textheight,keepaspectratio]{../../03_architecture/main_controller/Overview_User_Input.png}
   \caption{State manager and user input task overviews}
   \label{fig:third:rtesy:s3-overview-input}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\linewidth]{../../03_architecture/main_controller/Overview_Module_Receiver.png}\par\smallskip
-  \includegraphics[width=0.82\linewidth]{../../03_architecture/main_controller/Overview_Data_Dispatcher.png}
+  \textbf{Module receiver}\par\smallskip
+  \includegraphics[width=0.65\linewidth,height=0.27\textheight,keepaspectratio]{../../03_architecture/main_controller/Overview_Module_Receiver.png}\par\smallskip
+  \textbf{Data dispatcher}\par\smallskip
+  \includegraphics[width=0.65\linewidth,height=0.27\textheight,keepaspectratio]{../../03_architecture/main_controller/Overview_Data_Dispatcher.png}
   \caption{Module receiver and data dispatcher task overviews}
   \label{fig:third:rtesy:s3-overview-data}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.82\linewidth]{../../03_architecture/main_controller/Overview_Self_Test.png}\par\smallskip
-  \includegraphics[width=0.82\linewidth]{../../03_architecture/main_controller/Overview_Status_Logging.png}
+  \textbf{Self-test}\par\smallskip
+  \includegraphics[width=0.65\linewidth,height=0.27\textheight,keepaspectratio]{../../03_architecture/main_controller/Overview_Self_Test.png}\par\smallskip
+  \textbf{Status logging}\par\smallskip
+  \includegraphics[width=0.65\linewidth,height=0.27\textheight,keepaspectratio]{../../03_architecture/main_controller/Overview_Status_Logging.png}
   \caption{Self-test and status logging task overviews}
   \label{fig:third:rtesy:s3-overview-periodic}
 \end{figure}
@@ -166,10 +193,8 @@ calculating actual utilization or response-time bounds.
 \needspace{18\baselineskip}
 \subsubsection{ESP32-C3: Module Controller Taskset}\label{sec:third:rtesy:c3}
 
-The implemented ESP32-C3 module-controller tasks are detailed in
-Table~\ref{tab:third:rtesy:c3}. They provide the scheduling and message-flow
-scaffolding for sensor reads, dispensing, verification, status publication and
-self-tests; several hardware operations remain to be implemented.
+Table~\ref{tab:third:rtesy:c3} lists the ESP32-C3 tasks.
+Scheduling and message flow are implemented; several hardware operations remain placeholders.
 
 \begin{table}[H]
   \centering
@@ -203,14 +228,45 @@ self-tests; several hardware operations remain to be implemented.
 
 \subsubsection{Implementation Progress}
 
-The main controller keeps shared machine state, machine
-configuration and user session data in singletons, protected by mutexes.
+The main controller uses an identity mutex for its machine snapshot and observed
+modules, and a request mutex to serialize HTTP operations. Machine state, user
+authentication data and BLE routing/command state use short ESP-IDF critical
+sections. The state task handles transitions, faults and recovery; the input
+task handles login and selection.
 
-State task processes state transitions, fault and recovery
-events for Booting, Idle, Working, Maintenance and Out-of-Service. 
-The phases that handle user flow track login and selection handle clearing 
-and settings the authentication singleton.
+Table~\ref{tab:third:rtesy:mutexes} lists mutexes and critical-section locks
+used by the controller firmware. Server, test-only and vendored-library locks
+are excluded.
 
-Module controllers send status through BLE, and the main controller validates it
-and reports status to the server through MQTT and REST. Authentication uses REST, and Wi-Fi
-reconnection and time synchronization are implemented.
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Controller mutexes and critical-section locks}
+  \label{tab:third:rtesy:mutexes}
+  \begin{tabular}{@{}
+      >{\raggedright\arraybackslash}p{0.24\linewidth}
+      >{\raggedright\arraybackslash}p{0.19\linewidth}
+      >{\raggedright\arraybackslash}p{0.47\linewidth}@{}}
+    \toprule
+    \textbf{Lock} & \textbf{Type} & \textbf{Protected state or use} \\
+    \midrule
+    \texttt{identity\_lock} & FreeRTOS mutex &
+      Main controller's current machine snapshot and observed module IDs. \\
+    \addlinespace
+    \texttt{request\_lock} & FreeRTOS mutex &
+      Serializes main-controller HTTP API requests and the optional test-tunnel lifecycle. \\
+    \addlinespace
+    \texttt{state\_lock} & ESP-IDF critical section &
+      Main-controller state snapshot and recorded failure reasons. \\
+    \addlinespace
+    \texttt{auth\_lock} & ESP-IDF critical section &
+      Main-controller authenticated user and remaining capsule count. \\
+    \addlinespace
+    \texttt{status\_lock} & ESP-IDF critical section &
+      BLE module routes and in-progress dispense command state. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Module status arrives over BLE and is validated before publication through
+MQTT and REST. Authentication, Wi-Fi reconnection and time synchronization are implemented.
