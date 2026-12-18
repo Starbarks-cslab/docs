@@ -1,23 +1,25 @@
 # Single dispenser
 
-One column of capsules lying on their side, held by their rims in two rails. A rocker on the servo releases the lowest one. The rails, the rocker and the servo all hang from the load cell, so the whole column is weighed.
+Use [bottom-cell](export/bottom-cell) for the current rails, rocker, carrier and plate. The scripts, FreeCAD assembly, preview and simulation use this design. [Top-cell](export/top-cell) preserves the earlier STL set with its own rails, servo clamp, stand and tray. Do not mix the two sets. Rebuilding only writes bottom-cell parts.
 
-![The module from the front, from the back and from the side, and the mechanism up close](preview.png)
+The whole dispenser stands on a horizontal load cell at the bottom. Only the small rear-stepped plate touches the table. The cell's front end carries the upright, electronics, rails, servo, rocker, lid and capsules. The exit is open to the table.
+
+![Front, back, side and close-up of the load cell between fixed plate and weighed carrier](preview.png)
 
 | Source | Tool | Output |
 |---|---|---|
 | `params.py` | none | every dimension of the module, in millimetres, and the rules they must satisfy |
-| `build.py` | [FreeCAD](https://www.freecad.org) 1.1 | `dispenser.FCStd` for the FreeCAD GUI, and one STL per part in `export/` |
-| `preview.py` | MuJoCo, numpy | `preview.png`, from the files in `export/` |
+| `build.py` | [FreeCAD](https://www.freecad.org) 1.1 | `dispenser.FCStd` for the FreeCAD GUI, and one STL per part in `export/bottom-cell/` |
+| `preview.py` | MuJoCo, numpy | `preview.png`, from the files in `export/bottom-cell/` |
 
-This folder shares no code with [`../02_dual`](../02_dual). The simulation in [`../../../controllers/simulation`](../../../controllers/simulation) reads the same `params.py` (`rail.py`).
+This folder shares no code with [`../02_dual`](../02_dual). The simulation in [`../../07_simulation`](../../07_simulation) reads the same `params.py` (`rail.py`).
 
 This model replaces the earlier one in this folder (a tube over a sliding plate). With the capsule as measured, capsules standing in a tube lean on each other and that design released one capsule in only 43% to 68% of simulated cycles.
 
 ## How it works
 
 0. **Loading:** capsules are dropped in at the top of the rails, body to the front, rim in the grooves.
-1. **Rest:** the lowest capsule's rim stands on the rocker's shelf: 26 mm wide, 5.5 mm thick, with a shallow hollow across its top (40 mm radius, the ends 2.2 mm higher than the middle) so the rim stays centred. The others stand on it, rim on rim. The grooves are drawn 2.5 mm wide and print about 0.5 mm narrower; a rim is 1.5 mm thick, so two rims cannot stand side by side. If their rolled edges overlap a little where two capsules meet, the second rim sits slightly lower; the horns pass 3.7 mm under it, so they still find the gap. The rim has 1.0 mm of play front to back in the groove (about 0.5 mm as printed). The lips reach 3.4 mm in from the groove bottoms and cover 2.8 mm of each rim. The foil base bulges about 2 mm out of the rim's face; the front of the back wall is hollow for it: one shallow arc across the whole width, from groove bottom to groove bottom, 2.7 mm deep in the middle, which leaves 0.5 mm behind the belly. No flat strip or edge is left beside it, so a rim touches the wall only at its two outer edges (about 0.2 mm behind the nominal face). The inside follows the capsule with curves: the groove ends are rounded with a 0.75 mm radius, so the curve starts close to the corner, like the rim's rolled edge, and the lips have no tip of their own: their inner face is the start of the guard's wall, so the inside is one smooth surface from the groove to the viewing slot, with only the lip's back edge rounded (1.25 mm) where the rim slides.
+1. **Rest:** the lowest capsule's rim stands on the rocker's shelf: 26 mm wide, 5.5 mm thick, with a shallow hollow across its top (40 mm radius, the ends 2.2 mm higher than the middle) so the rim stays centred. The others stand on it, rim on rim. The grooves are drawn 2.2 mm wide and print about 0.5 mm narrower; a rim is 1.5 mm thick, so two rims cannot stand side by side. If their rolled edges overlap a little where two capsules meet, the second rim sits slightly lower; the horns pass 3.7 mm under it, so they still find the gap. The groove bottoms are 0.6 mm from the rim each side (about 0.35 mm as printed). The lips reach 3.4 mm in from the groove bottoms and cover 2.8 mm of each rim. The foil base bulges about 2 mm out of the rim's face; the front of the back wall is hollow for it: one shallow arc across the whole width, from groove bottom to groove bottom, 2.7 mm deep in the middle, which leaves 0.5 mm behind the belly. No flat strip or edge is left beside it, so a rim touches the wall only at its two outer edges (about 0.2 mm behind the nominal face). The inside follows the capsule with curves: the groove ends are rounded with a 0.75 mm radius, so the curve starts close to the corner, like the rim's rolled edge, and the lips have no tip of their own: their inner face is the start of the guard's wall, so the inside is one smooth surface from the groove to the viewing slot, with only the lip's back edge rounded (1.25 mm) where the rim slides.
 2. **Release:** the servo turns the rocker 13° forward. Two horns go in under the second rim and the shelf pulls back: the lowest capsule slides down out of the grooves and the horns hold the rest. Seen from the front each horn fills part of the curved wedge between the lowest two rims, between 12.5 and 17.6 mm from the centre line: its top edge is an arc that follows the second rim, its bottom edge an arc that follows the lowest rim, and the two meet in a thin rounded tip (1.2 mm) pointing to the centre, where the rims touch. The outer end is straight, 11.4 mm tall, with its two corners cut 1 mm flat. On their way in the horns pass at least 1.8 mm from both rims along their whole length, so two rims whose rolled edges overlap a little do not block them; the stack then settles 6 mm onto the top edges, which carry the rim along their length. Their front face leans back, so that swung it stands upright 0.8 mm short of the lips.
 3. **Return:** the servo turns back. The shelf returns, the horns withdraw out of the groove, and the stack drops from the horns onto the shelf.
 
@@ -25,22 +27,20 @@ This model replaces the earlier one in this folder (a tube over a sliding plate)
 
 | Part | Printed | What it is |
 |---|---|---|
-| `rails` | yes | Back wall, two grooves with lips, and the guard, as one channel 250 mm tall. On its back: two posts in the middle for the servo, the rocker's two bearings on small ears either side (a block with a hole on the right, a saddle on the left, seen from the front), a block that sits on the free end of the load cell, a holder each side of the exit for the sensor's two LEDs, a gutter up each side for their wires, and a cable eye each side of the load-cell block. Openings in the back wall let the shelf and the horns through. |
+| `rails` | yes | Back wall, rim grooves, guard, servo posts, rocker bearings, LED holders, gutters and cable eyes. A 40 mm tall T key slides into the carrier. |
+| `servo_clamp` | yes | Removable rear strap across the case, in addition to the two sideways tab screws. Use the bottom-cell strap, not the earlier top-cell part. |
 | `rocker` | yes | A plate behind the back wall with the shelf at the bottom and two horns at the top. The servo sits in the middle of it: the plate is a frame with an opening round the servo's case, tabs and posts, a slot for the gear boss, and a hub on a web at its left edge (seen from behind), with a pocket for the servo's own plastic arm. It is held on its axis at both sides: a stub on the end of the hub runs in the saddle, and a boss on the other side bar takes the pivot screw. |
-| `servo_clamp` | yes | A strap, 10 x 35 x 3 mm, across the back of the servo's case, screwed into the two posts from behind. It holds the servo in the forks. |
-| `stand_base` | yes | Base plate, 14 mm thick, with two dovetail grooves at the back and holes for the tray's pegs. |
-| `stand_wall` | yes | Back wall, with two dovetail tenons underneath (it slides onto the base from behind) and a dovetail groove down its front, open at the top. On its back, a frame for the breadboard; on its top, the comb the cables cross through. |
-| `stand_arm` | yes | Short arm under the fixed end of the load cell, with a dovetail on its back that slides down the wall's groove and rests on its closed bottom end. |
-| `tray` | yes | Catches the dispensed capsule on the base. Low front to take it out. Two pegs locate it in the base. |
+| `stand_base` | yes | Flat 10 mm plate with a 6 mm raised rear seat. Two recessed M4 heads clear the table. |
+| `carrier` | yes | Weighed upright with a gusseted shoe on the front end of the cell, closed-bottom T slot, cable comb and flat rear face. |
 | `lid` | yes | Cap over the top of the rails, so the top capsule cannot be lifted out. Its plate and skirt follow the rails' outline, tapered guard included. Optional. |
 | `rails_test` | yes | A 10 mm piece of the rails, with solid walls. Print it first and slide a capsule through it to check the grooves. |
-| `rails_bottom` | yes | The bottom 78 mm of the rails, from the exit up to 2 mm under the load cell: the shelf and horn openings, the servo's posts, the rocker's two bearings, the LED holders and the gutters. Print it to try the rocker, the servo and the LEDs on before printing the whole rails. It holds two capsules. It has no load-cell block, so hold it in the hand or in a vice. |
-| `servo` | no | MG90S (MF90) behind the back wall, its case centred on the rails inside the rocker's plate, shaft pointing left (seen from behind). Its single arm, screwed on the shaft, sits in the pocket in the rocker's hub; tabs screwed to the two posts. |
+| `rails_bottom` | yes | Bottom 78 mm of the rails, stopping 2 mm below the key. Hold this two-capsule sample by hand to try the rocker, servo and LEDs. |
+| `servo` | no | Miuzei 9G metal-gear servo behind the back wall, shaft pointing left (seen from behind). Its single arm sits in the rocker's hub; the tabs seat against the posts. |
 | `ir_sensor` | no | The two LEDs of the HW-201 IR module, taken off its board: one in a holder on each side of the exit, facing each other. |
-| `electronics` | no | On the back of the stand's wall: the breadboard, with the ESP32-C3, the HX711 amplifier and the IR module's board on it. Drawn as blocks. |
-| `load_cell` | no | 10 kg bar (75 x 12.65 x 12.65), behind the rails. Fixed end on the stand's arm (2 x M4 from below); free end under the block on the rails (2 x M4 from above). |
+| `electronics` | no | Breadboard on the carrier with the ESP32-C3, HX711 and IR board. Drawn as blocks. |
+| `load_cell` | no | Horizontal 10 kg bar (75 x 12.65 x 12.65). Rear end bolted from below to the plate; front end bolted from above to the carrier. |
 
-The breadboard is stuck on the back of the stand's wall, in a printed frame. See Electronics and cables.
+The load cell is the only structural connection between the plate and the carrier.
 
 ## Printing
 
@@ -49,50 +49,74 @@ All parts fit a 256 x 256 x 256 mm bed. PLA, 0.4 mm nozzle, 0.2 mm layers. Use 3
 | Part | Print it | Supports | Volume (cm3) |
 |---|---|---|---|
 | `rails_test` | standing, as exported; draft settings are fine (0.28 mm layers, 2 walls, 10% infill), but keep the outer walls at normal speed | none | |
-| `servo_clamp` | flat on its back | none | |
 | `rails_bottom` | standing, as exported, with the settings meant for the rails (the fits are what it tests) | only under the servo posts and the two bearings on the back | 29 |
-| `rails` | standing, as exported (250.4 mm tall) | only under the servo posts, the two bearings, the load-cell block and the two cable eyes on the back (paint them on, or use tree supports from the build plate) | 91 |
-| `rocker` | lying on the back face of the arm (the face away from the shelf), with a brim | under the hub only, which reaches 4 mm behind the arm | 7 |
-| `stand_base` | flat, on its bottom face, grooves facing up (their sides lean in 15°, which prints without supports) | none | 181 |
-| `stand_wall` | lying on its front (the flat front face of the wall and tenons on the bed), the breadboard's frame facing up | none | 119 |
-| `stand_arm` | standing on its top face (the face the load cell sits on), dovetail pointing up | none | 9 |
+| `rails` | standing, as exported (250.4 mm tall); use solid infill locally at the two insert posts | under the servo posts, bearings, T key and cable eyes; keep supports out of the insert bores | 120 |
+| `rocker` | back of arm towards bed, with a brim | check support under the frame, hub and raised rear crossbar | 8 |
+| `servo_clamp` | rotate onto the broad 9 x 39.79 mm face, holes vertical, solid infill | none | 1 |
+| `stand_base` | flat bottom on bed, as exported; use reinforced settings below | none; inspect the two counterbore bridges | 68 |
+| `carrier` | upright as exported, brim; keep the small contact face on the bed | under the overhanging deck, not in the T slot | 183 |
 | `screw_m4x16`, `screw_m4x14` | 2 of each, standing on the head (slot down), 0.08-0.12 mm layers, 100% infill, slow outer walls; print a few spares | none | |
-| `tray` | on its floor, as exported | none | 15 |
 | `lid` | upside down, plate on the bed | none | 9 |
 
-The parts are solid: open lattices saved little print time on these thin walls. They are still in `build.py`; set `lighten = True` in `params.py` to cut them again (diamond holes in the lid and tray, trusses in the stand's base and wall; the rails stay solid).
+**Structural parts:** start with dry PLA, 8 perimeters and 10 top/bottom layers. Print the small plate solid. Use 40% gyroid for the carrier with a solid modifier through the shoe and gussets. Inspect the web between the 9 mm counterbores and remove any support remnants. Reject rocking, warped or uneven mating faces. Test the T slot and key fit before mounting the cell.
 
 ## Hardware
 
 | | Qty | Where |
 |---|---|---|
-| M4 x 16 screw | 2 | stand arm into the fixed end of the load cell, from below (printed: `screw_m4x16`, or steel) |
-| M4 x 14 screw | 2 | rails' block into the free end of the load cell, from above (printed: `screw_m4x14`, or steel) |
-| M3 x 8 screw | 2 | the strap behind the servo, into the inserts in the posts |
-| M3 heat-set insert | 2 | in the back ends of the servo's posts (holes 4.0 mm wide and 7.2 mm deep, for inserts 4.6 mm over the knurls and 5.7 mm long: check yours and change `servo_clamp_pilot_d` and `servo_insert_depth`) |
+| M4 x 16 screw | 2 | plate into the fixed end of the load cell, from below (printed: `screw_m4x16`) |
+| M4 x 14 screw | 2 | carrier into the free end of the load cell, from above (printed: `screw_m4x14`) |
+| M2 x 6 self-tapping screw | 2 | servo tabs to the posts (supplied with the servo) |
+| M3 x 16 screw | 2 | rear strap, 16 mm under head, head up to 6 mm diameter and 3 mm tall |
+| M3 heat-set insert | 2 | 5 mm outside diameter, 4 mm long, open through thread; one per post |
 | M2 x 8 self-tapping screw | 1 | across the rocker's pocket, behind the blade of the servo's arm |
 | servo's single arm and its screw | 1 | supplied with the servo |
-| M2 x 12 screw and M2 nut | 1 | the rocker's pivot: through the bearing block on the rails, held by the nut in the block's slot; its end runs 5.7 mm into the boss on the rocker's side bar, which turns on it |
+| M3 x 12 screw | 1 | the rocker's pivot: through the bearing block on the rails into the boss on the rocker's side bar |
 | 2-wire lead, about 35 cm | 2 | from the IR board to each LED |
 
 ## Printed screws
 
-`screw_m4x16` and `screw_m4x14` are M4 cheese-head screws with a slot for a 2.5 x 0.4 x 75 mm flat screwdriver. The thread is drawn at 3.9 mm (M4 is 4.0) because printed threads come out fat; the slot is drawn 1.2 mm wide because the printer makes slots narrower. Each goes 6 mm into the load cell. The load cell sits 4 mm clear of the rails' back wall and of the stand's wall, so a screwdriver with a handle up to 18 mm across reaches all four screws straight on (`build.py` checks this).
+`screw_m4x16` and `screw_m4x14` are printed M4 cheese-head screws. Use a 2.5 x 0.4 mm flat blade with a 75 mm shaft (3 mm diameter, handle up to 18 mm). The model allows 6 mm thread engagement. Check the actual threads, hole depth, 10 mm hole spacing and 20 mm lands. Try a printed screw in each end without forcing it.
 
-PLA threads are weak: turn them in by hand until snug and stop; do not torque them. If one strips or the slot chews up, use a steel M4 screw of the same length.
+PLA threads and layer bonds are weak and can creep. Tighten gently by hand only until seated. Replace damaged screws and reject a joint that loosens or rocks. The 10 kg rating is **not** a rating of the printed assembly.
+
+## Servo fit check before printing the full rails
+
+The [Miuzei 9G listing](https://www.amazon.es/dp/B0D7ZW6LSW) identifies the part, but an official dimensioned drawing for this ASIN was not verified. The CAD uses the physical measurements below. Depth is along the shaft, starting at the flat case bottom opposite the arm.
+
+| Dimension (mm) | Previous CAD | Revised CAD |
+|---|---:|---:|
+| Case width × length × depth | 11.71 × 22.6 × 22.4 | 12.2 × 22.5 × 22.65 |
+| Bottom to raised plastic housing | 28.20 | 28.23 |
+| Bottom to bare spindle tip | 32.32 | 32.44 |
+| Bottom to fitted arm face | 34.25 | 34.40 |
+| Tab thickness | 2.5 assumed | 3.0 |
+| Bottom to tab face resting on post | 15.6 assumed | **18.0 provisional** |
+
+The 21 mm reading is interpreted as the distance to the far face of the tab, giving 21 minus 3 = 18 mm to the seating face. This moves both post faces 2.4 mm toward the arm. The 27.7 mm hole spacing is still nominal, with ±0.6 mm slots; the ambiguous 28.28 mm reading was not used for hole spacing.
+
+Print **`rails_bottom`, `rocker` and `servo_clamp` together** as a fit test. With the servo unpowered, seat both tabs flat, check the arm sits naturally in the pocket and check steps 5–7 below without forcing the mechanism. The flat case end should have about 1.1 mm clearance throughout the stroke. If it rubs, measure from that flat end to the **near** wing face, set `servo_tab_from_bottom` in `params.py` to that value and rebuild. The slot adjustment is up/down, not along the shaft.
+
+### Rear strap
+
+Use the revised rocker with the taller posts. Its raised crossbar clears the upper post. The strap is 3 mm thick with two 3.4 mm holes on 31.645 mm centres. Both rear holes are offset away from the M2 slots. Keep the side screws at **M2 x 6**; their pilots are now 4 mm deep.
+
+Before installing the servo, check your insert maker's pilot specification. The model assumes **4.4 mm diameter x 4.6 mm deep** for the knurled section (`servo_insert_bore` in `params.py`), then a 3.4 mm clearance bore for the remaining screw length. Test on the short print first. Set the inserts flush from behind and let them cool. Check for displaced plastic in the threads and the deeper bore.
+
+After step 7, **before sliding the rails into the carrier**, place the strap across the back of the servo. Keep the wire outside it. Start both M3 x 16 screws from behind and tighten alternately just until the case is held. The posts are recessed 0.2 mm from the case; do not bend the strap to close that gap. Check free travel again. The screw tips have 1 mm nominal clearance with the strap against the case.
 
 ## Assembly
 
 1. Print `rails_test` and slide a capsule (rim in the grooves) through it. It should fall freely. If it sticks, fix the printer's XY dimensional accuracy before printing the rails. Then print `rails_bottom` and try the rocker, the servo, the pivot screw and the LEDs on it (steps 5 to 7 below work on it as on the whole rails).
-2. Screw the load cell's fixed end to the stand's arm (2 x M4 x 16 from below), with the arrow on the bar pointing down. The arm is a loose piece, so the screwdriver reaches easily.
-3. Slide the arm, with the load cell on it, down the groove in the front of the wall until it rests on the groove's bottom end.
-4. Slide the stand's wall onto the base from behind, tenons in the grooves, until it stops against the closed front ends. The dovetails hold it down; the module's weight keeps it from sliding back. If the fit is tight, sand the tenons' sides; if it is loose, a drop of glue holds it.
+2. Clear the counterbores. Check that both printed screw heads fit and that the plate lies flat.
+3. Place the fixed end on the raised rear seat, arrow down in use. Start both M4 x 16 screws from underneath before seating them alternately. Neither head should touch the table.
+4. Rest the carrier shoe on the front land. Fit both M4 x 14 screws from above **before installing the rails**. Check the 6 mm air gaps above and below the middle of the bar.
 5. Unsolder the two LEDs from the IR board and solder a 2-wire lead of about 35 cm to each, keeping the polarity. Push each LED into its holder from outside until its flange meets the holder (a drop of glue if it is loose), and press its wires into the gutter on that side.
 6. Set the servo to its rest angle. Press its single arm onto the shaft so that it will point straight down when the servo is mounted (the splines only allow steps of about 15°: take the nearest and correct the rest angle in software), and fasten it with the servo's own screw. Then bring the servo into the rocker from behind, through the opening in the plate: the arm's sleeve slides into the slot in the hub and its blade lies against the front wall of the pocket below it. Put the M2 x 8 screw in from the hub's outer end, across the pocket behind the blade.
-7. Bring the servo and the rocker in together from behind: the shelf and the horns go into their openings in the back wall, the posts come through the opening in the plate, and each tab slides into the fork of its post (between the post and the cheek beside it) until it stops. No screw goes through the tabs. Lay the `servo_clamp` strap across the back of the case, inside the opening in the plate, and drive the two M3 x 8 screws through it into the inserts in the posts, straight in from behind, until the strap bears on the case. (Melt the two M3 inserts into the back ends of the posts beforehand, flush with the ends, with a soldering iron at about 220 °C for PLA.) The rocker passes 0.6 mm from the posts, the case, the strap and its screw heads. The stub on the hub drops into the saddle as the rocker goes in. Then drop the M2 nut into the slot in the back of the bearing block on the other side, put the M2 x 12 screw through the block and the nut from outside and tighten it: the nut holds it in the block, and its plain end reaches into the hole in the boss on the rocker, which turns on it. The rocker must swing freely.
-8. Screw the rails onto the free end of the load cell (2 x M4 x 14 from above), before the lid goes on.
-9. Put the tray on the base, pegs in the holes. Load capsules from the top, body to the front, and put the lid on.
-10. Stick the breadboard in its frame on the back of the stand's wall and route the cables (see Electronics and cables).
+7. Bring the servo and the rocker in together from behind: the shelf and the horns go into their openings in the back wall, the posts come through the opening in the plate, and the tabs lie against the posts. Screw the tabs to the posts; the screws run sideways, so reach them at an angle through the opening in the plate. The holes are slots, so you can slide the servo up or down until the rocker swings without touching anything (it passes 0.6 mm from the posts and the case). The stub on the hub drops into the saddle as the rocker goes in. Then put the M3 x 12 pivot screw through the bearing block on the other side and turn it into the boss on the rocker until its head just touches the block, and back it off a quarter turn: the rocker must swing freely.
+8. Support the carrier by hand. Lower the key into the open top of its track until seated on the stop. Do not force it or lift the unit by the rails; the key is gravity retained.
+9. Stick the breadboard to the carrier and route the cables. Leave the drop path open.
+10. Fit the lid and tare with empty rails. Remove the lid, load capsules body to the front and replace the lid.
 
 
 ## Guard
@@ -113,33 +137,32 @@ The HW-201 module's emitter and receiver are taken off the board and face each o
 
 ## Electronics and cables
 
-The breadboard is stuck by its adhesive back on the back of the stand's wall, 4 mm below the top. A printed frame locates it: a ledge under it and a rail up each side of its lower half. The ESP32-C3 goes at the bottom of the breadboard with its USB socket down (25 mm of room under it for the plug). The HX711 and the IR module's board go on the breadboard above it.
+Centre the breadboard on the flat rear face of the weighed carrier, 4 mm below the top of the wall, and attach it with double-sided tape. Mount the ESP32-C3 at the bottom with its USB socket down, HX711 and IR board above.
 
-All cables cross from the weighed parts to the stand at one place, the comb on top of the stand's wall:
+Route the servo and LED wires over the key to the carrier comb:
 
 | Cable (left and right as seen from the front) | Route on the rails | Comb slot (from behind, left to right) |
 |---|---|---|
 | right LED | gutter up the right side, right eye | 1 |
 | servo | up behind the rocker, right eye | 2 |
-| load cell | straight from the cell | 3 |
+| load cell | slack loop from fixed rear end directly to HX711 | unused (3) |
 | left LED | gutter up the left side, left eye | 4 |
 
-- **Gutters:** a channel 2.6 mm wide up each side of the rails, from the bottom to 4 mm below the load cell, open to the front with a narrowed mouth. Press the LED's two wires in from the front.
-- **Eyes:** one each side of the load-cell block, 8 x 7 mm, with a 1.6 mm slit at the back to press wires in. The servo's plug (about 8 x 3 mm) goes through the opening.
-- **Comb:** four slots 5 mm wide and 6 mm deep on the back half of the wall's top. The teeth have heads that narrow each mouth to 3 mm, so a cable is pressed in from above or slid in from the back and stays. The arm's dovetail still goes in from above, in front of the comb.
+- **Gutters:** 2.6 mm wide, ending 4 mm below the key. Press the LED wires in from the front.
+- **Eyes:** one each side of the key, 8 x 7 mm, with a 1.6 mm slit at the back. The servo plug fits through the opening.
+- **Comb:** four slots 5 mm wide and 6 mm deep on the carrier, with 3 mm mouths.
 - From the comb the cables go down the back of the wall to the breadboard, a few centimetres below.
 
-Between the eyes and the comb the cables hang over the load cell, about 90 mm. Leave them slack there: a taut cable pulls on the weighed side and changes the reading.
+Leave flexible loops in the cell lead and external USB lead. A taut cable or a wire trapped against the fixed plate can change the reading. Check that moving each lead slightly does not shift the settled tare.
 
-The simulation draws the cables along this route (`cables()` in `controllers/simulation/rail.py`), and the USB cable out to the side. They are pictures only: they do not collide and carry no force.
+The simulation draws the cables along this route (`cables()` in `07_simulation/rail.py`), and the USB cable out to the side. They are pictures only: they do not collide and carry no force.
 
 ## Weighing
 
-The stand touches only the fixed end of the load cell. Rails, rocker, servo and capsules are all on the free end, so friction between the rims and the grooves is an internal force and does not change the reading.
+The plate supports the rear 20 mm of the bar. The front 20 mm carries the entire upper assembly. A released capsule leaves the weighed assembly immediately.
 
-- The reading is the tare (rails, rocker, lid, servo, the two LEDs: about 67 g at the density in `params.py`) plus 6 g per capsule.
+- Nominal tare including electronics and carrier: 220 g at the model density, plus 6 g per capsule. Re-tare the finished print; actual infill, hardware and wiring change these estimates.
 - Read it at rest, after a release has settled.
-- The servo's and the LEDs' cables also hang from the weighed side: leave them slack between the eyes and the comb so they do not pull.
 
 ## Checks (last build)
 
@@ -147,35 +170,33 @@ The stand touches only the fixed end of the load cell. Rails, rocker, servo and 
 
 - The dimensions are consistent (`Params.check()`).
 - No two parts overlap, with the rocker tested at six positions along its swing. It passes 0.8 mm from the edges of its openings.
-- The weighed parts touch only the load cell and stay 34 mm clear of the stand. The stand is 145 mm tall, with a base as thick as its wall (14 mm).
-- **Nose tilt.** The grooves hold a capsule only by its rim, and the lips cover the rim over a height of 19.5 mm (the rim's chord at the lips' edge). How far the nose can drop is the rim's front-to-back play in the groove over that height. The hollow for the foil bellies in the back wall now stops at the lips' edges (25 mm wide, starting 3 mm inside the lips' edges, and 1.5 mm deep in the middle; the foil's belly is drawn 2.0 mm, so a full belly presses lightly on the wall), so behind the lips the back of the groove is flat. With the hollow across the whole width, as it was, the back of the groove was 0.9 mm deeper at the lips' edges and the nose could drop about 5°. The groove was then also narrowed from 2.5 to 2.2 mm as drawn. Now the nose can drop 0.6° if the groove prints 1.7 mm wide and 2.1° if it prints the full 2.2 mm (`nose_tilt_deg()` in `params.py`). That leaves the 1.5 mm rim 0.2 to 0.7 mm of play: check with `rails_test` that a capsule still falls freely (a 2.2 mm groove printed too tight once before, with an earlier printer setup). It did again: capsules stuck in the printed 2.2 mm groove, so it is back at 2.5 mm, and the nose can drop more than the figures above (`nose_tilt_deg()` gives the current ones).
-- The rocker's plate stays 0.6 mm clear of the servo's case and of the posts over the whole swing.
+- The upper assembly clears the plate by 18.65 mm. The cell has 6 mm relief above and below its central span.
+- **Nose tilt.** The grooves hold a capsule only by its rim, and the lips cover the rim over a height of 19.5 mm (the rim's chord at the lips' edge). How far the nose can drop is the rim's front-to-back play in the groove over that height. The hollow for the foil bellies in the back wall now stops at the lips' edges (25 mm wide, starting 3 mm inside the lips' edges, and 1.5 mm deep in the middle; the foil's belly is drawn 2.0 mm, so a full belly presses lightly on the wall), so behind the lips the back of the groove is flat. With the hollow across the whole width, as it was, the back of the groove was 0.9 mm deeper at the lips' edges and the nose could drop about 5°. The groove was then also narrowed from 2.5 to 2.2 mm as drawn. Now the nose can drop 0.6° if the groove prints 1.7 mm wide and 2.1° if it prints the full 2.2 mm (`nose_tilt_deg()` in `params.py`). That leaves the 1.5 mm rim 0.2 to 0.7 mm of play: check with `rails_test` that a capsule still falls freely (a 2.2 mm groove printed too tight once before, with an earlier printer setup).
+- The sampled rocker swing clears the servo housing and posts by 0.6 mm and the strap and rear screws by 0.83 mm.
 - The servo drives the rocker through its own arm. The weight of the capsules, on the shelf or on the horns, presses the arm's blade against the solid front wall of the pocket, and so does the return stroke. The screw behind the blade only takes the release stroke, which the weight helps.
 - The rocker is held on its axis at both sides, so it can only turn about it. On the hub's side the servo's shaft carries it and an 8 mm stub on the end of the hub runs in a saddle on the rails (0.25 mm play, open to the back so the rocker still goes in from behind). On the other side an M3 screw through a bearing block (3.3 mm hole) is screwed into a boss on the rocker and turns with it.
-- The centre of mass is 32 mm inside the stand's footprint, full or empty. The module weighs about 330 g full, with the breadboard.
+- The estimated centre of mass is 25.2 mm inside the footprint full and 30.5 mm empty. Total estimated mass is 325 g full, excluding fasteners. These are static estimates, not a push or impact test.
 
-Simulation ([`../../../controllers/simulation`](../../../controllers/simulation)`/rail.py`): with the tighter grooves and the guard that follows the body, 30 fills at twice the nominal servo speed (5 each: dropped, stacked, the stack settling 5 mm onto the horns, friction 0.15 and 0.5, and 0.3 mm between the rim and the groove bottom, as it may print) released exactly one capsule in every cycle, with no jam. The full sweep has not been run again with this geometry. Earlier runs with the same horns jammed the servo when the stack settled only 3.5 mm onto them (the horns clip the second rim on their way in). The simulation assumes that one rim cannot pass another, and has no openings in the back wall, which it takes as flat; its capsules have a flat base, and its shelf is a flat box (the rim stands on the flat middle of the real one).
+Simulation ([`../../07_simulation`](../../07_simulation)`/rail.py`): with the tighter grooves and the guard that follows the body, 30 fills at twice the nominal servo speed (5 each: dropped, stacked, the stack settling 5 mm onto the horns, friction 0.15 and 0.5, and 0.3 mm between the rim and the groove bottom, as it may print) released exactly one capsule in every cycle, with no jam. The full sweep has not been run again with this geometry. Earlier runs with the same horns jammed the servo when the stack settled only 3.5 mm onto them (the horns clip the second rim on their way in). The simulation assumes that one rim cannot pass another, and has no openings in the back wall, which it takes as flat; its capsules have a flat base, and its shelf is a flat box (the rim stands on the flat middle of the real one).
 
 ## Size
 
 | | mm |
 |---|---|
-| Stand, width × depth × height | 69 × 166 × 146 (with the comb) |
-| Top of the rails above the table | 300 |
-| Bottom of the rails above the table | 50 |
+| Fixed plate, width × depth × height | 68.8 × 85.03 × 16 |
+| Top of the rails above the table | 315.44 |
+| Bottom of the rails above the table | 65 |
 | Modules side by side | 71 apart |
 
 ## Open points
 
 - A finger can reach 20 mm up the exit to the lowest capsule. It cannot be pulled out, but it can be dented.
-- The HX711 board is drawn at a nominal size (34 x 21 mm, UNMEASURED), and so are the breadboard's thickness and the controller's length. Nothing printed depends on them except the frame, which uses the breadboard's measured width and length.
+- The HX711 board is drawn at a nominal size (34 x 21 mm, UNMEASURED), and so are the breadboard's thickness and the controller's length. Tape thickness is not modelled.
 - The LEDs' leads must be extended by soldering; this has not been tried, and neither has the board's trimmer range with the LEDs facing each other.
-- The breadboard hangs 13.5 mm behind the back edge of the base. The centre of mass stays 32 mm inside the footprint.
-- The servo was first screwed to the posts through its tabs; those screws ran sideways, behind the rocker's hub, and could not be driven. Now each post is a fork for a tab (slot 0.4 mm wider than the 2.5 mm tab, which is not measured) and a strap is screwed on from behind. The case has 0.5 mm of play between the posts along its length; the strap's grip holds it there.
-- The rocker's bare 4 mm frame snapped at the side bars, at the neck above the hub and beside the cable notch. It now has 3 mm ribs on the back of both side bars and of the top bar (the top rib also stands 2 mm above the plate), and the plate runs out to the hub's end over its whole height above the hub, so the neck beside the housing slot is 6.8 mm wide, not 1.9 mm.
-- The servo's gear housing is not round: beside the boss round the shaft there is a bump over the next gear, towards the middle of the case, as high as the boss, and the two together are 14.8 mm long (14.68 and 14.91 measured). The slot in the rocker's plate is that long plus 1.3 mm each end. It was first drawn for a round boss, and the bump pushed the servo 1.7 mm off the hub's axis. The bump's diameter is not measured (drawn 6 mm). The servo's other sizes were measured again and agree with the model: 32.35 mm from the bottom of the case to the tip of the shaft, 28.32 mm to the top of the boss, 34.35 mm to the outer face of the arm.
-- The servo's arm is measured (`sarm_*` in `params.py`): sleeve 6.65 mm across and 4.74 mm long, blade 2.08 mm thick and 18.0 mm from the axis to the tip, its outer face 6.05 mm above the gear boss. The blade's width is not measured (5.6 mm at the sleeve and 4.0 mm at the tip, typical values). The pocket is 0.35 mm larger all round; 0.2 mm printed too tight, and so did 0.7 mm at the ends of the servo's case (now 1.0 mm, with a notch for the cable).
-- Still nominal (marked UNMEASURED in `params.py`): the servo's tab thickness, the tab hole spacing and the height of the tabs on the case, and the capsule's shoulder height. The slots in the posts allow for them.
+- The two sideways tab screws are reached at an angle through the rocker opening. Fit them before the rear strap.
+- The oblong gear housing is 14.8 mm long, with 1.3 mm clearance at each end. The secondary bump diameter remains an estimate (6 mm).
+- The arm has a 6.65 mm sleeve, 4.74 mm long, and a 2.08 mm thick blade reaching 18 mm from the axis. The arm face is 6.17 mm above the housing. Blade widths are estimated at 5.6 and 4.0 mm. The pocket has 0.35 mm play; 0.2 mm printed too tight.
+- The tab seating depth and screw spacing need physical confirmation as described above. The capsule shoulder height is also nominal.
 - A 10 kg load cell resolves a 6 g capsule less finely than a 1 kg one. Check the reading's noise against half a capsule (3 g) after calibration.
 
 ## Regenerate
@@ -183,4 +204,21 @@ Simulation ([`../../../controllers/simulation`](../../../controllers/simulation)
 ```
 "%LOCALAPPDATA%\Programs\FreeCAD 1.1\bin\freecadcmd.exe" build.py
 python preview.py
+"%LOCALAPPDATA%\Programs\FreeCAD 1.1\bin\python.exe" stress.py
 ```
+
+## How to verify the printed support
+
+Run `stress.py` after rebuilding. It meshes the saved bottom plate with Gmsh and solves linear static elasticity with CalculiX (both bundled with this FreeCAD installation). The underside is fully fixed, not resting loosely. The fixed land receives an equivalent vertical force and bending moment. The nominal case uses the suspended assembly's estimated longitudinal centre of mass. A second case moves all that weight to the front guard. The fitted displacement plane of the seat is projected to two locations; neither number includes bending of the cell or carrier.
+
+| Applied mass | Support motion at free screw pair | At load line |
+|---|---:|---:|
+| 6 g capsule increment | 0.26 µm | 0.41 µm |
+| 255.6 g estimated full | 6.45 µm | 5.79 µm |
+| 255.6 g at front guard, numerical sensitivity case | 13.94 µm | 27.15 µm |
+
+Assumed homogeneous effective modulus 1 GPa, Poisson ratio 0.35. Motion scales inversely with modulus and linearly with mass at a given position. The 1.5 and 1 mm seat meshes differed by at most 2.4%. This checks discretisation, not material accuracy. The model omits screw compliance, real contact, infill, layer direction, rocking, temperature, creep and servo impulses. It cannot certify strength or a cell-to-support stiffness ratio. Weigh the actual suspended parts; the CAD mass uses an estimated density.
+
+**Printer-only functional test:** leave the wiring slack, warm up the electronics, calibrate once with known masses, then disable auto-tare. Record settled readings for ten cycles from empty to six capsules and back, one at a time. Compare with independently known masses, not an assumed 6 g each. Repeat with the servo operating, after a one-hour full hold and after 24 hours. Inspect screw seating, clearance and rocking each time. Aim for less than 1 g absolute error including drift and return-to-zero error; reject any settled error reaching half the smallest capsule step. Do not proof-load the print to 10 kg.
+
+**To isolate flexure:** a reliable reading alone cannot establish which part bends. With independent non-contact metrology referenced to the table, measure vertical changes at two points on the fixed end and one at the free mount under the same load step. Extrapolate the fixed-end line to the free mount: `support = d1 + (d2 - d1) * (yFree - y1) / (y2 - y1)`. Cell bend is `dFree - support`. Suggested acceptance: `abs(support) <= 0.1 * abs(cell bend)` including measurement uncertainty. Use the largest available fixed-land spacing; projection magnifies noise. If the instrument cannot resolve that limit or the cell deflection is unknown, report the ratio as unverified.
