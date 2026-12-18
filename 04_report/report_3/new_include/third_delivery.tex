@@ -1,5 +1,10 @@
 \chapter{Third Delivery}\label{ch:third-delivery}
 
+During this sprint, the team focused on refining the RAMDE and RTESY
+deliverables. There are no significant updates to report for COMCS or CCSAR.
+The prototype demonstration covers only changes to the hardware and introduces
+no new software features.
+
 \section{RAMDE}
 
 \subsection{Domain Model Updates}
@@ -159,16 +164,50 @@ No updates to existing documentation for this section.
 \section{CSLAB}
 
 \subsection{Hardware Demo}
-To document: the physical prototype layout, including processors, sensors, and
-actuators.
+The physical layout of the prototype has changed considerably.
+From the first to the second iteration, the rails for the capsules were changed
+to guarantee the capsules no not tilt and jam.
+
+From the second to the third and actual iteration, the mounting point
+of the load cell was changed. In the previous versions, the mounting point not 
+sufficiently rigid, causing inaccurate measurements. The mounting has been 
+reinforced and placed at the bottom to fix this issue. Now the load cell is very
+secure and this allows only the metal part to bend (not the plastic mounting)
+and take proper measurements.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=8.2cm]{new_include/demo/setup0.jpeg}\hfill
+  \includegraphics[height=8.2cm]{new_include/demo/setup1.jpeg}\hfill
+  \includegraphics[height=8.2cm]{new_include/demo/setup2.jpeg}
+  \caption{Very old arrangement.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=6.8cm]{new_include/demo/old_stand_1.jpeg}\hfill
+  \includegraphics[height=6.8cm]{new_include/demo/old_stand_2.jpeg}\hfill
+  \includegraphics[height=6.8cm]{new_include/demo/old_stand_3.jpeg}\hfill
+  \includegraphics[height=6.8cm]{new_include/demo/old_stand_4.jpeg}
+  \caption{Old arrangement.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=9.1cm]{new_include/demo/new_stand_1.jpeg}\hfill
+  \includegraphics[height=9.1cm]{new_include/demo/new_stand_2.jpeg}\hfill
+  \includegraphics[height=9.1cm]{new_include/demo/new_stand_3.jpeg}
+  \caption{New arrangement.}
+\end{figure}
 
 \subsection{Software Demo}
-The C++ server provides a REST API backed by SQLite for authentication,
+
+The C++ server is mostly at the same point as the last delivery. It
+provides a REST API backed by SQLite for authentication,
 users, budgets, devices, flavors and module settings. It accepts device status
 and operation reports, maintains snapshots and warning history, and publishes
 health and device-change notifications over MQTT. Device observations currently
 arrive through REST; the server does not yet consume device reports from MQTT.
-
 The dashboard supports administrator management and combines REST snapshots
 with MQTT updates for device health, stock estimates, warnings and activity.
 It identifies stale or incomplete readings.
@@ -177,6 +216,11 @@ The ESP32-S3 main controller handles machine state, authentication, BLE module
 status and REST/MQTT reporting. The ESP32-C3 module advertises BLE status and
 sends periodic indications. Physical module peripherals and main-controller
 display updates remain to be integrated.
+
+The ESP32-C3 module is now capable of handling BLE requests to trigger actuation
+of the servo mechanism. The IR Sensor integration is also almost finished, 
+once completed the module will be able to notify the dispensing success or
+failure over BLE. 
 
 \section{CCSAR}
 
@@ -189,15 +233,17 @@ provided feedback. RAMDE diagrams were updated to better reflect the current
 system state and interactions. RTESY documentation was updated to better 
 describe the scheduling and concurrency aspects of the system. Communications
 were not updated and as such there are no changes to report for COMCS.
-Some progress on the assembly implementation of the device driver has been made, 
+Some progress on the assembly implementation of the device drivers has been made, 
 but it is not yet complete so no updates can be reported for CCSAR.
 
 Future work will involve:
 
 \begin{itemize}
   \item RAMDE: Implement code generation from models by generating the REST API from a grammar.
-  \item Improve system performance by tuning task priorities, periods, and deadlines in the RTESY layer.
-  \item Improve physical hardware quality and design, load cell mounting is still problematic.
-  \item Finish implementing the user interface of the Main Controller.
-  \item Conduct some sort of testing with virtual devices or simulations.
+  \item RTESY: Improve system performance by tuning task priorities, periods, and deadlines.
+  \item CCSAR: Complete the assembly implementation of the device drivers.
+  \item COMCS: Integrate all components and perform a demonstration with everything connected.
+  \item Main Controller: Finish implementing the user interface of the Main Controller.
+  \item Module Controller: Complete the integration of the module controller with the main controller and physical peripherals.
+  \item Testing: Conduct some sort of testing with virtual devices or simulations.
 \end{itemize}
