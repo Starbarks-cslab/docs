@@ -5,18 +5,16 @@ Run with FreeCAD's command-line interpreter:
     freecadcmd build.py
 
 Writes an assembly (`dispenser.FCStd`, open it in the FreeCAD GUI) and one STL per
-part in `export/`. Exits with an error, and writes nothing, if:
+part in `export/bottom-cell/`. Exits with an error, and writes nothing, if:
 
 - the dimensions are inconsistent (`Params.check()`);
 - any two solid parts overlap, with the rocker tested along its swing;
-- the weighed parts (rails, rocker, servo, capsules) touch anything other than the
-  load cell, or come closer than 5 mm to the stand (it would disturb the weighing);
+- the weighed assembly comes closer than 5 mm to the fixed plate;
 - the module could tip over: full or empty, the centre of mass must be at least
   10 mm inside the stand's footprint.
 
 Every part is an exact solid made of boxes, cylinders and flat-sided wedges. With
-`lighten` on in params.py, the panels get open lattices (diamond holes in the lid and
-the tray, triangular trusses in the stand); it is off, and the parts are solid.
+`lighten` on in params.py, the lid gets diamond holes.
 """
 
 import math
@@ -49,10 +47,10 @@ Z = V(0, 0, 1)
 TIP_MARGIN = 10.0          # mm, centre of mass inside the footprint
 STAND_GAP = 5.0            # mm, least distance from the weighed parts to the stand
 SWING_STEPS = 5            # the rocker is tested at this many steps of its swing
-PRINTED = ("rails", "rocker", "servo_clamp", "stand_base", "stand_wall", "stand_arm", "tray", "lid")
+PRINTED = ("rails", "rocker", "servo_clamp", "stand_base", "carrier", "lid")
 PICTURED = ("capsule", "servo", "load_cell", "ir_sensor", "electronics")  # exported for pictures only
 BOUGHT = ("servo", "load_cell", "ir_sensor", "electronics")
-WEIGHED = ("rails", "rocker", "servo_clamp", "servo", "ir_sensor", "capsules", "lid")
+WEIGHED = ("carrier", "electronics", "rails", "rocker", "servo_clamp", "servo", "ir_sensor", "capsules", "lid")
 X = V(1, 0, 0)
 TEST_Z = (110.0, 120.0)    # the short piece of rails printed first, to try the grooves
 
@@ -325,39 +323,32 @@ class Module:
         r = r.fuse(box(hx - c, bx1, -p.back_t, 0, p.pivot_z - hz, p.pivot_z + hz))
         r = r.fuse(box(bx0, bx1, y0, -p.back_t, p.pivot_z - hz, p.pivot_z + hz))
         r = r.cut(cyl_x(p.pivot_hole_d / 2, bx0 - 1, bx1 + 1, p.pivot_y, p.pivot_z))
-        # A slot for the pivot screw's M2 nut, open to the back: the nut drops in and
-        # cannot turn, and the screw is tightened into it.
-        nt, nw = (p.pivot_nut_t + p.pivot_nut_play) / 2, (p.pivot_nut_w + p.pivot_nut_play) / 2
-        nx = (bx0 + bx1) / 2
-        r = r.cut(box(nx - nt, nx + nt, y0 - 1, p.pivot_y + p.pivot_nut_w / 2 / math.cos(math.radians(30)) + 0.2, p.pivot_z - nw, p.pivot_z + nw))
         sx0, sx1 = p.saddle_x
         jr = p.journal_r + p.journal_fit
         r = r.fuse(box(sx0, -hx + c, -p.back_t, 0, p.pivot_z - hz, p.pivot_z + hz))
         r = r.fuse(box(sx0, sx1, y0, -p.back_t, p.pivot_z - hz, p.pivot_z + hz))
         r = r.cut(cyl_x(jr, sx0 - 1, sx1 + 1, p.pivot_y, p.pivot_z))
         r = r.cut(box(sx0 - 1, sx1 + 1, y0 - 1, p.pivot_y, p.pivot_z - jr, p.pivot_z + jr))
-        # Each post is a fork: the tab slides in from behind between the post and a
-        # cheek, down to the bottom of the slot. No screw goes through the tabs.
-        cx0, cx1 = p.servo_cheek_x
-        yback, ystop = p.servo_post_y
+        rear = p.servo_body_y[0] + p.servo_clamp_nip
         for za, zb in p.servo_post_zs:
-            r = r.fuse(box(px0, px1, yback, -p.back_t, za, zb))
-            r = r.fuse(box(cx0, cx1, p.servo_body_y[0] + 2.0, -p.back_t, za, zb))
-            r = r.fuse(box(cx0, px0 + 0.1, ystop, -p.back_t, za, zb))
-        for x, z in p.servo_clamp_screws:  # the strap's screws, from behind
-            r = r.cut(cyl_y(p.servo_clamp_pilot_d / 2, yback - 1, yback + p.servo_insert_depth, x, z))   # M3 heat-set inserts
+            r = r.fuse(box(px0, px1, rear, -p.back_t, za, zb))
+        for x, z in p.servo_clamp_screws:
+            # Short heat-set socket followed by clearance for the long M3 screw.
+            end = p.servo_body_y[0] - p.servo_clamp_t + p.servo_clamp_screw_l
+            r = r.cut(cyl_y(p.servo_insert_bore / 2, rear - 1, rear + p.servo_insert_l + 0.6, x, z))
+            r = r.cut(cyl_y(p.servo_clamp_hole_d / 2, rear, end + 1, x, z))
+        pilot_end = px0 + p.servo_side_pilot_l
+        for z in p.servo_tab_holes_z:  # slots for M2 self-tapping screws
+            t = p.servo_tab_slot
+            r = r.cut(cyl_x(0.9, px0 - 1, pilot_end, p.pivot_y, z - t))
+            r = r.cut(cyl_x(0.9, px0 - 1, pilot_end, p.pivot_y, z + t))
+            r = r.cut(box(px0 - 1, pilot_end, p.pivot_y - 0.9, p.pivot_y + 0.9, z - t, z + t))
 
-        # Block that sits on the free end of the load cell; M4 screws from above.
+        # The T key drops into the carrier from above and rests on the closed stop.
         bx = p.lc_w / 2 + p.lc_block_side
-        top = p.lc_top_z + p.lc_block_t
-        y0 = p.lc_y1 - p.lc_pad_l
-        r = r.fuse(box(-bx, bx, y0, -p.back_t, p.lc_top_z, top))
-        reach = -p.back_t - y0
-        for s in (-1, 1):  # a gusset each side, clear of the screws
-            x0, x1 = sorted((s * (bx - 4.0), s * bx))
-            r = r.fuse(prism_x([(-p.back_t, top), (y0, top), (-p.back_t, top + reach)], x0, x1))
-        for y in p.lc_free_holes_y:
-            r = r.cut(cyl(p.lc_screw_clear_d / 2, p.lc_top_z - 1, top + 1, 0, y))
+        top = p.track_bottom + p.eye_h + 2
+        r = r.fuse(box(-bx, bx, -p.back_t - p.eye_d - p.eye_t, -p.back_t, p.track_bottom, p.carrier_top))
+        r = r.fuse(self.track(0, -p.back_t))
         # A cable eye on each side of the block, against the back wall, with a slit at
         # the back to press the wires in.
         (ea, eb), et = p.eye_x, p.eye_t
@@ -395,22 +386,18 @@ class Module:
         # The plate goes round the servo, which sits in the middle: an opening for the
         # case, its tabs and the posts, a slot for the gear boss, and a web out to the hub.
         (wx0, wx1), (wz0, wz1) = p.servo_window_x, p.servo_window_z
-        # Ribs on the back of the side bars and the top bar, and the plate carried out
-        # to the hub's end above the hub: the bare bars snapped.
-        yr, web_z0 = ya - p.arm_rib_t, p.pivot_z - p.hub_r - 3
-        top = p.arm_z1 + p.arm_rib_up
-        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, ya, yb, web_z0, p.arm_z1))
-        s = s.fuse(box(p.hub_x[0], wx0, yr, ya + 0.1, web_z0, top))
-        s = s.fuse(box(wx1, p.arm_hx, yr, ya + 0.1, -p.shelf_t, top))   # down to the plate's bottom
-        s = s.fuse(box(p.hub_x[0], p.arm_hx, yr, ya + 0.1, wz1 + 0.8, p.arm_z1 + p.arm_rib_up))
-        s = s.cut(box(wx0, wx1, yr - 1, yb + 0.05, wz0, wz1))
-        if p.arm_z1 - wz1 < 1.2:   # no sliver of plate left over the opening: the rib is the top bar
-            s = s.cut(box(wx0, wx1, ya, yb + 0.05, wz1 - 0.1, p.arm_z1 + 0.1))
-        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, yr - 1, yb + 0.05, wz0, wz0 + 8.0))   # the servo's cable
-        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, yr - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
+        # Bridge the larger window behind the horns, clear of the upper insert post.
+        yr, top = ya - p.arm_rib_t, p.arm_z1 + p.arm_rib_up
+        for xa, xb in ((-p.arm_hx, wx0), (wx1, p.arm_hx)):
+            s = s.fuse(box(xa, xb, yr, ya + 0.1, p.arm_z1 - 8, top))
+        s = s.fuse(box(-p.arm_hx, p.arm_hx, yr, ya + 0.1, wz1 + 0.8, top))
+        s = s.cut(box(wx0, wx1, ya - 1, yb + 0.05, wz0, p.arm_z1 + 0.1))
+        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, ya - 1, yb + 0.05, wz0, p.servo_body_z[0] + 0.5))
+        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, ya - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
         # (The housing is oblong: the slot reaches up past the bump beside the boss.)
         g = p.servo_boss_gap
-        s = s.cut(box(p.hub_x[1], wx0 + 0.1, yr - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
+        s = s.cut(box(p.hub_x[1], wx0 + 0.1, ya - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
+        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, ya, yb, p.pivot_z - p.hub_r - 3, p.pivot_z + p.hub_r + 3))
         # The shelf, with a shallow hollow across its top. The middle 1.2 mm is flat, so
         # the straight segments of the outline stay under the rim where it stands.
         n = 24
@@ -460,22 +447,21 @@ class Module:
         return s
 
     def servo_clamp(self):
-        """The strap across the back of the servo's case, screwed into the two posts
-        from behind with M2 x 16 screws."""
         p = self.p
-        y = p.servo_body_y[0]
-        s = box(*p.servo_post_x, y - p.servo_clamp_t, y, *p.flange_z)
+        rear = p.servo_body_y[0]
+        edge = p.servo_post_x[1]
+        s = box(edge - p.servo_clamp_w, edge, rear - p.servo_clamp_t, rear, *p.flange_z)
         for x, z in p.servo_clamp_screws:
-            s = s.cut(cyl_y(p.servo_clamp_hole_d / 2, y - p.servo_clamp_t - 1, y + 1, x, z))
+            s = s.cut(cyl_y(p.servo_clamp_hole_d / 2, rear - p.servo_clamp_t - 1, rear + 1, x, z))
         return s
 
-    def servo_clamp_heads(self):
-        """The heads of the strap's screws (for the clearance check)."""
+    def clamp_hardware(self):
+        """Head and shank envelopes for the rear fasteners, not printed parts."""
         p = self.p
         y = p.servo_body_y[0] - p.servo_clamp_t
         d, h = p.servo_clamp_head
-        a, b = (cyl_y(d / 2, y - h, y, x, z) for x, z in p.servo_clamp_screws)
-        return a.fuse(b)
+        return Part.makeCompound([cyl_y(d / 2, y - h, y, x, z).fuse(
+            cyl_y(1.5, y, y + p.servo_clamp_screw_l, x, z)) for x, z in p.servo_clamp_screws])
 
     def servo(self, spline=True):
         """Bought part, as a block: body, tabs and shaft (or without the spline, which
@@ -499,7 +485,7 @@ class Module:
         return s.fuse(cyl_x(p.ir_led_d / 2, -x1, -x0, p.ir_beam_y, p.ir_z))
 
     def electronics(self):
-        """Bought parts, as blocks, on the back of the stand's wall: the breadboard, and
+        """Bought parts, as blocks, on the back of the carrier: the breadboard, and
         on it the controller (at the bottom, USB socket down), the load cell's
         amplifier and the IR sensor's board."""
         p = self.p
@@ -516,83 +502,52 @@ class Module:
         p = self.p
         return box(-p.lc_w / 2, p.lc_w / 2, p.lc_y0, p.lc_y1, p.lc_bottom_z, p.lc_top_z)
 
-    def stand(self):
-        """The stand as it stands assembled: base and wall together."""
-        return self.stand_base().fuse(self.stand_wall()).fuse(self.stand_arm()).removeSplitter()
-
-    def dovetail(self, cx, play):
-        """A dovetail along y under the wall, centred at x = cx, with `play` added on the
-        flanks and under the tip (0 for the tenon, dovetail_play for the groove)."""
+    def track(self, play, front):
         p = self.p
-        zt = p.ground_z + p.stand_base_t
-        a, b, d = p.dovetail_w / 2 + play, p.dovetail_tip_hw + play, p.dovetail_depth + play
-        return [(cx - a, zt + (0.01 if play else 0)), (cx + a, zt + (0.01 if play else 0)),
-                (cx + b, zt - d), (cx - b, zt - d)]
+        neck, head = p.track_neck / 2 + play, p.track_width / 2 + play
+        shoulder = p.carrier_front - p.track_lip
+        z0, z1 = p.track_bottom, p.carrier_top + play
+        return box(-head, head, shoulder - p.track_depth - play, shoulder + play, z0, z1).fuse(
+            box(-neck, neck, shoulder, front, z0, z1))
 
     def stand_base(self):
-        """The base: a flat plate with the two dovetail grooves at the back, open at the
-        back edge and closed at the front of the wall, and holes for the tray's pegs."""
+        """Only the raised rear land touches the cell. Both heads are recessed."""
         p = self.p
         x0, x1 = p.stand_x
         y0 = p.stand_back_y
-        s = box(x0, x1, y0, p.stand_base_y, p.ground_z, p.ground_z + p.stand_base_t)
-        for cx in p.dovetail_x:
-            groove = self.dovetail(cx, p.dovetail_play)
-            # The groove's top edge is widened a little past the top face so the slicer
-            # keeps a clean edge.
-            s = s.cut(prism(groove, "xz", y0 - 1, y0 + p.stand_wall_t + p.dovetail_play))
-        for x, y in self.peg_xy():
-            s = s.cut(cyl(p.peg_d / 2 + p.fit / 2, p.ground_z - 1, p.ground_z + p.stand_base_t + 1, x, y))
-        if self.lighten:
-            m, base_top = p.truss_margin, p.ground_z + p.stand_base_t
-            keep = [(x, y, p.peg_d / 2 + 3.0) for x, y in self.peg_xy()]
-            holes = truss(x0 + m, x1 - m, y0 + p.stand_wall_t + m, p.stand_base_y - m, 3, 6, p.truss_rib, keep)
-            s = cut_holes(s, holes, "xy", p.ground_z - 1, base_top + 1)
+        floor = p.ground_z + p.stand_base_t
+        pad, top = p.stand_arm_y1, p.lc_bottom_z
+        s = prism_x([(y0, p.ground_z), (p.stand_base_y, p.ground_z),
+                     (p.stand_base_y, floor), (pad, floor),
+                     (pad, top), (y0, top)], x0, x1)
+        seat = top - p.stand_arm_t
+        for y in p.lc_fixed_holes_y:
+            s = s.cut(cyl(p.stand_access / 2, p.ground_z - 1, seat, 0, y))
+            s = s.cut(cyl(p.lc_screw_clear_d / 2, seat - 1, top + 1, 0, y))
         return s.removeSplitter()
 
-    def arm_dovetail(self, play):
-        """The arm's dovetail as a polygon in the xy plane (it runs along z): narrow at the
-        wall's front face, wide inside the wall. `play` as for `dovetail`."""
+    def carrier(self):
+        """The complete upper frame sits only on the front land of the bar."""
         p = self.p
-        yf = p.stand_back_y + p.stand_wall_t
-        a = p.arm_tenon_w / 2 + play
-        b = p.arm_tenon_w / 2 + p.arm_tenon_depth * math.tan(math.radians(p.dovetail_deg)) + play
-        d = p.arm_tenon_depth + play
-        e = 0.01 if play else 0.0
-        return [(-a, yf + e), (a, yf + e), (b, yf - d), (-b, yf - d)]
-
-    def arm_z0(self):
-        """Bottom of the arm's dovetail, where it rests on the end of its groove."""
-        p = self.p
-        return p.lc_bottom_z - p.stand_arm_t - p.arm_tenon_below
-
-    def stand_wall(self):
-        """The back wall, standing on the base, with the two dovetail tenons under it and
-        the groove for the arm down its front. Prints lying on its back."""
-        p = self.p
-        x0, x1 = p.stand_x
-        y0 = p.stand_back_y
-        zt = p.ground_z + p.stand_base_t
-        s = box(x0, x1, y0, y0 + p.stand_wall_t, zt, p.lc_bottom_z)
-        for cx in p.dovetail_x:
-            s = s.fuse(prism(self.dovetail(cx, 0.0), "xz", y0, y0 + p.stand_wall_t))
-        s = s.cut(prism(self.arm_dovetail(p.dovetail_play), "xy", self.arm_z0() - p.dovetail_play, p.lc_bottom_z + 1))
-        if self.lighten:
-            m = p.truss_margin
-            holes = truss(x0 + m, x1 - m, zt + m, self.arm_z0() - m, 3, 4, p.truss_rib)
-            s = cut_holes(s, holes, "xz", y0 - 1, y0 + p.stand_wall_t + 1)
-        # On the back: a frame that locates the breadboard (a ledge under it and a rail
-        # up each side of its lower half).
-        f, w, h = p.bb_fit, p.bb_frame_w, p.bb_frame_h
-        (bx0, bx1), bz0 = p.bb_x, p.bb_z[0]
-        s = s.fuse(box(bx0 - f - w, bx1 + f + w, y0 - h, y0, bz0 - f - w, bz0 - f))
-        for xa, xb in ((bx0 - f - w, bx0 - f), (bx1 + f, bx1 + f + w)):
-            s = s.fuse(box(xa, xb, y0 - h, y0, bz0 - f - w, bz0 + p.bb_l / 2))
-        # On top: the comb all the cables cross through. Teeth with heads, so each
+        y0, yf = p.carrier_back, p.carrier_front
+        pad, z = p.lc_y1 - p.lc_pad_l, p.lc_top_z
+        deck = z + p.stand_relief
+        half = p.carrier_w / 2
+        s = box(-half, half, y0, yf, deck, p.carrier_top)
+        s = s.cut(self.track(p.fit, yf + 1))
+        s = s.fuse(box(-20, 20, y0, p.lc_y1, deck, deck + 10))
+        s = s.fuse(box(-12, 12, pad, p.lc_y1, z, deck))
+        for xa, xb in ((-20, -12), (12, 20)):
+            s = s.fuse(prism_x([(yf, deck + 10), (p.lc_y1, deck + 10),
+                                (yf, deck + 40)], xa, xb))
+        for y in p.lc_free_holes_y:
+            s = s.cut(cyl(p.lc_screw_clear_d / 2, z - 1, z + p.lc_block_t + 1, 0, y))
+            s = s.cut(cyl(p.stand_access / 2, z + p.lc_block_t, deck + 11, 0, y))
+        # On top: the comb for the LED and servo cables. Teeth with heads, so each
         # slot has a narrowed mouth.
         ca, cb = p.comb_y
         pitch, tw = p.comb_slot_w + p.comb_tooth_w, p.comb_tooth_w
-        zc = p.lc_bottom_z
+        zc = p.carrier_top
         for i in range(p.comb_slots + 1):
             cx = pitch * (i - p.comb_slots / 2)
             a, b, o = cx - tw / 2, cx + tw / 2, p.comb_head_over
@@ -602,48 +557,7 @@ class Module:
             s = s.fuse(prism(tooth, "xz", ca, cb))
         return s.removeSplitter()
 
-    def stand_arm(self):
-        """The arm under the fixed end of the load cell, with its dovetail. Prints standing
-        on its top face (the face the load cell sits on)."""
-        p = self.p
-        yf = p.stand_back_y + p.stand_wall_t
-        s = box(-p.stand_arm_hx, p.stand_arm_hx, yf, p.stand_arm_y1, p.lc_bottom_z - p.stand_arm_t, p.lc_bottom_z)
-        s = s.fuse(prism(self.arm_dovetail(0.0), "xy", self.arm_z0(), p.lc_bottom_z))
-        for y in p.lc_fixed_holes_y:  # M4 screws from below
-            s = s.cut(cyl(p.lc_screw_clear_d / 2, p.lc_bottom_z - p.stand_arm_t - 1, p.lc_bottom_z + 1, 0, y))
-        return s.removeSplitter()
-
-    # --- Lid and tray ---------------------------------------------------------------
-    def tray_box(self):
-        """Outer x0, x1, y0, y1 of the tray."""
-        p = self.p
-        hx = p.rails_hx + 3.0
-        return (-hx, hx, -p.back_t - p.tray_back, p.stand_base_y - p.tray_front_room)
-
-    def peg_xy(self):
-        x0, x1, y0, y1 = self.tray_box()
-        return [(0.0, y0 + 8.0), (0.0, y1 - 8.0)]
-
-    def tray(self):
-        """A tray on the base under the exit, with a low front, located by two pegs."""
-        p = self.p
-        x0, x1, y0, y1 = self.tray_box()
-        zf = p.ground_z + p.stand_base_t
-        w = p.tray_wall
-        t = box(x0, x1, y0, y1, zf, zf + p.tray_floor + p.tray_h)
-        t = t.cut(box(x0 + w, x1 - w, y0 + w, y1 - w, zf + p.tray_floor, zf + p.tray_floor + p.tray_h + 1))
-        t = t.cut(box(x0 - 1, x1 + 1, y1 - w - 1, y1 + 1, zf + p.tray_floor + p.tray_front_h, zf + p.tray_h + 10))
-        for x, y in self.peg_xy():
-            t = t.fuse(cyl(p.peg_d / 2, zf - p.stand_base_t + 0.5, zf, x, y))
-        if self.lighten:
-            pegs = [(x, y, p.peg_d / 2 + 2.0) for x, y in self.peg_xy()]
-            holes = [q for q in diamonds(x0 + w + p.diamond_margin, x1 - w - p.diamond_margin,
-                                         y0 + w + p.diamond_margin, y1 - w - p.diamond_margin,
-                                         p.diamond_d, p.diamond_pitch)
-                     if all(math.hypot(sum(c[0] for c in q) / 4 - x, sum(c[1] for c in q) / 4 - y)
-                            > r + p.diamond_d / 2 for x, y, r in pegs)]
-            t = cut_holes(t, holes, "xy", zf - 1, zf + p.tray_floor + 1)
-        return t.removeSplitter()
+    # --- Lid ------------------------------------------------------------------------
 
     def rails_outline(self, d=0.0):
         """The outside of the rails seen from above, moved out by d, anticlockwise from
@@ -721,12 +635,12 @@ class Module:
 
 
 def _rails_bottom(self):
-    """The bottom of the rails, from the exit up to just under the load cell: the shelf
+    """The bottom of the rails, from the exit up to just under the T key: the shelf
     and horn openings, the servo's posts, the rocker's two bearings, the LED holders
     and the gutters. To try the rocker, the servo and the LEDs on before printing the
     whole rails. It holds the two lowest capsules."""
     p = self.p
-    top = p.lc_bottom_z - 2.0
+    top = p.track_bottom - 2.0
     return self.rails().common(box(-100, 100, -100, 100, p.rail_z0 - 1, top)).removeSplitter()
 
 
@@ -751,9 +665,9 @@ def build(p):
         return problems
     m = Module(p)
 
-    fixed = {"rails": m.rails(), "servo_clamp": m.servo_clamp(), "servo": m.servo(), "load_cell": m.load_cell(),
-             "stand_base": m.stand_base(), "stand_wall": m.stand_wall(), "stand_arm": m.stand_arm(),
-             "ir_sensor": m.ir_sensor(), "electronics": m.electronics(), "tray": m.tray(), "lid": m.lid()}
+    fixed = {"rails": m.rails(), "servo": m.servo(), "load_cell": m.load_cell(),
+             "stand_base": m.stand_base(), "carrier": m.carrier(), "servo_clamp": m.servo_clamp(),
+             "ir_sensor": m.ir_sensor(), "electronics": m.electronics(), "lid": m.lid()}
     # The foil's belly is soft and the hollow for it may be shallower than a full
     # belly, so the capsules are checked without it; how far a full belly is pressed
     # in is reported instead.
@@ -761,7 +675,7 @@ def build(p):
     belly_press = m.capsules().common(fixed["rails"]).Volume > 1e-3
     placed = {**fixed, "rocker": m.rocker(), "capsules": capsules}
     for name in PRINTED:
-        if not placed[name].isValid():
+        if not placed[name].isValid() or len(placed[name].Solids) != 1:
             problems.append(f"{name}: geometry is not a valid solid")
 
     # No two solid parts may share volume: everything at rest, then the rocker
@@ -775,9 +689,15 @@ def build(p):
                         problems.append(f"{a} and {b} overlap by {v:.1f} mm3 ({where})")
 
     overlaps(placed, placed, "at rest")
+    hardware = m.clamp_hardware()
+    overlaps({"clamp screws": hardware}, placed, "at rest")
+    if gap(fixed["servo_clamp"], fixed["servo"]) > 1e-6:
+        problems.append("the rear clamp does not bear on the servo")
+    clamp = Part.makeCompound([hardware, fixed["servo_clamp"]])
+    rocker_clamp = gap(placed["rocker"], clamp)
     rocker_rails = gap(m.rocker(journal=False), fixed["rails"])
     rocker_sensor = gap(placed["rocker"], fixed["ir_sensor"])
-    servo_case = m.servo(spline=False).fuse(m.servo_clamp()).fuse(m.servo_clamp_heads())
+    servo_case = m.servo(spline=False)
     rocker_servo = gap(placed["rocker"], servo_case)
     for step in range(1, SWING_STEPS + 1):
         deg = step * p.swing_deg / SWING_STEPS
@@ -786,34 +706,52 @@ def build(p):
         rocker_rails = min(rocker_rails, gap(m.rocker(deg, journal=False), fixed["rails"]))
         rocker_sensor = min(rocker_sensor, gap(rocker, fixed["ir_sensor"]))
         rocker_servo = min(rocker_servo, gap(rocker, servo_case))
+        rocker_clamp = min(rocker_clamp, gap(rocker, clamp))
 
-    # The weighing path: everything hangs from the free end of the load cell.
+    # Check both contact faces, not just the minimum distance to the bar.
     weighed = WEIGHED
-    stand = fixed["stand_base"].fuse(fixed["stand_wall"]).fuse(fixed["stand_arm"])
-    clearance = {"rails to load cell": gap(fixed["rails"], fixed["load_cell"]),
-                 "load cell to stand": gap(fixed["load_cell"], fixed["stand_arm"]),
-                 "weighed parts to stand": min(gap(placed[n], s) for n in weighed
-                                               for s in (stand, fixed["tray"])),
+    stand = fixed["stand_base"]
+    carrier = fixed["carrier"]
+    seat_area = p.lc_w * p.lc_pad_l - 2 * math.pi * (p.lc_screw_clear_d / 2) ** 2
+    for name, z, start in (("stand_base", p.lc_bottom_z, p.lc_y0),
+                           ("carrier", p.lc_top_z, p.lc_y1 - p.lc_pad_l)):
+        face = Part.makePlane(p.lc_w, p.lc_l, V(-p.lc_w / 2, p.lc_y0, z))
+        contact = face.common(fixed[name])
+        if (abs(contact.Area - seat_area) > 1e-3 or abs(contact.BoundBox.YMin - start) > 1e-6
+                or abs(contact.BoundBox.YMax - start - p.lc_pad_l) > 1e-6):
+            problems.append(f"{name}: incorrect load-cell contact patch")
+    flexure = fixed["load_cell"].common(box(*p.stand_x, p.stand_arm_y1 + STAND_GAP,
+                                           p.lc_y1 + 1, p.lc_bottom_z - 1, p.lc_top_z + 1))
+    if gap(flexure, stand) < STAND_GAP - 1e-6:
+        problems.append("stand intrudes into the load cell flexure clearance")
+    rear = fixed["load_cell"].common(box(*p.stand_x, p.lc_y0 - 1, p.lc_y1 - p.lc_pad_l - STAND_GAP,
+                                       p.lc_bottom_z - 1, p.lc_top_z + 1))
+    if gap(rear, carrier) < STAND_GAP - 1e-6:
+        problems.append("carrier intrudes into the load cell flexure clearance")
+    clearance = {"rails to carrier": gap(fixed["rails"], carrier),
+                 "carrier to load cell": gap(carrier, fixed["load_cell"]),
+                 "load cell to stand": gap(fixed["load_cell"], stand),
+                 "weighed parts to stand": min(gap(placed[n], stand) for n in weighed),
                  "rocker to rails, bearings apart (whole swing)": rocker_rails,
                  "rocker to load cell": gap(placed["rocker"], fixed["load_cell"]),
                  "servo to rails": gap(fixed["servo"], fixed["rails"]),
                  "rocker to servo case (whole swing)": rocker_servo,
+                 "rocker to clamp and screws (whole swing)": rocker_clamp,
                  "rocker to exit sensor (whole swing)": rocker_sensor,
                  "servo to load cell": gap(fixed["servo"], fixed["load_cell"])}
-    if clearance["rails to load cell"] > 1e-6:
-        problems.append("the rails do not sit on the load cell")
+    if max(clearance["rails to carrier"], clearance["carrier to load cell"]) > 1e-6:
+        problems.append("broken load path from rails through carrier to load cell")
     if clearance["load cell to stand"] > 1e-6:
         problems.append("the load cell does not sit on the stand")
     for name, least in (("weighed parts to stand", STAND_GAP), ("rocker to rails, bearings apart (whole swing)", 0.5),
                         ("rocker to load cell", 5.0), ("servo to load cell", 3.0),
-                        ("rocker to exit sensor (whole swing)", 1.0), ("rocker to servo case (whole swing)", 0.5)):
+                        ("rocker to exit sensor (whole swing)", 1.0), ("rocker to servo case (whole swing)", 0.5),
+                        ("rocker to clamp and screws (whole swing)", 0.5)):
         if clearance[name] < least:
             problems.append(f"{name}: {clearance[name]:.2f} mm, needs {least:.2f} mm")
-    # The screwdriver must reach the load-cell screws. The fixed end is screwed to the
-    # stand's wall before the wall goes onto the base; the free end once the module
-    # stands, before the lid goes on.
+    # Mount the carrier before sliding in the rails.
     for end, driver in m.drivers():
-        against = ("stand_arm",) if end == "fixed" else ("rails", "servo", "ir_sensor", "stand_base", "stand_wall", "stand_arm", "tray")
+        against = ("stand_base", "carrier")
         for name in against:
             v = driver.common(placed[name]).Volume
             if v > 1e-3:
@@ -837,7 +775,8 @@ def build(p):
         tipping[label] = (mass, com, margin)
         if margin < TIP_MARGIN:
             problems.append(f"{label}: centre of mass is only {margin:.1f} mm inside the footprint")
-    on_cell = sum(placed[n].Volume * density for n in ("rails", "rocker", "servo_clamp", "lid")) + p.servo_mass_g + p.ir_mass_g
+    on_cell = sum(placed[n].Volume * density for n in ("carrier", "rails", "rocker", "servo_clamp", "lid"))
+    on_cell += p.servo_mass_g + p.ir_mass_g + p.bb_mass_g
     solid = Module(p, lighten=False)
     solid_volume = {n: getattr(solid, n)().Volume for n in PRINTED}
 
@@ -873,10 +812,8 @@ def build(p):
         os.remove(assembly)  # otherwise FreeCAD keeps the old one as a .FCBak next to it
     doc.saveAs(assembly)
 
-    out = os.path.join(HERE, "export")
+    out = os.path.join(HERE, "export", "bottom-cell")
     os.makedirs(out, exist_ok=True)
-    for old in os.listdir(out):
-        os.remove(os.path.join(out, old))  # parts of an earlier design
     to_export = {name: placed[name] for name in (*PRINTED, *BOUGHT)}
     to_export["capsule"] = m.capsule()
     to_export["rails_test"] = m.rails_test()

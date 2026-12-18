@@ -1,7 +1,7 @@
-"""Dimensions of the single capsule dispenser, in millimetres.
+﻿"""Dimensions of the single capsule dispenser, in millimetres.
 
 This is the only place dimensions live. `build.py` (FreeCAD) and
-`../../../controllers/simulation/rail.py` (MuJoCo) both read it, so the CAD model and the
+`../../07_simulation/rail.py` (MuJoCo) both read it, so the CAD model and the
 simulation always describe the same geometry.
 
 Coordinate system: z is up and z = 0 is the top of the shelf, where the lowest
@@ -54,7 +54,7 @@ class Params:
     # --- Rails -------------------------------------------------------------------
     # The groove must be narrower than two rims (2.5 mm), or one rim slips beside the next.
     # The tighter it is, the less a capsule can tip nose down.
-    groove_w: float = 2.5             # groove, front to back, as drawn (2.2 printed: capsules stuck; before that 3.6; 1.6, 2.2, 2.6 and 3.1 once printed too tight)
+    groove_w: float = 2.2             # groove, front to back, as drawn (was 2.5, before that 3.6; 1.6, 2.2, 2.6 and 3.1 once printed too tight)
     # The printer makes the grooves this much narrower than drawn (the 2.2 test piece
     # was still tight). The rule that one rim cannot slip beside the next applies to the
     # printed groove: measure it on the test piece, it may be a little wider than two rims
@@ -76,7 +76,7 @@ class Params:
     # The inside of the rails follows the capsule with curves instead of square steps:
     # the groove ends are rounded like the rim's rolled edge, the lip tips are half
     # round, and the belly recess is a shallow arc like the belly itself.
-    groove_fillet: float = 0.75       # radius of the rounded groove ends: the curve starts close to the corner
+    groove_fillet: float = 0.6        # (0.75 with the 2.5 mm groove) radius of the rounded groove ends: the curve starts close to the corner
     lip_tip_r: float = 1.25           # radius of the rounded back edge of each lip, where the rim slides
     exit_guide: float = 20.0          # the grooves go on this far below the shelf
     top_room: float = 10.0            # rails above a full stack (keeps the rails under 256 mm, to print standing)
@@ -102,18 +102,17 @@ class Params:
     ir_led_set_back: float = 0.8      # LED tips behind the guard's inner face
     ir_led_flange: float = 1.0        # the LED's flange stays outside the holder
     ir_holder_hw: float = 5.0         # holder: half width, and height above the axis
-    # --- Cables: all cross from the weighed parts to the stand at one place, the comb
-    # on top of the stand's wall.
+    # --- Cables: the LEDs and servo route to the comb on the weighed carrier.
     gutter_w: float = 2.6             # gutter up each side of the rails for the LED's wires
     gutter_t: float = 1.6
     gutter_bump: float = 0.6          # narrows the gutter's mouth so the wires stay in
-    gutter_below_cell: float = 4.0    # gutter stops this far below the load cell
-    eye_w: float = 8.0                # eye each side of the load-cell block: opening, across
+    gutter_below_key: float = 4.0
+    eye_w: float = 8.0                # opening beside the T key
     eye_d: float = 7.0                # opening, front to back
     eye_t: float = 2.0
     eye_h: float = 7.0
     eye_slit: float = 1.6             # slit in the eye to press the wires in
-    comb_slots: int = 4               # left LED, load cell, servo, right LED
+    comb_slots: int = 4               # left LED, spare, servo, right LED
     comb_slot_w: float = 5.0
     comb_tooth_w: float = 2.5
     comb_h: float = 6.0               # slot depth
@@ -165,9 +164,9 @@ class Params:
     rocker_speed_fraction: float = 0.25
     arm_hx: float = 19.5              # the arm: a plate behind the back wall carrying shelf and horns
     arm_t: float = 4.0
-    arm_rib_t: float = 3.0            # ribs on the back of the plate's side and top bars (the bare 4 mm bars snapped)
-    arm_rib_up: float = 6.0           # the top bar stands this much above the plate (the opening for the taller posts takes the plate's own top bar)
     arm_above_pins: float = 0.5       # arm above the top of the horns (more and its top comes too close to the back wall, swung)
+    arm_rib_t: float = 3.0
+    arm_rib_up: float = 6.0           # rear crossbar above the taller insert posts
     hub_r: float = 6.0                # hub that takes the servo spline, on the +x side of the arm
     hub_boss_gap: float = 0.6         # hub end to the top of the servo's gear boss
     # The spline is pressed into a plain hole a little larger than its crests: PLA
@@ -187,62 +186,55 @@ class Params:
     sarm_t: float = 2.08              # blade, flush with the sleeve's outer end (measured)
     sarm_play: float = 0.35           # pocket to the arm, each side (0.2 printed too tight)
     sarm_screw_head_d: float = 5.0    # room for the head of the arm's screw, and the driver
-    sarm_outer: float = 6.05          # the arm's outer face above the top of the gear boss (34.26 - 28.21 measured:
-                                      # the sleeve stops 1.3 mm short of the boss)
+    sarm_outer: float = 6.17          # arm face above the gear housing (34.40 - 28.23)
     sarm_end_wall: float = 1.0        # hub's end wall outside the blade
     servo_cable_notch: float = 2.5    # notch in the opening at the case's bottom end, for the cable
     servo_cable_w: float = 4.5        # the cable leaves the underside of the case within this of its bottom end
-    servo_cable_drop: float = 1.2     # notch this deep into the plate's bottom bar, under the cable
+    servo_cable_drop: float = 1.2     # below the lowered window, preserving the cable route
     sarm_wall: float = 2.0            # pocket's wall in front of the blade
     sarm_pin_r: float = 12.0          # the screw behind the blade, below the shaft axis
     sarm_pin_d: float = 2.0           # M2 x 8 self-tapping screw
     sarm_pin_reach: float = 5.5       # its thread, into the rocker beyond the blade
     lock_screw_d: float = 1.8
 
-    # --- Servo: MG90S (MF90), shaft along x, body pointing up ------------------------
-    # Caliper measurements, except the tab thickness, the tab hole spacing and the
-    # height of the tabs on the case (UNMEASURED): the screw holes in the posts are
-    # slots, and the case is measured from its bottom (22.37 to the top of the case,
-    # 28.23 to the top of the gear boss, 32.35 to the tip of the spline).
-    servo_body_l: float = 22.6          # 22.87, 22.57 and 22.48
-    servo_body_w: float = 11.71
+    # --- Miuzei 9G metal gear, shaft along -x, flat case bottom at +x ---------------
+    servo_body_l: float = 22.5
+    servo_body_w: float = 12.2
     servo_tab_span: float = 32.19       # length over the mounting tabs
-    servo_tab_t: float = 2.5            # (UNMEASURED)
+    servo_tab_t: float = 3.0
+    servo_tab_from_bottom: float = 18.0  # provisional: 21 mm to far face less 3 mm tab
     servo_tab_hole_spacing: float = 27.7  # (UNMEASURED)
     servo_tab_slot: float = 0.6         # the screw holes in the posts are slots, this far each way
     servo_shaft_from_end: float = 5.8   # shaft axis to the near end of the body (5.75 measured again)
-    servo_case_h: float = 22.4        # bottom of the case to its top (22.37 and 22.43)
-    servo_boss_h: float = 5.8         # gear boss above the top of the case (5.86; 28.21 - 22.43 = 5.78)
-    servo_boss_d: float = 11.71         # (as wide as the case)
+    servo_case_h: float = 22.65
+    servo_bottom_x: float = 11.2      # retain the old flat-end datum, not the case centre
+    servo_boss_h: float = 5.58        # 28.23 - 22.65
+    servo_boss_d: float = 11.71
     # The gear housing on top of the case is not round: beside the boss round the shaft
     # there is a lower bump over the next gear, towards the middle of the case.
     servo_boss_l: float = 14.8          # housing along the case, from the end nearer the shaft (14.68 and 14.91)
-    servo_bump_h: float = 5.8           # the bump is as high as the boss (28.26 against 28.32 from the bottom of the case)
+    servo_bump_h: float = 5.58
     servo_bump_d: float = 6.0           # the bump's diameter (UNMEASURED, from a photo)
-    servo_spline_l: float = 4.12        # spline beyond the boss
+    servo_spline_l: float = 4.21        # 32.44 - 28.23
     servo_spline_d: float = 4.53
-    servo_body_above_tab: float = 4.3   # top of the case above the tabs' face (UNMEASURED)
     servo_torque_kgcm: float = 2.0
     servo_speed_s_per_60deg: float = 0.10
     servo_mass_g: float = 14.0
-    servo_post_l: float = 10.0        # posts on the rails that the tabs lie against
-    # The servo is not screwed through its tabs (those screws ran sideways and could not
-    # be reached): each post is a fork that a tab slides into from behind, and a strap
-    # across the back of the case, screwed into the posts from behind, keeps it in.
-    servo_fork_play: float = 0.4      # fork's slot wider than the tab
-    servo_fork_cheek: float = 2.5     # the fork's cheek on the far side of the tab
-    servo_fork_stop: float = 0.2      # play between the tab's front edge and the bottom of the slot
-    servo_clamp_t: float = 3.0        # the strap
-    servo_clamp_nip: float = 0.2      # posts end this short of the back of the case, so the strap bears on the case
-    servo_clamp_hole_d: float = 3.4   # M3 x 8 screws: clearance in the strap,
-    servo_clamp_pilot_d: float = 4.0  # hole for an M3 heat-set insert (4.6 mm over the knurls, 5.7 mm long: ASSUMED, check yours),
-    servo_clamp_screw_l: float = 8.0
-    servo_insert_depth: float = 7.2   # insert's length and 1.5 mm for the plastic it pushes ahead
-    servo_clamp_head: tuple = (5.5, 3.0)  # head diameter and height
-    servo_flange_margin: float = 3.7  # the posts reach this far above and below the tabs (8 mm posts: 2 mm of wall round the insert)
+    servo_post_l: float = 12.0
+    servo_side_pilot_l: float = 4.0   # M2 x 6 through a 3 mm tab; stop before the insert
+    servo_flange_margin: float = 3.8
+    servo_clamp_t: float = 3.0
+    servo_clamp_w: float = 9.0
+    servo_clamp_nip: float = 0.2      # strap bears against the case before the posts
+    servo_clamp_hole_d: float = 3.4
+    servo_clamp_screw_l: float = 16.0
+    servo_clamp_head: tuple = (6.0, 3.0)
+    servo_insert_d: float = 5.0
+    servo_insert_l: float = 4.0
+    servo_insert_bore: float = 4.4    # starting heat-set pilot; check insert supplier
     # The servo sits in the middle, behind the back wall, and the rocker's plate has an
     # opening round it (case, tabs and posts), with these gaps.
-    servo_window_side: float = 1.0    # opening to the ends of the case (0.7 printed too tight)
+    servo_window_side: float = 1.1    # axial clearance to the case ends
     servo_window_gap: float = 0.6     # plate to the posts, top and bottom, over the whole swing
     servo_boss_gap: float = 1.3       # plate to the gear boss, all round (1.0 printed too tight)
     # The rocker is held on its axis at both sides, so it can only turn about it.
@@ -253,22 +245,16 @@ class Params:
     pivot_block_t: float = 5.5        # bearing block, along the axis
     pivot_block_hz: float = 6.5       # its half height
     pivot_gap: float = 0.8            # rocker to the bearing block and to the saddle, along the axis
-    pivot_hole_d: float = 2.4         # the block's hole: M2 clearance; the screw is held by a nut in a slot in the block
-    pivot_pilot_d: float = 2.4        # hole in the boss: the rocker turns on the screw's end
+    pivot_hole_d: float = 3.3         # the block's hole: M3 running fit
+    pivot_pilot_d: float = 2.6        # hole in the boss that the M3 screw cuts its thread in
     pivot_pilot_depth: float = 6.0
     pivot_screw_l: float = 12.0
-    pivot_nut_w: float = 4.0          # M2 nut across flats
-    pivot_nut_t: float = 1.6
-    pivot_nut_play: float = 0.3
     pivot_boss_r: float = 4.5
     journal_r: float = 4.0            # the stub on the hub
     journal_l: float = 4.0
     journal_fit: float = 0.25         # saddle to the stub, all round
 
-    # --- Load cell: 10 kg bar, along y, behind the rails ---------------------------
-    # Caliper measurements. Four M4 threaded holes, 10 mm apart at each end. The free end
-    # (front) carries the rails by a block on their back wall; the fixed end (back) is
-    # screwed to the stand's arm. M4 screws at both ends.
+    # --- Load cell: horizontal at the foot, fixed at rear, loaded at front ----------
     lc_l: float = 75.03
     lc_w: float = 12.65
     lc_h: float = 12.65
@@ -276,11 +262,9 @@ class Params:
     lc_hole_2: float = 15.3
     lc_screw_clear_d: float = 4.5     # M4 clearance holes in the printed parts
     lc_pad_l: float = 20.0            # clamped length at each end
-    lc_bottom: float = 60.0           # underside of the bar above the shelf
-    lc_gap: float = 4.0               # free end to the back wall (room for the screwdriver's handle)
-    lc_wall_gap: float = 4.0          # fixed end to the stand's wall (the same)
-    lc_block_t: float = 8.0           # block on the back wall that sits on the free end
-    lc_block_side: float = 3.0        # block wider than the bar, each side
+    lc_gap: float = 4.0               # set the cell behind the capsule exit
+    lc_block_t: float = 8.0           # thickness under the upper screw heads
+    lc_block_side: float = 3.0
     lc_mass_g: float = 35.0
 
     # --- Printed M4 screws for the load cell, slotted for a 2.5 x 0.4 x 75 screwdriver.
@@ -295,41 +279,32 @@ class Params:
     screw_slot_w: float = 1.2         # blade 0.4 thick; the printer makes slots about 0.5 narrower
     screw_slot_depth: float = 2.0
     driver_shaft_d: float = 3.0       # round shaft behind the 2.5 mm blade
-    driver_l: float = 75.0            # shaft length
+    driver_l: float = 75.0
     driver_handle_d: float = 18.0     # handle, allowed up to this
     driver_handle_l: float = 100.0
 
-    # --- Stand: base, back wall and an arm under the fixed end of the load cell ----
-    drop_room: float = 65.0           # table below the bottom of the rails (15 mm more than at first, for a taller stand)
-    stand_wall_t: float = 14.0
+    # --- Fixed plate and separate weighed carrier --------------------------------
+    drop_room: float = 65.0
+    carrier_front: float = -35.0
+    carrier_back: float = -54.0
+    carrier_w: float = 60.65
+    carrier_top: float = 100.0
+    track_bottom: float = 60.0
+    track_neck: float = 12.0
+    track_width: float = 24.0
+    track_depth: float = 6.0
+    track_lip: float = 5.0
     stand_arm_t: float = 10.0
-    stand_arm_side: float = 6.0       # arm and wall wider than the load cell, each side
-    stand_base_t: float = 14.0         # as thick as the wall, for stiffness
-    stand_base_front: float = 30.0    # base in front of the guard
-    stand_base_side: float = 6.0      # base beyond the weighed parts, each side
-    # The stand prints as two flat pieces: the base, and the wall with the arm. The wall
-    # slides onto the base from behind on two dovetails, front to back, and stops against
-    # the closed front end of their grooves; the module's weight keeps it there.
-    dovetail_n: int = 2
-    dovetail_w: float = 16.0          # tenon width where it leaves the wall
-    dovetail_depth: float = 7.0       # into the base
-    dovetail_deg: float = 15.0        # flank angle from vertical (the groove's overhang when printed)
-    dovetail_play: float = 0.3        # on each flank and under the tip
-    # The arm under the load cell is a third piece: a dovetail on its back slides down a
-    # groove in the front of the wall, open at the top, and rests on the groove's closed
-    # bottom end. It prints standing on its top face.
-    arm_tenon_w: float = 14.0         # where it leaves the arm
-    arm_tenon_depth: float = 6.0      # into the wall
-    arm_tenon_below: float = 30.0     # tenon reaches this far below the arm
-    # --- Electronics: the breadboard is stuck on the back of the stand's wall, in a
-    # frame, with the controller, the load cell's amplifier and the IR board on it.
+    stand_relief: float = 6.0
+    stand_access: float = 9.0
+    stand_base_t: float = 10.0
+    stand_rear: float = 6.0
+    stand_base_half_w: float = 34.4   # keep the existing plate independent of servo changes
+    # --- Electronics: breadboard taped to the flat rear of the carrier -------------
     bb_w: float = 54.05
     bb_l: float = 84.13
     bb_t: float = 9.5                 # (UNMEASURED)
-    bb_fit: float = 0.3               # play in the frame
     bb_top_below: float = 4.0         # top of the breadboard below the top of the wall
-    bb_frame_w: float = 2.0           # frame on the wall that locates the breadboard
-    bb_frame_h: float = 3.0
     bb_mass_g: float = 45.0           # with the controller (UNMEASURED)
     mcu_w: float = 21.01              # ESP32-C3 board, over its pin rows
     mcu_l: float = 22.5               # (UNMEASURED)
@@ -349,23 +324,13 @@ class Params:
     diamond_d: float = 6.0            # diamond hole, corner to corner (a finger does not fit)
     diamond_rib: float = 2.0
     diamond_margin: float = 3.0       # solid border kept round a lattice
-    truss_rib: float = 4.0            # ribs of the triangular trusses in the stand
-    truss_margin: float = 6.0
     nozzle_d: float = 0.4
 
-    # --- Lid on top of the rails, and a tray on the base that catches the dispensed
-    # capsule. ---
+    # --- Lid on top of the rails --------------------------------------------------
     lid_t: float = 2.5
     lid_skirt: float = 8.0            # skirt down the outside of the rails
     lid_wall: float = 2.0
     fit: float = 0.3                  # play for parts that slide over each other
-    tray_wall: float = 2.0
-    tray_floor: float = 2.0
-    tray_h: float = 15.0              # back and side walls above the floor
-    tray_front_h: float = 6.0         # low front, to take the capsule out
-    tray_back: float = 12.0           # tray reaches this far behind the back wall
-    tray_front_room: float = 4.0      # tray front inside the base's front edge
-    peg_d: float = 4.0                # pegs under the tray, into holes in the base
 
     # --- Derived: capsule and rails ------------------------------------------------
     def capsule_profile(self):
@@ -556,26 +521,23 @@ class Params:
 
     @property
     def gutter_z(self):
-        return (self.rail_z0, self.lc_bottom_z - self.gutter_below_cell)
+        return (self.rail_z0, self.track_bottom - self.gutter_below_key)
 
     @property
     def eye_x(self):
-        """An eye's opening, from the side of the load-cell block outwards."""
+        """An eye's opening, from the side of the key outwards."""
         x = self.lc_w / 2 + self.lc_block_side
         return (x, x + self.eye_w)
 
     @property
     def eye_centre(self):
         """Middle of the +x eye's opening."""
-        top = self.lc_top_z + self.lc_block_t
+        top = self.track_bottom + self.eye_h + 2
         return (sum(self.eye_x) / 2, -self.back_t - self.eye_d / 2, top - self.eye_h / 2)
 
     @property
     def comb_y(self):
-        """The comb, on the back part of the wall's top: the arm's dovetail goes in from
-        above in front of it."""
-        y = self.stand_back_y
-        return (y, y + self.stand_wall_t - self.arm_tenon_depth - 1.0)
+        return (self.carrier_back, self.carrier_back + 6)
 
     @property
     def comb_slot_x(self):
@@ -828,7 +790,7 @@ class Params:
     # points to -x, where the hub is at the edge of the rocker's plate) -----------------
     @property
     def servo_shaft_tip_x(self):
-        return -(self.servo_case_h / 2 + self.servo_boss_h + self.servo_spline_l)
+        return self.servo_bottom_x - self.servo_case_h - self.servo_boss_h - self.servo_spline_l
 
     @property
     def servo_boss_top_x(self):
@@ -843,8 +805,8 @@ class Params:
     @property
     def servo_tab_x(self):
         """The tabs: the face nearer the rocker, then the face that lies on the posts."""
-        x = self.servo_body_x[0] + self.servo_body_above_tab
-        return (x, x + self.servo_tab_t)
+        seat = self.servo_bottom_x - self.servo_tab_from_bottom
+        return (seat - self.servo_tab_t, seat)
 
     @property
     def servo_body_y(self):
@@ -877,24 +839,14 @@ class Params:
         return (x, x + self.servo_post_l)
 
     @property
-    def servo_cheek_x(self):
-        x = self.servo_tab_x[0] - self.servo_fork_play
-        return (x - self.servo_fork_cheek, x)
-
-    @property
-    def servo_post_y(self):
-        """Back end of the posts, and the bottom of the fork's slot."""
-        return (self.servo_body_y[0] + self.servo_clamp_nip, self.servo_body_y[1] + self.servo_fork_stop)
-
-    @property
     def servo_post_zs(self):
-        """The two posts, below and above the case."""
-        return ((self.flange_z[0], self.servo_body_z[0] - 0.5), (self.servo_body_z[1] + 0.5, self.flange_z[1]))
+        return ((self.flange_z[0], self.servo_body_z[0] - 0.5),
+                (self.servo_body_z[1] + 0.5, self.flange_z[1]))
 
     @property
     def servo_clamp_screws(self):
-        """(x, z) of the strap's two screws: in the middle of each post."""
-        x = sum(self.servo_post_x) / 2
+        """Offset the rear bores towards +x to miss the sideways M2 pilots."""
+        x = self.servo_post_x[1] - self.servo_clamp_w / 2
         return tuple((x, (a + b) / 2) for a, b in self.servo_post_zs)
 
     @property
@@ -927,20 +879,20 @@ class Params:
 
     @property
     def lc_bottom_z(self):
-        return self.lc_bottom
+        return self.ground_z + self.stand_base_t + self.stand_relief
 
     @property
     def lc_top_z(self):
-        return self.lc_bottom + self.lc_h
+        return self.lc_bottom_z + self.lc_h
 
     @property
     def screw_free_l(self):
-        """Screws through the rails' block into the free end, from above."""
+        """Screws through the carrier shoe into the free end, from above."""
         return self.lc_block_t + self.screw_engage
 
     @property
     def screw_fixed_l(self):
-        """Screws through the stand's arm into the fixed end, from below."""
+        """Screws through the plate into the fixed end, from below."""
         return self.stand_arm_t + self.screw_engage
 
     @property
@@ -957,34 +909,17 @@ class Params:
         return self.rail_z0 - self.drop_room
 
     @property
-    def dovetail_x(self):
-        """Centres of the dovetails, spread evenly across the wall."""
-        x0, x1 = self.stand_x
-        w = (x1 - x0) / self.dovetail_n
-        return [x0 + w * (i + 0.5) for i in range(self.dovetail_n)]
-
-    @property
-    def dovetail_tip_hw(self):
-        """Half width of a tenon at its tip, the widest part."""
-        return self.dovetail_w / 2 + self.dovetail_depth * math.tan(math.radians(self.dovetail_deg))
-
-    @property
     def stand_back_y(self):
-        return self.lc_y0 - self.lc_wall_gap - self.stand_wall_t
+        return self.lc_y0 - self.stand_rear
 
     @property
     def stand_arm_y1(self):
         return self.lc_y0 + self.lc_pad_l
 
     @property
-    def stand_arm_hx(self):
-        return self.lc_w / 2 + self.stand_arm_side
-
-    @property
     def stand_x(self):
         """Left and right edges of the base: beyond the rails and the rocker's bearings."""
-        w = max(self.rails_hx, -self.journal_x[0], self.pivot_block_x[1]) + self.stand_base_side
-        return (-w, w)
+        return (-self.stand_base_half_w, self.stand_base_half_w)
 
     @property
     def bb_x(self):
@@ -995,16 +930,16 @@ class Params:
     @property
     def bb_y(self):
         """The breadboard's top face (towards the back) and the face stuck to the wall."""
-        return (self.stand_back_y - self.bb_t, self.stand_back_y)
+        return (self.carrier_back - self.bb_t, self.carrier_back)
 
     @property
     def bb_z(self):
-        z1 = self.lc_bottom_z - self.bb_top_below
+        z1 = self.carrier_top - self.bb_top_below
         return (z1 - self.bb_l, z1)
 
     @property
     def stand_base_y(self):
-        return self.guard_y1 + self.stand_base_front
+        return -self.back_t
 
     @property
     def module_pitch(self):
@@ -1043,9 +978,9 @@ class Params:
         need(self.eye_x[1] + self.eye_t <= self.rails_hx, "the cable eyes are wider than the rails")
         comb_hw = (self.comb_slots * (self.comb_slot_w + self.comb_tooth_w) + self.comb_tooth_w) / 2
         need(comb_hw <= self.stand_x[1] and self.comb_y[1] - self.comb_y[0] >= 5, "the comb does not fit on the wall")
-        fx = self.bb_w / 2 + self.bb_fit + self.bb_frame_w
-        need(fx <= self.stand_x[1], "the breadboard's frame is wider than the wall")
-        need(self.bb_z[0] - self.bb_fit - self.bb_frame_w >= self.ground_z + self.stand_base_t + self.usb_room,
+        need(self.bb_w <= self.carrier_w <= 2 * self.stand_base_half_w,
+             "check breadboard width against carrier and base")
+        need(self.bb_z[0] >= self.ground_z + self.stand_base_t + self.usb_room,
              "no room for the USB plug under the breadboard")
         need(self.guard_gap >= 1.0, "the cover is less than 1 mm from the capsules")
         inner, outer = self.guard_outline()
@@ -1075,11 +1010,16 @@ class Params:
         need(top <= -self.back_t - 0.8, "the arm comes closer than 0.8 mm to the back wall")
 
         # Servo and load cell.
+        need(max(self.rails_hx, -self.journal_x[0], self.pivot_block_x[1]) <= self.stand_base_half_w,
+             "rails or bearings extend beyond the module footprint")
+        need(0 < self.servo_tab_from_bottom <= self.servo_case_h - self.servo_tab_t,
+             "check tab contact depth from the flat bottom of the servo")
         need(self.servo_body_y[1] <= -self.back_t - 1, "the servo is closer than 1 mm to the back wall")
         wx, wz = self.servo_window_x, self.servo_window_z
         need(self.horn_x[0] >= wx[1] + 0.2, "the horns stand over the opening for the servo")
-        need(self.arm_z1 + self.arm_rib_up - wz[1] - 0.8 >= 4.0, "the bar above the opening for the servo is less than 4 mm tall")
-        need(wz[0] + self.shelf_t >= 7.0, "less than 7 mm of plate under the opening for the servo")
+        need(self.arm_z1 + self.arm_rib_up - wz[1] - 0.8 >= 4, "less than 4 mm of crossbar over the posts")
+        need(wz[0] >= self.shelf_top(max(map(abs, self.servo_post_x))) + 0.5,
+             "lower post too close to the shelf")
         need(wz[0] - self.servo_cable_drop + self.shelf_t >= 5.0, "less than 5 mm of plate under the notch for the servo's cable")
         need(-self.arm_hx <= self.hub_x[1] - 1.5, "the hub does not reach the plate")
         engage = self.pivot_screw_l - self.pivot_block_t - self.pivot_gap
@@ -1090,6 +1030,20 @@ class Params:
              "the bearing block or the saddle is too thin round its bearing")
         need(self.journal_r < self.hub_r, "the stub is as thick as the hub")
         need(self.servo_post_x[1] <= wx[1] - 1.0, "the posts are wider than the opening for the servo")
+        need(self.servo_post_x[1] <= self.servo_body_x[1] - self.servo_cable_w - 1,
+             "rear clamp crowds the servo cable")
+        need(self.servo_clamp_w <= self.servo_post_l and
+             min(b - a for a, b in self.servo_post_zs) >= self.servo_insert_d + 3,
+             "not enough material around the servo inserts")
+        need(self.servo_clamp_hole_d < self.servo_insert_bore < self.servo_insert_d,
+             "check the heat-set pilot against the insert diameter")
+        x = self.servo_clamp_screws[0][0]
+        need(x - self.servo_insert_d / 2 - (self.servo_post_x[0] + self.servo_side_pilot_l) >= 1,
+             "M2 slot too close to the M3 insert")
+        reach = self.servo_clamp_screw_l - self.servo_clamp_t
+        need(self.servo_insert_l + self.servo_clamp_nip <= reach and
+             self.servo_body_y[0] + reach + 2 <= -self.back_t,
+             "rear screws must engage the inserts without bottoming out")
         need(self.hub_r - self.sarm_hub_d / 2 - self.sarm_play >= 2.0, "the hub's wall round the arm's sleeve is thinner than 2 mm")
         bx = self.sarm_blade_x
         need(self.hub_x[1] - bx[1] - self.sarm_play >= 1.2, "less than 1.2 mm of hub inside the arm's blade")
@@ -1099,29 +1053,24 @@ class Params:
         need(self.pivot_z - self.sarm_pin_r + 2.5 <= self.pivot_z - self.pivot_block_hz - 1.0, "the head of the screw behind the servo's arm meets the saddle")
         need(self.sarm_pin_r - 3.0 >= self.servo_boss_d / 2 + self.servo_boss_gap, "the screw behind the servo's arm is beside the gear boss")
         need(self.hub_r <= -self.back_t - self.pivot_y - 1.0, "the hub comes closer than 1 mm to the back wall")
-        need(self.servo_cheek_x[0] >= wx[0] + 1.0, "the forks' cheeks are wider than the opening for the servo")
-        for a, b in self.servo_post_zs:
-            need(b - a - self.servo_clamp_pilot_d >= 2 * 1.9, "a post is too thin round the strap's insert")
-        need(self.servo_post_l - self.servo_clamp_pilot_d >= 2 * 1.9, "a post is too narrow round the strap's insert")
-        need(self.servo_clamp_screw_l - self.servo_clamp_t <= self.servo_insert_depth - 0.5, "the strap's screws bottom in the insert holes")
-        need(self.pivot_block_t - self.pivot_nut_t - self.pivot_nut_play >= 2 * 1.6, "less than 1.6 mm of block each side of the pivot's nut")
-        need(min(self.diamond_rib, self.truss_rib) >= 2 * self.nozzle_d, "a lattice rib is thinner than two nozzle widths")
+        need(self.servo_tab_hole_spacing / 2 + self.servo_tab_slot + 0.9 + 1.0
+             <= self.servo_tab_span / 2 + self.servo_flange_margin, "the slots for the servo screws run off the posts")
+        need(self.diamond_rib >= 2 * self.nozzle_d, "a lattice rib is thinner than two nozzle widths")
         need(self.diamond_d / math.sqrt(2) < self.capsule_body_d_top, "a capsule's top fits through a diamond hole")
-        need(self.arm_z1 + 5 <= self.lc_bottom_z and self.flange_z[1] + 3 <= self.lc_bottom_z,
-             "the load cell is too close above the rocker or the servo")
-        need(self.stand_arm_t >= 8, "the stand's arm is thinner than 8 mm")
+        need(max(self.arm_z1, self.flange_z[1]) + 5 <= self.track_bottom, "rail key too low")
+        need(self.track_width > self.track_neck + 2 * self.fit and
+             self.carrier_front - self.track_lip - self.track_depth - self.fit >= self.comb_y[1],
+             "check rail key capture and comb clearance")
+        need(self.lc_bottom_z - self.stand_arm_t >= self.ground_z + self.screw_head_h + 1,
+             "fixed screw heads must clear the table")
         need(self.drop_room >= self.capsule_rim_d + 10, "a dispensed capsule does not fit under the rails")
-        need(self.dovetail_depth + self.dovetail_play <= self.stand_base_t - 4, "less than 4 mm of base under the dovetail grooves")
-        x0, x1 = self.stand_x
-        pitch = (x1 - x0) / self.dovetail_n
-        need(2 * (self.dovetail_tip_hw + self.dovetail_play) <= pitch - 6, "less than 6 mm of base between or beside the dovetail grooves")
-        need(self.dovetail_deg <= 30, "the dovetail grooves overhang more than 30 degrees")
-        need(self.arm_tenon_depth + self.dovetail_play <= self.stand_wall_t - 6, "less than 6 mm of wall behind the arm's groove")
-        need(self.arm_tenon_w / 2 + self.arm_tenon_depth * math.tan(math.radians(self.dovetail_deg)) + self.dovetail_play + 3
-             <= self.stand_arm_hx, "the arm's dovetail is wider than the arm")
+        need(self.stand_relief >= 5 and self.lc_pad_l * 2 < self.lc_l, "keep the flexure clear")
+        need(self.screw_head_d + 1 <= self.stand_access <= self.lc_hole_2 - self.lc_hole_1 - 2 * self.nozzle_d,
+             "check screw head clearance and the web between the driver bores")
+        need(self.driver_l >= self.lc_bottom_z - self.stand_arm_t - self.ground_z,
+             "driver shaft too short for the plate")
         need(self.screw_engage + 0.5 <= self.lc_h, "the screws come through the top or bottom of the load cell")
         need(self.screw_slot_depth + 1.0 <= self.screw_head_h, "less than 1 mm of head under the slot")
-        need(self.screw_head_d / 2 + 1.0 <= self.lc_w / 2 + self.lc_block_side - 4.0, "the screw heads touch the block's gussets")
         need(self.screw_major_d < self.lc_screw_clear_d - 0.4, "the screws are tight in their clearance holes")
         return problems
 
