@@ -28,7 +28,7 @@ This model replaces the earlier one in this folder (a tube over a sliding plate)
 | Part | Printed | What it is |
 |---|---|---|
 | `rails` | yes | Back wall, rim grooves, guard, servo posts, rocker bearings, LED holders, gutters and cable eyes. A 40 mm tall T key slides into the carrier. |
-| `servo_clamp` | yes | Removable rear strap across the case, in addition to the two sideways tab screws. Use the bottom-cell strap, not the earlier top-cell part. |
+| `servo_clamp` | yes | Removable rear strap across the case. A hook at each end reaches round to the tab's face nearer the shaft and holds it against its post, so the strap alone holds the servo. Use the bottom-cell strap, not the earlier top-cell part. |
 | `rocker` | yes | A plate behind the back wall with the shelf at the bottom and two horns at the top. The servo sits in the middle of it: the plate is a frame with an opening round the servo's case, tabs and posts, a slot for the gear boss, and a hub on a web at its left edge (seen from behind), with a pocket for the servo's own plastic arm. It is held on its axis at both sides: a stub on the end of the hub runs in the saddle, and a boss on the other side bar takes the pivot screw. |
 | `stand_base` | yes | Flat 10 mm plate with a 6 mm raised rear seat. Two recessed M4 heads clear the table. |
 | `carrier` | yes | Weighed upright with a gusseted shoe on the front end of the cell, closed-bottom T slot, cable comb and flat rear face. |
@@ -52,7 +52,7 @@ All parts fit a 256 x 256 x 256 mm bed. PLA, 0.4 mm nozzle, 0.2 mm layers. Use 3
 | `rails_bottom` | standing, as exported, with the settings meant for the rails (the fits are what it tests) | only under the servo posts and the two bearings on the back | 29 |
 | `rails` | standing, as exported (250.4 mm tall); use solid infill locally at the two insert posts | under the servo posts, bearings, T key and cable eyes; keep supports out of the insert bores | 120 |
 | `rocker` | back of arm towards bed, with a brim | check support under the frame, hub and raised rear crossbar | 8 |
-| `servo_clamp` | rotate onto the broad 9 x 39.79 mm face, holes vertical, solid infill | none | 1 |
+| `servo_clamp` | flat back on the bed (17.1 x 39.79 mm), hooks up, holes vertical, solid infill | none | 1 |
 | `stand_base` | flat bottom on bed, as exported; use reinforced settings below | none; inspect the two counterbore bridges | 68 |
 | `carrier` | upright as exported, brim; keep the small contact face on the bed | under the overhanging deck, not in the T slot | 183 |
 | `screw_m4x16`, `screw_m4x14` | 2 of each, standing on the head (slot down), 0.08-0.12 mm layers, 100% infill, slow outer walls; print a few spares | none | |
@@ -66,7 +66,6 @@ All parts fit a 256 x 256 x 256 mm bed. PLA, 0.4 mm nozzle, 0.2 mm layers. Use 3
 |---|---|---|
 | M4 x 16 screw | 2 | plate into the fixed end of the load cell, from below (printed: `screw_m4x16`) |
 | M4 x 14 screw | 2 | carrier into the free end of the load cell, from above (printed: `screw_m4x14`) |
-| M2 x 6 self-tapping screw | 2 | servo tabs to the posts (supplied with the servo) |
 | M3 x 16 screw | 2 | rear strap, 16 mm under head, head up to 6 mm diameter and 3 mm tall |
 | M3 heat-set insert | 2 | 5 mm outside diameter, 4 mm long, open through thread; one per post |
 | M2 x 8 self-tapping screw | 1 | across the rocker's pocket, behind the blade of the servo's arm |
@@ -93,17 +92,19 @@ The [Miuzei 9G listing](https://www.amazon.es/dp/B0D7ZW6LSW) identifies the part
 | Tab thickness | 2.5 assumed | 3.0 |
 | Bottom to tab face resting on post | 15.6 assumed | **18.0 provisional** |
 
-The 21 mm reading is interpreted as the distance to the far face of the tab, giving 21 minus 3 = 18 mm to the seating face. This moves both post faces 2.4 mm toward the arm. The 27.7 mm hole spacing is still nominal, with ±0.6 mm slots; the ambiguous 28.28 mm reading was not used for hole spacing.
+The 21 mm reading is interpreted as the distance to the far face of the tab, giving 21 minus 3 = 18 mm to the seating face. This moves both post faces 2.4 mm toward the arm. The 27.7 mm hole spacing is still nominal, with ±0.6 mm slots, but the tab screws are no longer used (see [Rear strap](#rear-strap)); the ambiguous 28.28 mm reading was not used for hole spacing.
 
-Print **`rails_bottom`, `rocker` and `servo_clamp` together** as a fit test. With the servo unpowered, seat both tabs flat, check the arm sits naturally in the pocket and check steps 5–7 below without forcing the mechanism. The flat case end should have about 1.1 mm clearance throughout the stroke. If it rubs, measure from that flat end to the **near** wing face, set `servo_tab_from_bottom` in `params.py` to that value and rebuild. The slot adjustment is up/down, not along the shaft.
+Print **`rails_bottom`, `rocker` and `servo_clamp` together** as a fit test. With the servo unpowered, seat both tabs flat, check the arm sits naturally in the pocket and check steps 5–7 below without forcing the mechanism. The flat case end should have about 1.1 mm clearance throughout the stroke. If it rubs, measure from that flat end to the **near** wing face, set `servo_tab_from_bottom` in `params.py` to that value and rebuild. Reprint the strap as well: its hooks follow the tabs. The case can move 0.5 mm up or down between the posts, but not along the shaft.
 
 ### Rear strap
 
-Use the revised rocker with the taller posts. Its raised crossbar clears the upper post. The strap is 3 mm thick with two 3.4 mm holes on 31.645 mm centres. Both rear holes are offset away from the M2 slots. Keep the side screws at **M2 x 6**; their pilots are now 4 mm deep.
+Use the revised rocker with the taller posts. Its raised crossbar clears the upper post. The strap is 3 mm thick with two 3.4 mm holes on 31.645 mm centres. At each end an arm runs behind the tab's end to a 2 mm hook, which lies 6 mm forward along the tab's face nearer the shaft, 0.1 mm off it. The posts stop the tabs one way along the shaft, the hooks the other, and the strap holds the case against the posts from behind. The hooks pass 0.65 mm inside the edge of the rocker's opening.
+
+The servo's M2 tab screws are not used. Once the servo is in the rocker, the plate lies 2.75 mm from the tabs and across the line of both screws, and the servo's arm lies across the lower one, so neither screw can be put in or turned. The M2 slots in the posts are left empty; the rails did not change.
 
 Before installing the servo, check your insert maker's pilot specification. The model assumes **4.4 mm diameter x 4.6 mm deep** for the knurled section (`servo_insert_bore` in `params.py`), then a 3.4 mm clearance bore for the remaining screw length. Test on the short print first. Set the inserts flush from behind and let them cool. Check for displaced plastic in the threads and the deeper bore.
 
-After step 7, **before sliding the rails into the carrier**, place the strap across the back of the servo. Keep the wire outside it. Start both M3 x 16 screws from behind and tighten alternately just until the case is held. The posts are recessed 0.2 mm from the case; do not bend the strap to close that gap. Check free travel again. The screw tips have 1 mm nominal clearance with the strap against the case.
+After step 7, **before sliding the rails into the carrier**, place the strap across the back of the servo, its hooks forward over the tabs' faces nearer the shaft. Keep the wire outside it. Start both M3 x 16 screws from behind, push the strap towards the flat end of the case so that the hooks bear on the tabs, and tighten alternately just until the case is held. The posts are recessed 0.2 mm from the case; do not bend the strap to close that gap. Check free travel again. The screw tips have 1 mm nominal clearance with the strap against the case.
 
 ## Assembly
 
@@ -113,7 +114,7 @@ After step 7, **before sliding the rails into the carrier**, place the strap acr
 4. Rest the carrier shoe on the front land. Fit both M4 x 14 screws from above **before installing the rails**. Check the 6 mm air gaps above and below the middle of the bar.
 5. Unsolder the two LEDs from the IR board and solder a 2-wire lead of about 35 cm to each, keeping the polarity. Push each LED into its holder from outside until its flange meets the holder (a drop of glue if it is loose), and press its wires into the gutter on that side.
 6. Set the servo to its rest angle. Press its single arm onto the shaft so that it will point straight down when the servo is mounted (the splines only allow steps of about 15°: take the nearest and correct the rest angle in software), and fasten it with the servo's own screw. Then bring the servo into the rocker from behind, through the opening in the plate: the arm's sleeve slides into the slot in the hub and its blade lies against the front wall of the pocket below it. Put the M2 x 8 screw in from the hub's outer end, across the pocket behind the blade.
-7. Bring the servo and the rocker in together from behind: the shelf and the horns go into their openings in the back wall, the posts come through the opening in the plate, and the tabs lie against the posts. Screw the tabs to the posts; the screws run sideways, so reach them at an angle through the opening in the plate. The holes are slots, so you can slide the servo up or down until the rocker swings without touching anything (it passes 0.6 mm from the posts and the case). The stub on the hub drops into the saddle as the rocker goes in. Then put the M3 x 12 pivot screw through the bearing block on the other side and turn it into the boss on the rocker until its head just touches the block, and back it off a quarter turn: the rocker must swing freely.
+7. Bring the servo and the rocker in together from behind: the shelf and the horns go into their openings in the back wall, the posts come through the opening in the plate, and the tabs lie against the posts. The case can move 0.5 mm up or down between the posts: hold it where the rocker swings without touching anything (it passes 0.6 mm from the posts and the case) until the strap is on. The stub on the hub drops into the saddle as the rocker goes in. Then put the M3 x 12 pivot screw through the bearing block on the other side and turn it into the boss on the rocker until its head just touches the block, and back it off a quarter turn: the rocker must swing freely. Fit the rear strap now (see [Rear strap](#rear-strap)); it is what holds the servo.
 8. Support the carrier by hand. Lower the key into the open top of its track until seated on the stop. Do not force it or lift the unit by the rails; the key is gravity retained.
 9. Stick the breadboard to the carrier and route the cables. Leave the drop path open.
 10. Fit the lid and tare with empty rails. Remove the lid, load capsules body to the front and replace the lid.
@@ -172,7 +173,7 @@ The plate supports the rear 20 mm of the bar. The front 20 mm carries the entire
 - No two parts overlap, with the rocker tested at six positions along its swing. It passes 0.8 mm from the edges of its openings.
 - The upper assembly clears the plate by 18.65 mm. The cell has 6 mm relief above and below its central span.
 - **Nose tilt.** The grooves hold a capsule only by its rim, and the lips cover the rim over a height of 19.5 mm (the rim's chord at the lips' edge). How far the nose can drop is the rim's front-to-back play in the groove over that height. The hollow for the foil bellies in the back wall now stops at the lips' edges (25 mm wide, starting 3 mm inside the lips' edges, and 1.5 mm deep in the middle; the foil's belly is drawn 2.0 mm, so a full belly presses lightly on the wall), so behind the lips the back of the groove is flat. With the hollow across the whole width, as it was, the back of the groove was 0.9 mm deeper at the lips' edges and the nose could drop about 5°. The groove was then also narrowed from 2.5 to 2.2 mm as drawn. Now the nose can drop 0.6° if the groove prints 1.7 mm wide and 2.1° if it prints the full 2.2 mm (`nose_tilt_deg()` in `params.py`). That leaves the 1.5 mm rim 0.2 to 0.7 mm of play: check with `rails_test` that a capsule still falls freely (a 2.2 mm groove printed too tight once before, with an earlier printer setup).
-- The sampled rocker swing clears the servo housing and posts by 0.6 mm and the strap and rear screws by 0.83 mm.
+- The sampled rocker swing clears the servo housing and posts by 0.6 mm and the strap and rear screws by 0.65 mm (at the strap's hooks, beside the edge of the plate's opening).
 - The servo drives the rocker through its own arm. The weight of the capsules, on the shelf or on the horns, presses the arm's blade against the solid front wall of the pocket, and so does the return stroke. The screw behind the blade only takes the release stroke, which the weight helps.
 - The rocker is held on its axis at both sides, so it can only turn about it. On the hub's side the servo's shaft carries it and an 8 mm stub on the end of the hub runs in a saddle on the rails (0.25 mm play, open to the back so the rocker still goes in from behind). On the other side an M3 screw through a bearing block (3.3 mm hole) is screwed into a boss on the rocker and turns with it.
 - The estimated centre of mass is 25.2 mm inside the footprint full and 30.5 mm empty. Total estimated mass is 325 g full, excluding fasteners. These are static estimates, not a push or impact test.
@@ -193,10 +194,10 @@ Simulation ([`../../07_simulation`](../../07_simulation)`/rail.py`): with the ti
 - A finger can reach 20 mm up the exit to the lowest capsule. It cannot be pulled out, but it can be dented.
 - The HX711 board is drawn at a nominal size (34 x 21 mm, UNMEASURED), and so are the breadboard's thickness and the controller's length. Tape thickness is not modelled.
 - The LEDs' leads must be extended by soldering; this has not been tried, and neither has the board's trimmer range with the LEDs facing each other.
-- The two sideways tab screws are reached at an angle through the rocker opening. Fit them before the rear strap.
+- The strap's hooks are placed from the tab's seating depth and thickness, which are still provisional. After measuring them, rebuild and reprint the strap.
 - The oblong gear housing is 14.8 mm long, with 1.3 mm clearance at each end. The secondary bump diameter remains an estimate (6 mm).
 - The arm has a 6.65 mm sleeve, 4.74 mm long, and a 2.08 mm thick blade reaching 18 mm from the axis. The arm face is 6.17 mm above the housing. Blade widths are estimated at 5.6 and 4.0 mm. The pocket has 0.35 mm play; 0.2 mm printed too tight.
-- The tab seating depth and screw spacing need physical confirmation as described above. The capsule shoulder height is also nominal.
+- The tab seating depth and thickness need physical confirmation as described above. The capsule shoulder height is also nominal.
 - A 10 kg load cell resolves a 6 g capsule less finely than a 1 kg one. Check the reading's noise against half a capsule (3 g) after calibration.
 
 ## Regenerate
