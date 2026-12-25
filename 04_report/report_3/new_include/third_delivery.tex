@@ -1,7 +1,9 @@
 \chapter{Third Delivery}\label{ch:third-delivery}
 
-During this sprint, the team focused on refining the RAMDE and RTESY
-deliverables. There are no significant updates to report for COMCS or CCSAR.
+During this sprint, the team refined the RAMDE and RTESY deliverables and
+planned the implementation of the SPI display driver for COMCS. 
+There are no significant
+updates to report for CCSAR.
 The prototype demonstration covers only changes to the hardware and introduces
 no new software features.
 
@@ -159,7 +161,70 @@ capsule.
 
 \section{COMCS}
 
-No updates to existing documentation for this section.
+By the previous delivery, the team had finalised the communication contracts
+and completed the baseline implementations for MQTT, BLE and the REST API
+over HTTPS. The C++ server was already implemented. These contracts remained
+unchanged during this sprint.
+
+\subsection{Display Communication}
+
+The ESP32-S3 main controller uses a four-wire SPI interface to send commands
+and pixel data to the ILI9488 display controller. The driver uses the SPI2
+peripheral at a default clock frequency of 20~MHz. A dedicated data/command
+line distinguishes commands from data.
+
+\href{https://lvgl.io/}{LVGL 9.3} renders the interface in RGB565 format.
+Figure~\ref{fig:display-communication} shows how pixels reach the LCD.
+When a region of the screen
+needs updating, LVGL calls the display driver's flush callback with the
+region coordinates and pixel data. The driver converts the pixels to RGB666
+and uses the ESP-IDF \texttt{esp\_lcd} interface to transfer them over SPI
+using direct memory access (DMA). The driver is disabled by default pending
+integration with the physical display.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\small,
+    stage/.style={draw=blue!45!black, fill=blue!5, rounded corners=3pt,
+                  minimum width=4.6cm, minimum height=8mm},
+    flow/.style={->, >=stealth, thick, draw=blue!45!black},
+    data/.style={right, font=\sffamily\footnotesize, text=black!75}]
+    \node[stage] (lvgl) at (0,0) {LVGL 9.3};
+    \node[stage] (flush) at (0,-1.7) {Display flush callback};
+    \node[stage] (driver) at (0,-3.4) {ILI9488 driver};
+    \node[stage] (idf) at (0,-5.1) {ESP-IDF \texttt{esp\_lcd}};
+    \node[stage, fill=teal!12, draw=teal!65!black] (lcd) at (0,-6.8) {Physical LCD};
+    \draw[flow] (lvgl) -- node[data] {RGB565} (flush);
+    \draw[flow] (flush) -- (driver);
+    \draw[flow] (driver) -- node[data] {RGB565 $\rightarrow$ RGB666} (idf);
+    \draw[flow] (idf) -- node[data] {SPI + DMA} (lcd);
+    \node at (7.5,-3.4) {\includegraphics[width=7.2cm]{lcd_display.png}};
+  \end{tikzpicture}
+  \caption{Display Communication Architecture}
+  \label{fig:display-communication}
+\end{figure}
+
+\Needspace{15cm}
+\subsection{User Interface Design}
+
+The team designed the dispenser's user interface in
+\href{https://www.figma.com/design/CBDtbsJMAL8jrXWcbKgiKK/Starbarks?node-id=1-6}{Figma}
+at the LCD's native landscape resolution of $480 \times 320$ pixels.
+Figure~\ref{fig:dispenser-ui} shows four screens from the prototype.
+On the final screen, three green bars confirm that the balance check,
+capsule dispensing and validation have all completed successfully.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.49\linewidth]{ui_boot.png}\hfill
+  \includegraphics[width=.49\linewidth]{ui_card.png}\par\smallskip
+  \includegraphics[width=.49\linewidth]{ui_selection.png}\hfill
+  \includegraphics[width=.49\linewidth]{ui_complete.png}
+  \caption{Dispenser UI prototype. Top row: startup and NFC card prompt.
+    Bottom row: capsule selection and successful dispensing.}
+  \label{fig:dispenser-ui}
+\end{figure}
 
 \section{CSLAB}
 
@@ -231,8 +296,9 @@ No updates to existing documentation for this section.
 For this delivery we focused on updating the documentation considering the 
 provided feedback. RAMDE diagrams were updated to better reflect the current 
 system state and interactions. RTESY documentation was updated to better 
-describe the scheduling and concurrency aspects of the system. Communications
-were not updated and as such there are no changes to report for COMCS.
+describe the scheduling and concurrency aspects of the system. For COMCS,
+the team planned the implementation of the SPI driver for the LVGL interface 
+without changing the existing MQTT, BLE or HTTPS REST API contracts.
 Some progress on the assembly implementation of the device drivers has been made, 
 but it is not yet complete so no updates can be reported for CCSAR.
 

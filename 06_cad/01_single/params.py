@@ -204,7 +204,7 @@ class Params:
     servo_tab_t: float = 3.0
     servo_tab_from_bottom: float = 18.0  # provisional: 21 mm to far face less 3 mm tab
     servo_tab_hole_spacing: float = 27.7  # (UNMEASURED)
-    servo_tab_slot: float = 0.6         # the screw holes in the posts are slots, this far each way
+    servo_tab_slot: float = 0.6         # the screw holes in the posts are slots, this far each way (left empty: see servo_hook_t)
     servo_shaft_from_end: float = 5.8   # shaft axis to the near end of the body (5.75 measured again)
     servo_case_h: float = 22.65
     servo_bottom_x: float = 11.2      # retain the old flat-end datum, not the case centre
@@ -229,6 +229,13 @@ class Params:
     servo_clamp_hole_d: float = 3.4
     servo_clamp_screw_l: float = 16.0
     servo_clamp_head: tuple = (6.0, 3.0)
+    # The sideways tab screws cannot be reached once the servo is in the rocker: the
+    # plate lies across them, and the servo's arm across the lower one. Instead the strap
+    # reaches round both ends of the case with a hook onto each tab's face nearer the
+    # shaft, which holds the tabs against the posts.
+    servo_hook_t: float = 2.0         # hook, along the shaft
+    servo_hook_l: float = 6.0         # how far forward it lies along the tab
+    servo_hook_gap: float = 0.1       # hook to the tab's face
     servo_insert_d: float = 5.0
     servo_insert_l: float = 4.0
     servo_insert_bore: float = 4.4    # starting heat-set pilot; check insert supplier
@@ -850,6 +857,18 @@ class Params:
         return tuple((x, (a + b) / 2) for a, b in self.servo_post_zs)
 
     @property
+    def servo_hook_x(self):
+        """The strap's hooks, along the shaft: just off the tabs' faces nearer the hub."""
+        x = self.servo_tab_x[0] - self.servo_hook_gap
+        return (x - self.servo_hook_t, x)
+
+    @property
+    def servo_hook_zs(self):
+        """The ends of the tabs beyond the case, where the posts are: one hook on each."""
+        (_, lo), (hi, _) = self.servo_post_zs
+        return ((self.servo_tab_z[0], lo), (hi, self.servo_tab_z[1]))
+
+    @property
     def flange_z(self):
         """The back wall is carried sideways to the posts between these heights; the
         posts reach as far."""
@@ -1040,6 +1059,8 @@ class Params:
         x = self.servo_clamp_screws[0][0]
         need(x - self.servo_insert_d / 2 - (self.servo_post_x[0] + self.servo_side_pilot_l) >= 1,
              "M2 slot too close to the M3 insert")
+        need(self.servo_hook_x[0] - wx[0] >= 0.5, "the strap's hooks come closer than 0.5 mm to the rocker's plate")
+        need(self.servo_hook_l <= self.servo_body_w, "the strap's hooks reach past the front of the tabs")
         reach = self.servo_clamp_screw_l - self.servo_clamp_t
         need(self.servo_insert_l + self.servo_clamp_nip <= reach and
              self.servo_body_y[0] + reach + 2 <= -self.back_t,

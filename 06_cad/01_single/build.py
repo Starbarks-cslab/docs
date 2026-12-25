@@ -338,7 +338,7 @@ class Module:
             r = r.cut(cyl_y(p.servo_insert_bore / 2, rear - 1, rear + p.servo_insert_l + 0.6, x, z))
             r = r.cut(cyl_y(p.servo_clamp_hole_d / 2, rear, end + 1, x, z))
         pilot_end = px0 + p.servo_side_pilot_l
-        for z in p.servo_tab_holes_z:  # slots for M2 self-tapping screws
+        for z in p.servo_tab_holes_z:  # slots for M2 tab screws, left empty: they cannot be reached with the rocker on
             t = p.servo_tab_slot
             r = r.cut(cyl_x(0.9, px0 - 1, pilot_end, p.pivot_y, z - t))
             r = r.cut(cyl_x(0.9, px0 - 1, pilot_end, p.pivot_y, z + t))
@@ -447,13 +447,20 @@ class Module:
         return s
 
     def servo_clamp(self):
+        """The rear strap across the case, with an arm behind each tab's end and on it
+        a hook forward along the tab's face nearer the hub: the posts stop the tabs one
+        way, the hooks the other."""
         p = self.p
         rear = p.servo_body_y[0]
         edge = p.servo_post_x[1]
         s = box(edge - p.servo_clamp_w, edge, rear - p.servo_clamp_t, rear, *p.flange_z)
+        hx0, hx1 = p.servo_hook_x
+        for za, zb in p.servo_hook_zs:
+            s = s.fuse(box(hx0, edge - p.servo_clamp_w + 0.1, rear - p.servo_clamp_t, rear, za, zb))
+            s = s.fuse(box(hx0, hx1, rear - p.servo_clamp_t, rear + p.servo_hook_l, za, zb))
         for x, z in p.servo_clamp_screws:
             s = s.cut(cyl_y(p.servo_clamp_hole_d / 2, rear - p.servo_clamp_t - 1, rear + 1, x, z))
-        return s
+        return s.removeSplitter()
 
     def clamp_hardware(self):
         """Head and shank envelopes for the rear fasteners, not printed parts."""
