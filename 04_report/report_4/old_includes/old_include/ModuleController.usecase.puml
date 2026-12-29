@@ -1,0 +1,74 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+skinparam nodesep 10
+skinparam ranksep 90
+
+actor "User" as actor_User
+
+usecase "**Request Capsule**\nUC_MOD_0001" as uc_UC_MOD_0001 #FCF3CF
+usecase "**Get Capsule Weight**\nUC_MOD_0002" as uc_UC_MOD_0002 #D6EAF8
+usecase "**Dispense Capsule**\nUC_MOD_0003" as uc_UC_MOD_0003 #D6EAF8
+usecase "**Was Capsule Dispensed**\nUC_MOD_0004" as uc_UC_MOD_0004 #D6EAF8
+
+rectangle " " as spacer_0_0 #transparent;line:transparent
+usecase " " as spacer_0_1 #transparent;line:transparent
+rectangle " " as spacer_1_0 #transparent;line:transparent
+usecase " " as spacer_1_1 #transparent;line:transparent
+usecase " " as spacer_1_2 #transparent;line:transparent
+usecase " " as spacer_1_3 #transparent;line:transparent
+rectangle " " as spacer_3_0 #transparent;line:transparent
+usecase " " as spacer_3_1 #transparent;line:transparent
+usecase " " as spacer_3_2 #transparent;line:transparent
+usecase " " as spacer_3_3 #transparent;line:transparent
+rectangle " " as spacer_4_0 #transparent;line:transparent
+usecase " " as spacer_4_1 #transparent;line:transparent
+
+rectangle "R_MOD_0001" as req_ModuleController_R_MOD_0001 #D6EAF8
+rectangle "R_MOD_0002" as req_ModuleController_R_MOD_0002 #D6EAF8
+rectangle "R_MOD_0003" as req_ModuleController_R_MOD_0003 #D6EAF8
+
+actor_User --> uc_UC_MOD_0001
+uc_UC_MOD_0001 ..> uc_UC_MOD_0002 : <<include>>
+uc_UC_MOD_0001 ..> uc_UC_MOD_0003 : <<include>>
+uc_UC_MOD_0001 ..> uc_UC_MOD_0004 : <<include>>
+uc_UC_MOD_0002 ..> req_ModuleController_R_MOD_0001 : refines
+uc_UC_MOD_0003 ..> req_ModuleController_R_MOD_0002 : refines
+uc_UC_MOD_0004 ..> req_ModuleController_R_MOD_0003 : refines
+spacer_0_0 -[hidden]right- spacer_1_0
+spacer_1_0 -[hidden]right- actor_User
+actor_User -[hidden]right- spacer_3_0
+spacer_3_0 -[hidden]right- spacer_4_0
+spacer_0_1 -[hidden]right- spacer_1_1
+spacer_1_1 -[hidden]right- uc_UC_MOD_0001
+uc_UC_MOD_0001 -[hidden]right- spacer_3_1
+spacer_3_1 -[hidden]right- spacer_4_1
+uc_UC_MOD_0002 -[hidden]right- spacer_1_2
+spacer_1_2 -[hidden]right- uc_UC_MOD_0003
+uc_UC_MOD_0003 -[hidden]right- spacer_3_2
+spacer_3_2 -[hidden]right- uc_UC_MOD_0004
+req_ModuleController_R_MOD_0001 -[hidden]right- spacer_1_3
+spacer_1_3 -[hidden]right- req_ModuleController_R_MOD_0002
+req_ModuleController_R_MOD_0002 -[hidden]right- spacer_3_3
+spacer_3_3 -[hidden]right- req_ModuleController_R_MOD_0003
+spacer_0_0 -[hidden]-> spacer_0_1
+spacer_0_1 -[hidden]-> uc_UC_MOD_0002
+uc_UC_MOD_0002 -[hidden]-> req_ModuleController_R_MOD_0001
+spacer_1_0 -[hidden]-> spacer_1_1
+spacer_1_1 -[hidden]-> spacer_1_2
+spacer_1_2 -[hidden]-> spacer_1_3
+actor_User -[hidden]-> uc_UC_MOD_0001
+uc_UC_MOD_0001 -[hidden]-> uc_UC_MOD_0003
+uc_UC_MOD_0003 -[hidden]-> req_ModuleController_R_MOD_0002
+spacer_3_0 -[hidden]-> spacer_3_1
+spacer_3_1 -[hidden]-> spacer_3_2
+spacer_3_2 -[hidden]-> spacer_3_3
+spacer_4_0 -[hidden]-> spacer_4_1
+spacer_4_1 -[hidden]-> uc_UC_MOD_0004
+uc_UC_MOD_0004 -[hidden]-> req_ModuleController_R_MOD_0003
+@enduml

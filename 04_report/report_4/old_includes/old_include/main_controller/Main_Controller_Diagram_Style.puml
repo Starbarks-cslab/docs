@@ -1,0 +1,39 @@
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontColor #222222
+skinparam defaultFontSize 14
+skinparam componentStyle uml2
+
+skinparam component {
+  BackgroundColor #EEEEEE
+  BorderColor #666666
+  FontColor #222222
+}
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+  FontColor #222222
+}
+
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+  FontColor #222222
+}
+
+skinparam sequence {
+  ParticipantBackgroundColor #EEEEEE
+  ParticipantBorderColor #666666
+  ParticipantFontColor #222222
+  ActorBackgroundColor #EEEEEE
+  ActorBorderColor #666666
+  LifeLineBorderColor #888888
+  LifeLineBackgroundColor #FFFFFF
+  ArrowColor #333333
+  ArrowFontColor #222222
+  GroupBorderColor #666666
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #222222
+}
