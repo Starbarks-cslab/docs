@@ -294,16 +294,28 @@ class Module:
         for s in (-1, 1):
             x0, x1 = sorted((s * (p.horn_x[0] - p.horn_tip_t / 2 - w), s * (p.horn_x[1] + w)))  # the tip is rounded
             r = r.cut(box(x0, x1, -p.back_t - 1, 0, za, zb))
-        # Exit sensor: a holder on each side of the guard, at the exit. The two LEDs
-        # look at each other across the channel, through the guard's walls; their wires
-        # leave towards the back. The holders stand on the build plate.
-        (x0, x1), (ya, yb), (za, zb) = p.ir_holder_x, p.ir_holder_y, p.ir_holder_z
-        reach = min(p.guard_wall_x(ya)[0], p.guard_wall_x(yb)[0]) - 1
+        # Exit sensor: a whole module on each side of the exit. A block on the outside
+        # of the guard, joined to the lips, with a hole for each of the module's two
+        # LEDs through the guard's wall; beyond it a tray for the board, which rests on
+        # its two long edges between two walls. Block and tray stand on the build plate.
+        (_, x1), (ya, yb), (za, zb) = p.ir_holder_x, p.ir_holder_y, p.ir_holder_z
+        reach = min(p.guard_wall_x(y)[0] for y in p.ir_led_y) - 3
+        (tx0, tx1), (ta, tb) = p.ir_tray_x, p.ir_tray_y
+        (bz0, bz1), start = p.ir_board_z, p.ir_board_x[0] + p.ir_tray_start
+        w, ledge = p.ir_tray_wall, p.ir_tray_ledge + p.ir_tray_play
         for s in (-1, 1):
-            a, b = sorted((s * x0, s * x1))
-            r = r.fuse(box(a, b, ya, yb, za, zb))
+            block = prism([(s * (p.guard_wall_x(ya)[1] - 0.5), ya), (s * x1, ya), (s * x1, yb),
+                           (s * (p.guard_wall_x(yb)[1] - 0.5), yb)], "xy", za, zb)
+            a, b = sorted((s * (tx0 - 0.1), s * tx1))
+            tray = box(a, b, ta, tb, za, bz1 + p.ir_tray_wall_up)
+            tray = tray.cut(box(-100, 100, ta + w, tb - w, bz0, zb + 1))                           # the board
+            tray = tray.cut(box(-100, 100, ta + w + ledge, tb - w - ledge, bz0 - p.ir_tray_relief, zb + 1))  # solder joints
+            a, b = sorted((s * (tx0 - 1), s * start))
+            tray = tray.cut(box(a, b, ta - 1, tb + 1, bz0 - p.ir_tray_relief, zb + 1))             # flanges, leads
+            r = r.fuse(block).fuse(tray)
             a, b = sorted((s * reach, s * (x1 + 1)))
-            r = r.cut(cyl_x(p.ir_hole_d / 2, a, b, p.ir_beam_y, p.ir_z))
+            for y in p.ir_led_y:
+                r = r.cut(cyl_x(p.ir_hole_d / 2, a, b, y, p.ir_z))
         # A gutter up each side for the LED's wires, open to the front with a narrowed
         # mouth, from the build plate to just below the load cell.
         (ga, gb), t = p.gutter_x, p.gutter_t
@@ -382,22 +394,29 @@ class Module:
         clearance of everything else)."""
         p = self.p
         ya, yb = p.arm_y
-        s = box(-p.arm_hx, p.arm_hx, ya, yb, -p.shelf_t, p.arm_z1)
+        # The whole back is one flat face, level with the back of the block that holds
+        # the servo arm's blade: the rocker is printed lying on it, without support.
+        back = p.rocker_back_y
+        s = box(-p.arm_hx, p.arm_hx, back, yb, -p.shelf_t, p.arm_z1)
         # The plate goes round the servo, which sits in the middle: an opening for the
         # case, its tabs and the posts, a slot for the gear boss, and a web out to the hub.
         (wx0, wx1), (wz0, wz1) = p.servo_window_x, p.servo_window_z
         # Bridge the larger window behind the horns, clear of the upper insert post.
-        yr, top = ya - p.arm_rib_t, p.arm_z1 + p.arm_rib_up
+        yr, top = back, p.arm_z1 + p.arm_rib_up
         for xa, xb in ((-p.arm_hx, wx0), (wx1, p.arm_hx)):
             s = s.fuse(box(xa, xb, yr, ya + 0.1, p.arm_z1 - 8, top))
         s = s.fuse(box(-p.arm_hx, p.arm_hx, yr, ya + 0.1, wz1 + 0.8, top))
-        s = s.cut(box(wx0, wx1, ya - 1, yb + 0.05, wz0, p.arm_z1 + 0.1))
-        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, ya - 1, yb + 0.05, wz0, p.servo_body_z[0] + 0.5))
-        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, ya - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
+        s = s.cut(box(wx0, wx1, back - 1, yb + 0.05, wz0, p.arm_z1 + 0.1))
+        # Behind the arm's own thickness the opening's bottom edge slopes down to the
+        # back, so that it still clears the lower post and tab when swung.
+        drop = (ya - back + 1) * p.rocker_back_slope
+        s = s.cut(prism_x([(ya, wz0 - 0.01), (back - 1, wz0 - drop), (back - 1, wz0 + 3), (ya, wz0 + 3)], wx0, wx1))
+        s = s.cut(box(wx1 - 0.1, wx1 + p.servo_cable_notch, back - 1, yb + 0.05, wz0, p.servo_body_z[0] + 0.5))
+        cut_later = box(p.servo_body_x[1] - p.servo_cable_w - 1.0, wx1, back - 1, yb + 0.05, wz0 - p.servo_cable_drop, wz0 + 0.1)
         # (The housing is oblong: the slot reaches up past the bump beside the boss.)
         g = p.servo_boss_gap
-        s = s.cut(box(p.hub_x[1], wx0 + 0.1, ya - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
-        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, ya, yb, p.pivot_z - p.hub_r - 3, p.pivot_z + p.hub_r + 3))
+        s = s.cut(box(p.hub_x[1], wx0 + 0.1, back - 1, yb + 1, p.servo_housing_z[0] - g, p.servo_housing_z[1] + g))
+        s = s.fuse(box(p.hub_x[0], -p.arm_hx + 0.1, back, yb, p.pivot_z - p.hub_r - 3, p.pivot_z + p.hub_r + 3))
         # The shelf, with a shallow hollow across its top. The middle 1.2 mm is flat, so
         # the straight segments of the outline stay under the rim where it stands.
         n = 24
@@ -485,24 +504,28 @@ class Module:
         return s.fuse(cyl_x(p.servo_spline_d / 2, p.servo_shaft_tip_x, p.servo_boss_top_x, p.pivot_y, p.pivot_z))
 
     def ir_sensor(self):
-        """Bought part: the sensor's two LEDs, in their holders."""
+        """Bought parts: the two sensor modules, each a board with its two LEDs."""
         p = self.p
-        x0, x1 = p.ir_led_tip_x, p.ir_led_tip_x + p.ir_led_l
-        s = cyl_x(p.ir_led_d / 2, x0, x1, p.ir_beam_y, p.ir_z)
-        return s.fuse(cyl_x(p.ir_led_d / 2, -x1, -x0, p.ir_beam_y, p.ir_z))
+        out = []
+        for s in (-1, 1):
+            a, b = sorted((s * p.ir_board_x[0], s * p.ir_board_x[1]))
+            m = box(a, b, *p.ir_board_y, *p.ir_board_z)
+            a, b = sorted((s * p.ir_led_tip_x, s * (p.ir_board_x[0] + 0.1)))
+            for y in p.ir_led_y:
+                m = m.fuse(cyl_x(p.ir_led_d / 2, a, b, y, p.ir_z))
+            out.append(m.removeSplitter())
+        return Part.makeCompound(out)
 
     def electronics(self):
         """Bought parts, as blocks, on the back of the carrier: the breadboard, and
-        on it the controller (at the bottom, USB socket down), the load cell's
-        amplifier and the IR sensor's board."""
+        on it the controller (at the bottom, USB socket down) and the load cell's
+        amplifier."""
         p = self.p
         (ya, yb), (z0, z1) = p.bb_y, p.bb_z
         s = box(*p.bb_x, ya, yb, z0, z1)
         s = s.fuse(box(-p.mcu_w / 2, p.mcu_w / 2, ya - p.mcu_t, ya, z0 + 2, z0 + 2 + p.mcu_l))
         z = z0 + p.mcu_l + 8
-        s = s.fuse(box(-p.hx_l / 2, p.hx_l / 2, ya - p.hx_t, ya, z, z + p.hx_w))
-        z += p.hx_w + 6
-        return s.fuse(box(-p.ir_board_l / 2, p.ir_board_l / 2, ya - p.hx_t, ya, z, z + p.ir_board_w))
+        return s.fuse(box(-p.hx_l / 2, p.hx_l / 2, ya - p.hx_t, ya, z, z + p.hx_w))
 
     def load_cell(self):
         """Bought part, as a block, along y."""

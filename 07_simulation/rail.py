@@ -99,8 +99,8 @@ def cables(p):
         return [(x, cy, cz), (x, p.carrier_back - 3, cz - 1), (x, back - 5, (cz + z) / 2), (x, back, z)]
 
     def led(side, slot):
-        hx = side * (p.ir_holder_x[1] + 1)
-        return [(hx, p.ir_beam_y, p.ir_z), (side * (gx + 1), p.ir_holder_y[0] - 1, p.ir_z + 2),
+        hx = side * p.ir_board_x[1]           # the header at the outer end of the module's board
+        return [(hx, p.ir_beam_y, p.ir_z + 2), (hx - side * 8, p.ir_tray_y[0] - 4, p.ir_z + 8),
                 (side * gx, gy, p.ir_z + 10), (side * gx, gy, p.gutter_z[1]),
                 (side * (p.rails_hx - 1), -p.back_t - 2, ez - 8), (side * ex, ey, ez),
                 (side * ex, ey - 10, cz + 5), (slot, p.carrier_front, cz + 3)] + to_board(slot, bz1 - 6)
@@ -112,8 +112,8 @@ def cables(p):
         "servo": ("0.85 0.45 0.10 1", [(sx, p.pivot_y - 3, p.servo_body_z[0] + 3), (sx + 5, p.pivot_y - 9, p.pivot_z + 8),
                                        (ex + 1, ey - 6, ez - 16), (ex, ey, ez), (ex, ey - 10, cz + 7), (servo, p.carrier_front, cz + 3)]
                   + to_board(servo, bz1 - 6)),
-        "emitter": ("0.20 0.65 0.30 1", led(-1, left_led)),
-        "receiver": ("0.25 0.55 0.85 1", led(1, right_led)),
+        "left sensor": ("0.20 0.65 0.30 1", led(-1, left_led)),
+        "right sensor": ("0.25 0.55 0.85 1", led(1, right_led)),
         "load cell": ("0.75 0.15 0.15 1", [(p.lc_w / 2, p.lc_y0 + 8, (p.lc_bottom_z + p.lc_top_z) / 2),
                                            (16, p.lc_y0, p.lc_top_z + 8), (18, back - 20, bz0),
                                            (cell, back - 8, bz1 - 28)]),

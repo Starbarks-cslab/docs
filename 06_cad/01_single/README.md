@@ -27,17 +27,17 @@ This model replaces the earlier one in this folder (a tube over a sliding plate)
 
 | Part | Printed | What it is |
 |---|---|---|
-| `rails` | yes | Back wall, rim grooves, guard, servo posts, rocker bearings, LED holders, gutters and cable eyes. A 40 mm tall T key slides into the carrier. |
+| `rails` | yes | Back wall, rim grooves, guard, servo posts, rocker bearings, a sensor tray on each side of the exit, gutters and cable eyes. A 40 mm tall T key slides into the carrier. |
 | `servo_clamp` | yes | Removable rear strap across the case. A hook at each end reaches round to the tab's face nearer the shaft and holds it against its post, so the strap alone holds the servo. Use the bottom-cell strap, not the earlier top-cell part. |
-| `rocker` | yes | A plate behind the back wall with the shelf at the bottom and two horns at the top. The servo sits in the middle of it: the plate is a frame with an opening round the servo's case, tabs and posts, a slot for the gear boss, and a hub on a web at its left edge (seen from behind), with a pocket for the servo's own plastic arm. It is held on its axis at both sides: a stub on the end of the hub runs in the saddle, and a boss on the other side bar takes the pivot screw. |
+| `rocker` | yes | A plate behind the back wall with the shelf at the bottom and two horns at the top. The servo sits in the middle of it: the plate is a frame with an opening round the servo's case, tabs and posts, a slot for the gear boss, and a hub on a web at its left edge (seen from behind), with a pocket for the servo's own plastic arm. Its whole back is one flat face, 8.2 mm behind the plate's front, so it prints lying on it; behind the plate's first 4 mm the bottom edge of the opening slopes down at 45° to clear the lower post and tab when swung. It is held on its axis at both sides: a stub on the end of the hub runs in the saddle, and a boss on the other side bar takes the pivot screw. |
 | `stand_base` | yes | Flat 10 mm plate with a 6 mm raised rear seat. Two recessed M4 heads clear the table. |
 | `carrier` | yes | Weighed upright with a gusseted shoe on the front end of the cell, closed-bottom T slot, cable comb and flat rear face. |
 | `lid` | yes | Cap over the top of the rails, so the top capsule cannot be lifted out. Its plate and skirt follow the rails' outline, tapered guard included. Optional. |
 | `rails_test` | yes | A 10 mm piece of the rails, with solid walls. Print it first and slide a capsule through it to check the grooves. |
-| `rails_bottom` | yes | Bottom 78 mm of the rails, stopping 2 mm below the key. Hold this two-capsule sample by hand to try the rocker, servo and LEDs. |
+| `rails_bottom` | yes | Bottom 78 mm of the rails, stopping 2 mm below the key. Hold this two-capsule sample by hand to try the rocker, servo and sensor modules. |
 | `servo` | no | Miuzei 9G metal-gear servo behind the back wall, shaft pointing left (seen from behind). Its single arm sits in the rocker's hub; the tabs seat against the posts. |
-| `ir_sensor` | no | The two LEDs of the HW-201 IR module, taken off its board: one in a holder on each side of the exit, facing each other. |
-| `electronics` | no | Breadboard on the carrier with the ESP32-C3, HX711 and IR board. Drawn as blocks. |
+| `ir_sensor` | no | Two HW-201 IR modules, as bought: one lying in a tray on each side of the exit, facing each other. |
+| `electronics` | no | Breadboard on the carrier with the ESP32-C3 and HX711. Drawn as blocks. |
 | `load_cell` | no | Horizontal 10 kg bar (75 x 12.65 x 12.65). Rear end bolted from below to the plate; front end bolted from above to the carrier. |
 
 The load cell is the only structural connection between the plate and the carrier.
@@ -49,9 +49,9 @@ All parts fit a 256 x 256 x 256 mm bed. PLA, 0.4 mm nozzle, 0.2 mm layers. Use 3
 | Part | Print it | Supports | Volume (cm3) |
 |---|---|---|---|
 | `rails_test` | standing, as exported; draft settings are fine (0.28 mm layers, 2 walls, 10% infill), but keep the outer walls at normal speed | none | |
-| `rails_bottom` | standing, as exported, with the settings meant for the rails (the fits are what it tests) | only under the servo posts and the two bearings on the back | 29 |
-| `rails` | standing, as exported (250.4 mm tall); use solid infill locally at the two insert posts | under the servo posts, bearings, T key and cable eyes; keep supports out of the insert bores | 120 |
-| `rocker` | back of arm towards bed, with a brim | check support under the frame, hub and raised rear crossbar | 8 |
+| `rails_bottom` | standing, as exported, with the settings meant for the rails (the fits are what it tests) | only under the servo posts and the two bearings on the back | 37 |
+| `rails` | standing, as exported (250.4 mm tall); use solid infill locally at the two insert posts | under the servo posts, bearings, T key and cable eyes; keep supports out of the insert bores; the sensor trays need none | 124 |
+| `rocker` | lying on its flat back, shelf and horns up (23.2 mm tall), with a brim | none from the bed; only a small one under the stub on the hub's end, which starts about 3 mm above the bed. Keep support out of the arm's pocket | 11 |
 | `servo_clamp` | flat back on the bed (17.1 x 39.79 mm), hooks up, holes vertical, solid infill | none | 1 |
 | `stand_base` | flat bottom on bed, as exported; use reinforced settings below | none; inspect the two counterbore bridges | 68 |
 | `carrier` | upright as exported, brim; keep the small contact face on the bed | under the overhanging deck, not in the T slot | 183 |
@@ -71,7 +71,8 @@ All parts fit a 256 x 256 x 256 mm bed. PLA, 0.4 mm nozzle, 0.2 mm layers. Use 3
 | M2 x 8 self-tapping screw | 1 | across the rocker's pocket, behind the blade of the servo's arm |
 | servo's single arm and its screw | 1 | supplied with the servo |
 | M3 x 12 screw | 1 | the rocker's pivot: through the bearing block on the rails into the boss on the rocker's side bar |
-| 2-wire lead, about 35 cm | 2 | from the IR board to each LED |
+| HW-201 IR module | 2 | one in each tray at the exit, nothing unsoldered |
+| 3-wire lead, about 45 cm | 2 | from each module's header to the breadboard |
 
 ## Printed screws
 
@@ -98,7 +99,7 @@ Print **`rails_bottom`, `rocker` and `servo_clamp` together** as a fit test. Wit
 
 ### Rear strap
 
-Use the revised rocker with the taller posts. Its raised crossbar clears the upper post. The strap is 3 mm thick with two 3.4 mm holes on 31.645 mm centres. At each end an arm runs behind the tab's end to a 2 mm hook, which lies 6 mm forward along the tab's face nearer the shaft, 0.1 mm off it. The posts stop the tabs one way along the shaft, the hooks the other, and the strap holds the case against the posts from behind. The hooks pass 0.65 mm inside the edge of the rocker's opening.
+Use the revised rocker with the taller posts. Its rear crossbar, now level with the rest of the flat back, clears the upper post. The strap is 3 mm thick with two 3.4 mm holes on 31.645 mm centres. At each end an arm runs behind the tab's end to a 2 mm hook, which lies 6 mm forward along the tab's face nearer the shaft, 0.1 mm off it. The posts stop the tabs one way along the shaft, the hooks the other, and the strap holds the case against the posts from behind. The hooks pass 0.65 mm inside the edge of the rocker's opening.
 
 The servo's M2 tab screws are not used. Once the servo is in the rocker, the plate lies 2.75 mm from the tabs and across the line of both screws, and the servo's arm lies across the lower one, so neither screw can be put in or turned. The M2 slots in the posts are left empty; the rails did not change.
 
@@ -108,11 +109,11 @@ After step 7, **before sliding the rails into the carrier**, place the strap acr
 
 ## Assembly
 
-1. Print `rails_test` and slide a capsule (rim in the grooves) through it. It should fall freely. If it sticks, fix the printer's XY dimensional accuracy before printing the rails. Then print `rails_bottom` and try the rocker, the servo, the pivot screw and the LEDs on it (steps 5 to 7 below work on it as on the whole rails).
+1. Print `rails_test` and slide a capsule (rim in the grooves) through it. It should fall freely. If it sticks, fix the printer's XY dimensional accuracy before printing the rails. Then print `rails_bottom` and try the rocker, the servo, the pivot screw and the two sensor modules on it (steps 5 to 7 below work on it as on the whole rails).
 2. Clear the counterbores. Check that both printed screw heads fit and that the plate lies flat.
 3. Place the fixed end on the raised rear seat, arrow down in use. Start both M4 x 16 screws from underneath before seating them alternately. Neither head should touch the table.
 4. Rest the carrier shoe on the front land. Fit both M4 x 14 screws from above **before installing the rails**. Check the 6 mm air gaps above and below the middle of the bar.
-5. Unsolder the two LEDs from the IR board and solder a 2-wire lead of about 35 cm to each, keeping the polarity. Push each LED into its holder from outside until its flange meets the holder (a drop of glue if it is loose), and press its wires into the gutter on that side.
+5. Lay each IR module in its tray, components up, and slide it in until the flanges of its two LEDs meet the block; both modules the same way up. Hold each board down with a small cable tie or a strip of tape round the tray. Plug a 3-wire lead onto each header and press it into the gutter on that side, above the tray.
 6. Set the servo to its rest angle. Press its single arm onto the shaft so that it will point straight down when the servo is mounted (the splines only allow steps of about 15°: take the nearest and correct the rest angle in software), and fasten it with the servo's own screw. Then bring the servo into the rocker from behind, through the opening in the plate: the arm's sleeve slides into the slot in the hub and its blade lies against the front wall of the pocket below it. Put the M2 x 8 screw in from the hub's outer end, across the pocket behind the blade.
 7. Bring the servo and the rocker in together from behind: the shelf and the horns go into their openings in the back wall, the posts come through the opening in the plate, and the tabs lie against the posts. The case can move 0.5 mm up or down between the posts: hold it where the rocker swings without touching anything (it passes 0.6 mm from the posts and the case) until the strap is on. The stub on the hub drops into the saddle as the rocker goes in. Then put the M3 x 12 pivot screw through the bearing block on the other side and turn it into the boss on the rocker until its head just touches the block, and back it off a quarter turn: the rocker must swing freely. Fit the rear strap now (see [Rear strap](#rear-strap)); it is what holds the servo.
 8. Support the carrier by hand. Lower the key into the open top of its track until seated on the stop. Do not force it or lift the unit by the rails; the key is gravity retained.
@@ -128,28 +129,31 @@ The outside is smooth: the four outside corners of the rails, the corner where e
 
 ## Exit sensor
 
-The HW-201 module's emitter and receiver are taken off the board and face each other across the exit, 5.5 mm above the bottom of the rails (14.5 mm below the shelf) and 14 mm in front of the back wall. Each sits in a holder on the outside of the guard and looks through a 5.6 mm hole in the guard's wall. A released capsule's body passes between them and cuts the beam. There are no holes in the back wall any more.
+Two whole HW-201 modules, as bought, one on each side of the exit. Each lies flat in a tray that sticks out sideways from the guard, with its two LEDs side by side through two 5.6 mm holes in the guard's wall, 5.5 mm above the bottom of the rails (14.5 mm below the shelf) and 10.7 and 19.7 mm in front of the back wall. A released capsule's body passes between the two modules.
 
-- Each LED goes in from outside until its flange meets the holder. Its tip stops 0.8 mm behind the guard's inner face, so the capsule cannot catch on it.
-- The holders reach down to the bottom of the rails, so they print from the build plate without support.
-- The beam is 2.5 mm in front of the shelf and 6 mm below it, so neither the shelf nor the waiting capsule cuts it.
-- The board was built to see reflected light. Facing each other the receiver gets far more light, so turn the trimmer until the output changes only when something is between the LEDs. The output's sense is now the opposite of the reflective mounting: check which level means "capsule" before wiring the interrupt.
+- Both modules go in the same way up. Facing each other, each one's emitter then looks into the other one's receiver, so there are two beams across the exit, one each way, and a capsule cuts both. Each module gives its own output; one is enough, the second is a spare or a cross-check. This arrangement has not been tried: a receiver also sees its own emitter reflected by the capsule, 9 mm beside it, which may weaken the pulse.
+- If one module is turned over instead, emitter faces emitter and each module works on reflection only, at 2 to 3 mm from the body, which is closer than these modules are meant for.
+- The board rests on 1.5 mm of each long edge, between two walls, with 3 mm free under it for the solder joints. The tray carries 26 mm of the board; the header end sticks out 9.6 mm for the plug. The trays reach 49.8 mm from the centre line and the boards 59.4 mm, beyond the base (34.4 mm): the rails are 99.6 mm wide and the module 118.9 mm over the boards.
+- The LED tips stop at least 0.8 mm behind the guard's inner face, so the capsule cannot catch on them.
+- The blocks and trays stand on the bottom of the rails, so they print from the build plate without support. The blocks are joined to the lips as well as to the guard's wall.
+- The beams are at least 2 mm in front of the shelf and 6 mm below it, so neither the shelf nor the waiting capsule cuts them.
+- Turn each trimmer until its output changes only when something is between the modules, and check which level means "capsule" before wiring the interrupt.
 - The pulse lasts about as long as the body takes to fall past, some tens of milliseconds. Read it with an interrupt.
 
 ## Electronics and cables
 
-Centre the breadboard on the flat rear face of the weighed carrier, 4 mm below the top of the wall, and attach it with double-sided tape. Mount the ESP32-C3 at the bottom with its USB socket down, HX711 and IR board above.
+Centre the breadboard on the flat rear face of the weighed carrier, 4 mm below the top of the wall, and attach it with double-sided tape. Mount the ESP32-C3 at the bottom with its USB socket down and the HX711 above.
 
-Route the servo and LED wires over the key to the carrier comb:
+Route the servo and sensor leads over the key to the carrier comb:
 
 | Cable (left and right as seen from the front) | Route on the rails | Comb slot (from behind, left to right) |
 |---|---|---|
-| right LED | gutter up the right side, right eye | 1 |
+| right sensor | gutter up the right side, right eye | 1 |
 | servo | up behind the rocker, right eye | 2 |
 | load cell | slack loop from fixed rear end directly to HX711 | unused (3) |
-| left LED | gutter up the left side, left eye | 4 |
+| left sensor | gutter up the left side, left eye | 4 |
 
-- **Gutters:** 2.6 mm wide, ending 4 mm below the key. Press the LED wires in from the front.
+- **Gutters:** 2.6 mm wide, ending 4 mm below the key. Press the sensor leads in from the front, above the trays (three wires, one behind the other).
 - **Eyes:** one each side of the key, 8 x 7 mm, with a 1.6 mm slit at the back. The servo plug fits through the opening.
 - **Comb:** four slots 5 mm wide and 6 mm deep on the carrier, with 3 mm mouths.
 - From the comb the cables go down the back of the wall to the breadboard, a few centimetres below.
@@ -162,7 +166,7 @@ The simulation draws the cables along this route (`cables()` in `07_simulation/r
 
 The plate supports the rear 20 mm of the bar. The front 20 mm carries the entire upper assembly. A released capsule leaves the weighed assembly immediately.
 
-- Nominal tare including electronics and carrier: 220 g at the model density, plus 6 g per capsule. Re-tare the finished print; actual infill, hardware and wiring change these estimates.
+- Nominal tare including electronics and carrier: 228 g at the model density, plus 6 g per capsule. Re-tare the finished print; actual infill, hardware and wiring change these estimates.
 - Read it at rest, after a release has settled.
 
 ## Checks (last build)
@@ -176,7 +180,7 @@ The plate supports the rear 20 mm of the bar. The front 20 mm carries the entire
 - The sampled rocker swing clears the servo housing and posts by 0.6 mm and the strap and rear screws by 0.65 mm (at the strap's hooks, beside the edge of the plate's opening).
 - The servo drives the rocker through its own arm. The weight of the capsules, on the shelf or on the horns, presses the arm's blade against the solid front wall of the pocket, and so does the return stroke. The screw behind the blade only takes the release stroke, which the weight helps.
 - The rocker is held on its axis at both sides, so it can only turn about it. On the hub's side the servo's shaft carries it and an 8 mm stub on the end of the hub runs in a saddle on the rails (0.25 mm play, open to the back so the rocker still goes in from behind). On the other side an M3 screw through a bearing block (3.3 mm hole) is screwed into a boss on the rocker and turns with it.
-- The estimated centre of mass is 25.2 mm inside the footprint full and 30.5 mm empty. Total estimated mass is 325 g full, excluding fasteners. These are static estimates, not a push or impact test.
+- The estimated centre of mass is 24.1 mm inside the footprint full and 29.1 mm empty. Total estimated mass is 333 g full, excluding fasteners. These are static estimates, not a push or impact test.
 
 Simulation ([`../../07_simulation`](../../07_simulation)`/rail.py`): with the tighter grooves and the guard that follows the body, 30 fills at twice the nominal servo speed (5 each: dropped, stacked, the stack settling 5 mm onto the horns, friction 0.15 and 0.5, and 0.3 mm between the rim and the groove bottom, as it may print) released exactly one capsule in every cycle, with no jam. The full sweep has not been run again with this geometry. Earlier runs with the same horns jammed the servo when the stack settled only 3.5 mm onto them (the horns clip the second rim on their way in). The simulation assumes that one rim cannot pass another, and has no openings in the back wall, which it takes as flat; its capsules have a flat base, and its shelf is a flat box (the rim stands on the flat middle of the real one).
 
@@ -187,13 +191,14 @@ Simulation ([`../../07_simulation`](../../07_simulation)`/rail.py`): with the ti
 | Fixed plate, width × depth × height | 68.8 × 85.03 × 16 |
 | Top of the rails above the table | 315.44 |
 | Bottom of the rails above the table | 65 |
-| Modules side by side | 71 apart |
+| Width over the sensor boards | 118.9 |
+| Modules side by side | 121 apart |
 
 ## Open points
 
 - A finger can reach 20 mm up the exit to the lowest capsule. It cannot be pulled out, but it can be dented.
 - The HX711 board is drawn at a nominal size (34 x 21 mm, UNMEASURED), and so are the breadboard's thickness and the controller's length. Tape thickness is not modelled.
-- The LEDs' leads must be extended by soldering; this has not been tried, and neither has the board's trimmer range with the LEDs facing each other.
+- Two whole modules facing each other have not been tried: whether a passing capsule changes the outputs cleanly, and the trimmers' range in that arrangement. The modules' mass (6 g for both) is an estimate, and nothing but a tie or tape holds the boards down in their trays.
 - The strap's hooks are placed from the tab's seating depth and thickness, which are still provisional. After measuring them, rebuild and reprint the strap.
 - The oblong gear housing is 14.8 mm long, with 1.3 mm clearance at each end. The secondary bump diameter remains an estimate (6 mm).
 - The arm has a 6.65 mm sleeve, 4.74 mm long, and a 2.08 mm thick blade reaching 18 mm from the axis. The arm face is 6.17 mm above the housing. Blade widths are estimated at 5.6 and 4.0 mm. The pocket has 0.35 mm play; 0.2 mm printed too tight.
