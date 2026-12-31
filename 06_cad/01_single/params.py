@@ -82,9 +82,8 @@ class Params:
     top_room: float = 10.0            # rails above a full stack (keeps the rails under 256 mm, to print standing)
     window_play: float = 0.8          # around the shelf and the horns where they pass the back wall
 
-    # --- Exit sensor: HW-201 reflective IR module, behind the back wall below the shelf.
-    # Its two LEDs look forward through the back wall at the foil of a falling capsule,
-    # which passes within 2 mm of them. Board and LEDs are caliper measurements. ---
+    # --- Exit sensor: two whole HW-201 IR modules, one on each side of the exit, as
+    # bought (nothing unsoldered). Board and LEDs are caliper measurements. ---
     ir_led_d: float = 5.0             # both LEDs (measured 4.94 and 5.04)
     ir_led_gap: float = 4.08          # clear gap between the two LEDs
     ir_led_l: float = 8.4             # LED tip beyond the end of the board (measured 8.19 and 8.67)
@@ -95,13 +94,23 @@ class Params:
     # (1.99 over both), so the axis is in the middle of the board. The leads bend easily.
     ir_led_up: float = 0.55
     ir_hole_d: float = 5.6            # holes for the LEDs in their holders
-    # The two LEDs are taken off the board and look at each other across the exit, one
-    # in a holder on each side of the guard. The board itself is on the breadboard.
+    # Each module lies flat in a tray that sticks out sideways from the guard, its two
+    # LEDs side by side (front to back) through two holes in the guard's wall. The two
+    # modules are the same way up and face each other, so each one's emitter looks into
+    # the other one's receiver across the exit: two beams, one each way.
     ir_above_exit: float = 5.5        # LED axis above the bottom of the rails
-    ir_beam_y: float = 14.0           # LED axis in front of the back wall: across the capsule's body
-    ir_led_set_back: float = 0.8      # LED tips behind the guard's inner face
+    ir_beam_y: float = 15.2           # middle of the two LEDs, in front of the back wall: across the capsule's body
+    ir_led_set_back: float = 0.8      # LED tips behind the guard's inner face (the rear LED; the front one is further back)
     ir_led_flange: float = 1.0        # the LED's flange stays outside the holder
-    ir_holder_hw: float = 5.0         # holder: half width, and height above the axis
+    ir_holder_hw: float = 5.0         # holder: height above the LEDs' axis
+    ir_holder_wall: float = 2.0       # holder: wall in front of the front LED's hole
+    ir_tray_l: float = 26.0           # the tray carries this much of the board; the header end sticks out
+    ir_tray_start: float = 3.0        # the tray's ledges and walls start this far from the board's LED end (flanges, solder)
+    ir_tray_play: float = 0.3         # board edge to the tray's walls
+    ir_tray_wall: float = 1.6
+    ir_tray_ledge: float = 1.5        # the board rests on this much of each long edge
+    ir_tray_relief: float = 3.0       # room under the board for solder joints and the LEDs' flanges
+    ir_tray_wall_up: float = 2.0      # walls above the board's top face
     # --- Cables: the LEDs and servo route to the comb on the weighed carrier.
     gutter_w: float = 2.6             # gutter up each side of the rails for the LED's wires
     gutter_t: float = 1.6
@@ -118,7 +127,7 @@ class Params:
     comb_h: float = 6.0               # slot depth
     comb_head_t: float = 1.5          # the teeth have heads that narrow the mouths
     comb_head_over: float = 1.0
-    ir_mass_g: float = 1.0            # the two LEDs and their wires on the rails (UNMEASURED)
+    ir_mass_g: float = 6.0            # the two modules and their wires on the rails (UNMEASURED)
 
     # --- Guard: the side walls carried forward and a front cover, so the bodies cannot
     # be reached, bent or pulled out. A narrow slot down the cover shows the level. ---
@@ -165,7 +174,6 @@ class Params:
     arm_hx: float = 19.5              # the arm: a plate behind the back wall carrying shelf and horns
     arm_t: float = 4.0
     arm_above_pins: float = 0.5       # arm above the top of the horns (more and its top comes too close to the back wall, swung)
-    arm_rib_t: float = 3.0
     arm_rib_up: float = 6.0           # rear crossbar above the taller insert posts
     hub_r: float = 6.0                # hub that takes the servo spline, on the +x side of the arm
     hub_boss_gap: float = 0.6         # hub end to the top of the servo's gear boss
@@ -500,20 +508,54 @@ class Params:
         return (at(inner[0], inner[1]), at(outer[0], outer[1]))
 
     @property
+    def ir_led_y(self):
+        """The two LEDs of a module, side by side: rear and front."""
+        half = (self.ir_led_d + self.ir_led_gap) / 2
+        return (self.ir_beam_y - half, self.ir_beam_y + half)
+
+    @property
     def ir_led_tip_x(self):
-        """Tip of each LED, from the centre line."""
-        return self.guard_wall_x(self.ir_beam_y)[0] + self.ir_led_set_back
+        """Tips of a module's LEDs, from the centre line: behind the guard's inner face
+        at both (the wall leans in towards the front, so the rear LED decides)."""
+        return max(self.guard_wall_x(y)[0] for y in self.ir_led_y) + self.ir_led_set_back
+
+    @property
+    def ir_board_x(self):
+        """A module's board, from its LED end to its header end."""
+        x = self.ir_led_tip_x + self.ir_led_l
+        return (x, x + self.ir_board_l)
+
+    @property
+    def ir_board_y(self):
+        return (self.ir_beam_y - self.ir_board_w / 2, self.ir_beam_y + self.ir_board_w / 2)
+
+    @property
+    def ir_board_z(self):
+        """Underside and top of a board: the LEDs' axis is `ir_led_up` above the underside."""
+        z = self.ir_z - self.ir_led_up
+        return (z, z + self.ir_board_t)
 
     @property
     def ir_holder_x(self):
-        """A holder, from inside the guard's wall to its outer face."""
-        y0, y1 = self.ir_holder_y
-        x0 = max(self.guard_wall_x(y0)[0], self.guard_wall_x(y1)[0]) + 0.3
-        return (x0, self.ir_led_tip_x + self.ir_led_l - self.ir_led_flange)
+        """The block with the two LED holes: its outer face (the inner one follows the
+        guard's wall), just short of the LEDs' flanges."""
+        return (min(self.guard_wall_x(y)[1] for y in self.ir_holder_y) - 0.5, self.ir_board_x[0] - self.ir_led_flange)
 
     @property
     def ir_holder_y(self):
-        return (self.ir_beam_y - self.ir_holder_hw, self.ir_beam_y + self.ir_holder_hw)
+        """From the front face of the lips, which it is joined to, to in front of the
+        front LED."""
+        return (self.lip_y1 - 0.2, self.ir_led_y[1] + self.ir_hole_d / 2 + self.ir_holder_wall)
+
+    @property
+    def ir_tray_x(self):
+        return (self.ir_holder_x[1], self.ir_board_x[0] + self.ir_tray_l)
+
+    @property
+    def ir_tray_y(self):
+        """Outer faces of the tray's two walls."""
+        d = self.ir_tray_play + self.ir_tray_wall
+        return (self.ir_board_y[0] - d, self.ir_board_y[1] + d)
 
     @property
     def ir_holder_z(self):
@@ -664,6 +706,18 @@ class Params:
     def arm_y(self):
         """Back and front faces of the arm at rest."""
         return (self.pivot_y - self.arm_t / 2, self.pivot_y + self.arm_t / 2)
+
+    @property
+    def rocker_back_y(self):
+        """The rocker's flat back face, which lies on the bed when it is printed: level
+        with the back of the block that holds the servo arm's blade."""
+        return self.sarm_block_y[0]
+
+    @property
+    def rocker_back_slope(self):
+        """How fast the bottom edge of the opening for the servo drops towards the back,
+        behind the arm's own thickness (mm per mm): 45 degrees, which prints unsupported."""
+        return 1.0
 
     @property
     def arm_z1(self):
@@ -962,7 +1016,8 @@ class Params:
 
     @property
     def module_pitch(self):
-        return self.stand_x[1] - self.stand_x[0] + self.module_gap
+        """Modules side by side: the sensor boards stick out beyond the base."""
+        return 2 * max(self.stand_x[1], self.ir_board_x[1]) + self.module_gap
 
     @property
     def dispensed_below_z(self):
@@ -987,12 +1042,12 @@ class Params:
         need(self.rim_r - self.slot_hx >= 2.0, "the lips cover less than 2 mm of the rim")
         need(self.ir_z + self.ir_hole_d / 2 + 2 <= -self.shelf_t, "the sensor's beam is less than 2 mm below the shelf")
         need(self.ir_z - self.ir_hole_d / 2 - 2 >= self.rail_z0, "the sensor holes are too close to the bottom of the rails")
-        need(self.ir_beam_y - self.ir_hole_d / 2 >= self.shelf_front + 2, "the sensor's beam is less than 2 mm in front of the shelf")
-        need(self.ir_holder_y[0] >= self.lip_y1 + 1 and self.ir_holder_y[1] <= self.guard_outline()[0][1][1],
-             "the LED holders are not on the straight part of the guard")
-        need(self.ir_holder_x[0] <= min(self.guard_wall_x(y)[1] for y in self.ir_holder_y) - 0.3, "the LED holders do not reach into the guard's wall")
+        need(self.ir_led_y[0] - self.ir_hole_d / 2 >= self.shelf_front + 2, "the sensor's beam is less than 2 mm in front of the shelf")
+        need(self.ir_holder_y[1] <= self.guard_outline()[0][1][1], "the LED holders are not on the straight part of the guard")
         need(self.ir_led_tip_x < self.capsule_body_d_rim / 2 + 3, "the LEDs are far from the capsule's body")
-        need(self.ir_holder_x[1] + 4 <= self.stand_x[1], "the LED holders and their wires stick out beyond the base")
+        need(self.ir_tray_y[0] >= self.lip_y1 + 1, "the sensor trays cover the gutters")
+        need(self.ir_board_z[0] - self.ir_tray_relief >= self.rail_z0 + 1.5, "the sensor trays' floor is thinner than 1.5 mm")
+        need(self.ir_tray_start < self.ir_tray_l < self.ir_board_l, "the sensor tray is longer than the board")
         need(self.gutter_x[1] + self.gutter_t <= self.stand_x[1], "the gutters stick out beyond the base")
         need(self.eye_x[1] + self.eye_t <= self.rails_hx, "the cable eyes are wider than the rails")
         comb_hw = (self.comb_slots * (self.comb_slot_w + self.comb_tooth_w) + self.comb_tooth_w) / 2

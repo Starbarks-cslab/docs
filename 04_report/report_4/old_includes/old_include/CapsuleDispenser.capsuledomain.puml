@@ -1,0 +1,63 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName 'Segoe UI', Arial, sans-serif
+skinparam RoundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.5
+left to right direction
+
+title Smart Coffee Capsules Dispenser
+  object "Smart Coffee Capsules Dispenser" as system_Smart_Coffee_Capsules_Dispenser <<CapsuleSystemModel>> #F4F6F7 {
+  }
+  object "dispenser-1" as dispenser_0_dispenser_1 <<Dispenser>> #F4F6F7 {
+  }
+  system_Smart_Coffee_Capsules_Dispenser *--> dispenser_0_dispenser_1 : dispensers
+  object "espresso-module" as dispenser_0_dispenser_1_module_0_espresso_module <<CapsuleModule>> #DDEBF7 {
+    flavorId = espresso
+    stock = 12
+    capacity = 15
+    lowStockThreshold = 5
+    capsuleWeightGrams = 7.2
+    weightToleranceGrams = 1.0
+    servoClosedAngleDegrees = 0
+    servoOpenAngleDegrees = 65
+    dispenseTimeoutSeconds = 4.0
+    weightSensorHealthy = True
+    irSensorHealthy = True
+    state = IDLE
+  }
+  dispenser_0_dispenser_1 *--> dispenser_0_dispenser_1_module_0_espresso_module : modules
+  object "decaf-module" as dispenser_0_dispenser_1_module_1_decaf_module <<CapsuleModule>> #DDEBF7 {
+    flavorId = decaf
+    stock = 12
+    capacity = 15
+    lowStockThreshold = 5
+    capsuleWeightGrams = 7.0
+    weightToleranceGrams = 1.0
+    servoClosedAngleDegrees = 0
+    servoOpenAngleDegrees = 65
+    dispenseTimeoutSeconds = 4.0
+    weightSensorHealthy = True
+    irSensorHealthy = True
+    state = IDLE
+  }
+  dispenser_0_dispenser_1 *--> dispenser_0_dispenser_1_module_1_decaf_module : modules
+  object "Dispense Policy" as dispenser_0_dispenser_1_policy <<DispensePolicy>> #E8DAEF {
+    maxConcurrentDispenses = 1
+    requestTimeoutSeconds = 8.0
+    requireServerAuthorization = True
+    requireWeightVerification = True
+    requireIrConfirmation = True
+  }
+  dispenser_0_dispenser_1 *--> dispenser_0_dispenser_1_policy : policy
+  object "user-001" as system_Smart_Coffee_Capsules_Dispenser_budget_0_user_001 <<UserBudget>> #FCF3CF {
+    limit = 3
+    remaining = 3
+  }
+  system_Smart_Coffee_Capsules_Dispenser *--> system_Smart_Coffee_Capsules_Dispenser_budget_0_user_001 : user budgets
+  object "user-002" as system_Smart_Coffee_Capsules_Dispenser_budget_1_user_002 <<UserBudget>> #FCF3CF {
+    limit = 3
+    remaining = 0
+  }
+  system_Smart_Coffee_Capsules_Dispenser *--> system_Smart_Coffee_Capsules_Dispenser_budget_1_user_002 : user budgets
+@enduml

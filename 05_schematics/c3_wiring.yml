@@ -21,9 +21,13 @@ connectors:
     subtype: 10 kg
     notes: usual wire colours, check the cell's datasheet
     pins: [E+, E-, A-, A+]
-  IR:
-    type: HW-201 reflective IR sensor
-    notes: Check blocked level against firmware polarity
+  IR_B:
+    type: HW-201 IR sensor (receiver side)
+    notes: unmodified board; cover its own IR LED; OUT is high when the beam is blocked
+    pins: [VCC, GND, OUT]
+  IR_A:
+    type: HW-201 IR sensor (emitter side)
+    notes: unmodified board facing IR_B across the rail; OUT not connected
     pins: [VCC, GND, OUT]
   SERVO:
     type: MG90S servo
@@ -50,6 +54,10 @@ cables:
     category: bundle
     wirecount: 3
     colors: [RD, BK, BU]
+  W_IR_A:
+    category: bundle
+    wirecount: 2
+    colors: [RD, BK]
   W_SERVO:
     category: bundle
     wirecount: 3
@@ -71,10 +79,13 @@ connections:
   - - C3: [GND]
     - W_GND: [1]
     - PSU: [GND]
-  # IR exit sensor
+  # IR exit break-beam: B senses, A only supplies the light
   - - C3: [3V3, GND, GPIO3]
     - W_IR: [1-3]
-    - IR: [VCC, GND, OUT]
+    - IR_B: [VCC, GND, OUT]
+  - - IR_B: [VCC, GND]
+    - W_IR_A: [1, 2]
+    - IR_A: [VCC, GND]
   # Servo and its capacitor
   - - C3: [GPIO10]
     - W_SERVO: [1]

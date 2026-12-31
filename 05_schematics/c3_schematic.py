@@ -68,21 +68,42 @@ with schemdraw.Drawing(show=False) as d:
         .label("Load cell\n10 kg", "center", fontsize=12)
     )
 
+    # ---- IR break-beam: two unmodified HW-201 boards facing each other across the rail ----
+    # B receives (its own IR LED covered); A only lights its IR LED, output unused.
+    # Beam clear: B sees A, OUT low. Capsule in the beam: OUT high.
     elm.Line().right().at(c3["GPIO3"]).length(4)
-    ir_pins = [
+    ir_rx_pins = [
         elm.IcPin(name="OUT", side="left", slot="1/1"),
         elm.IcPin(name="VCC", side="right", slot="2/2"),
         elm.IcPin(name="GND", side="right", slot="1/2"),
     ]
-    ir = (
-        elm.Ic(pins=ir_pins, size=(4.5, 2.4), pinspacing=1.2)
+    ir_rx = (
+        elm.Ic(pins=ir_rx_pins, size=(4.5, 2.4), pinspacing=1.2)
         .anchor("OUT")
-        .label("HW-201\nIR sensor", "center", fontsize=12)
+        .label("HW-201 B\nreceiver", "center", fontsize=12)
+        .label("own IR LED covered", "top", fontsize=11)
     )
-    elm.Line().right().at(ir["VCC"]).length(1.5)
-    elm.Vdd().label("3V3")
-    elm.Line().right().at(ir["GND"]).length(1.5)
-    elm.Ground()
+    elm.Line().right().at(ir_rx["VCC"]).length(1.5)
+    ir_vcc = elm.Dot()
+    elm.Vdd().at(ir_vcc.center).label("3V3")
+    elm.Line().right().at(ir_rx["GND"]).length(1.5)
+    ir_gnd = elm.Dot()
+    elm.Ground().at(ir_gnd.center)
+    elm.Line().right().at(ir_vcc.center).length(1.5)
+    ir_tx_pins = [
+        elm.IcPin(name="VCC", side="left", slot="2/2"),
+        elm.IcPin(name="GND", side="left", slot="1/2"),
+        elm.IcPin(name="OUT", side="right", slot="1/1"),
+    ]
+    ir_tx = (
+        elm.Ic(pins=ir_tx_pins, size=(4.5, 2.4), pinspacing=1.2)
+        .anchor("VCC")
+        .label("HW-201 A\nemitter", "center", fontsize=12)
+        .label("faces B across the rail", "top", fontsize=11)
+    )
+    elm.Line().right().at(ir_gnd.center).to(ir_tx["GND"])
+    elm.Line().right().at(ir_tx["OUT"]).length(1)
+    elm.NoConnect()
 
     # ---- Servo, with a bulk capacitor across its supply ----
     elm.Line().right().at(c3["GPIO10"]).length(4)

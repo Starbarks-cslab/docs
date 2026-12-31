@@ -1,0 +1,629 @@
+\chapter{Final Delivery}\label{ch:final-delivery}
+
+% Everything before this chapter is frozen (old_includes/). New and improved
+% information for the final delivery goes here; figures go in new_includes/.
+
+This chapter covers the work done after the third delivery. It evaluates the
+implemented system against the requirements of the previous deliveries,
+describes what was implemented for each course unit, and presents the
+hardware-in-the-loop bench the team built to test the controllers without the
+mechanical dispenser. The earlier chapters are unchanged.
+
+\section{RAMDE}\label{sec:final:ramde}
+
+\subsection{Requirements Fulfilment}\label{sec:final:ramde:fulfilment}
+
+Each requirement of the previous deliveries was checked against the source
+code of the three subsystems as it stands at this delivery. The
+\emph{Implemented} column of the tables below gives the verdict:
+
+\begin{description}
+  \item[Yes] The code does what the requirement states.
+  \item[Partial] The code does part of it. The missing part is listed in
+        \secref{sec:final:ramde:gaps}.
+  \item[No] The code does not do it.
+\end{description}
+
+The verdicts come from inspection of the code and of its automated tests.
+Table~\ref{tab:final:fulfilment} summarises them: 23 of the 33 requirements
+are fulfilled, 9 partially and 1 is not.
+
+\begin{table}[H]
+  \centering
+  \caption{Requirements fulfilment by subsystem}\label{tab:final:fulfilment}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Subsystem} & \textbf{Yes} & \textbf{Partial} & \textbf{No} & \textbf{Total} \\
+    \midrule
+    Main controller   &  8 & 4 & 1 & 13 \\
+    Module controller &  1 & 2 & 0 &  3 \\
+    Server            & 14 & 3 & 0 & 17 \\
+    \midrule
+    Total             & 23 & 9 & 1 & 33 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Main Controller}
+
+\input{new_includes/MainController.requirements}
+
+\subsubsection{Module Controller}
+
+\input{new_includes/ModuleController.requirements}
+
+\subsubsection{Server}
+
+\input{new_includes/Server.requirements}
+
+\subsection{Discrepancies and Areas for Improvement}\label{sec:final:ramde:gaps}
+
+Table~\ref{tab:final:gaps} lists, for every requirement that is not fully
+met, what the implementation does and what is missing.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}
+                     >{\raggedright\arraybackslash}p{0.38\linewidth}
+                     >{\raggedright\arraybackslash}p{0.41\linewidth}@{}}
+\caption{Requirements not fully met}\label{tab:final:gaps} \\
+\toprule
+\textbf{ID} & \textbf{What is implemented} & \textbf{What is missing} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{What is implemented} & \textbf{What is missing} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\mbox{\texttt{R\_MAIN\_0006}} & A successful dispense is reported over MQTT and REST with a
+  unique event identifier, device, module, flavor, quantity, card and time. &
+  No event is sent for a failed or timed-out dispense, nor for a refill. The
+  server already accepts both kinds of event. \\
+\addlinespace
+\mbox{\texttt{R\_MAIN\_0007}} & A failed dispense is identified, from the module's result or
+  after a 12\,s timeout, and shown to the user. The user is not charged, because
+  no success event is sent. & The dispenser is not disabled by the main
+  controller, the Admin is not notified by it, and there is no explicit refund. \\
+\addlinespace
+\mbox{\texttt{R\_MAIN\_0009}} & The refill screen is reachable only in an Admin session. &
+  The refill itself is a mock: no inventory change is sent. \\
+\addlinespace
+\mbox{\texttt{R\_MAIN\_0012}} & A card is presented through a serial command of the
+  development build. & There is no USB keyboard (HID host) input, so the NFC
+  reader cannot be connected. \\
+\addlinespace
+\mbox{\texttt{R\_MAIN\_0013}} & The server configures, per module, the low-stock threshold,
+  sensor tolerance, verification interval and retry limit, and the main
+  controller reads all four. & Only the sensor tolerance is used. The
+  verification interval and the timeouts are constants in the firmware, and
+  there is no retry. \\
+\addlinespace
+\mbox{\texttt{R\_MOD\_0001}} & A module reports itself empty when its weight is below
+  half a capsule. Each flavor has its own module. & Presence depends on a tare
+  taken at start-up with the rail empty, which is not stored. The load cell
+  scale factor is a nominal value, not a calibration. \\
+\addlinespace
+\mbox{\texttt{R\_MOD\_0003}} & A dispense succeeds only when the weight drops by one
+  capsule and the IR beam is crossed exactly once. & The weight tolerance is
+  fixed at 0.5 to 1.5 times the nominal capsule mass. The tolerance configured
+  on the server does not reach the module. \\
+\addlinespace
+\mbox{\texttt{R\_SRV\_0017}} & Every applied status, event or device change is announced
+  on MQTT with the dispenser identity. & The message carries only the identity.
+  Clients read the changed inventory or warning over REST. \\
+\addlinespace
+\mbox{\texttt{R\_SRV\_0018}} & The state is kept in the database, and the server reconnects
+  to the broker every 2\,s and publishes its presence again. & Notifications
+  raised while the broker is unreachable are dropped, not sent on
+  reconnection. \\
+\addlinespace
+\mbox{\texttt{R\_SRV\_0019}} & Over REST, every device message is checked against the key
+  of the device it names. & Over MQTT, a status is accepted when its topic and
+  content name the same device. Authentication is left to the broker
+  accounts. \\
+\end{longtable}
+}
+
+Three points stand out as areas for improvement.
+
+\begin{itemize}
+  \item \textbf{Card reader.} \texttt{R\_MAIN\_0012} is the only requirement
+        with no implementation. The firmware isolates card input behind one
+        event, so a USB host driver can replace the serial command without
+        changes to the session logic.
+  \item \textbf{Failure reporting.} \texttt{R\_MAIN\_0006} and
+        \texttt{R\_MAIN\_0007} share one cause: the main controller reports
+        only success. The module already distinguishes six failure causes and
+        the server already records failure events and raises fault warnings
+        from them, so the missing part is the event sent by the main controller.
+  \item \textbf{Verification by test.} Most requirements name \emph{Test} as
+        their verification method. The server has automated tests for 16 of its
+        17 requirements. The controllers have host tests of the input decoding
+        and of the bench protocol only. The bench of \secref{sec:final:cslab:hil}
+        was built to close this gap.
+\end{itemize}
+
+\section{RTESY}\label{sec:final:rtesy}
+
+The tasksets of \secref{sec:rtesy:s3} and \secref{sec:rtesy:c3} are now fully
+implemented: no task is a skeleton. Tables~\ref{tab:final:s3-tasks}
+and~\ref{tab:final:c3-tasks} list them as coded, in decreasing priority.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{ESP32-S3 main controller tasks as implemented}\label{tab:final:s3-tasks}
+  \begin{tabular}{@{}l r >{\raggedright\arraybackslash}p{0.44\linewidth} r l@{}}
+    \toprule
+    \textbf{Task} & \textbf{Priority} & \textbf{Activation} & \textbf{Stack (B)} & \textbf{Core} \\
+    \midrule
+    Machine state   & 7 & Aperiodic: state event queue & 4096 & Any \\
+    User input      & 6 & Aperiodic: input event queue & 8192 & 0 \\
+    GPIO input      & 5 & Aperiodic: encoder and button edges, 20\,ms debounce & 4096 & 1 \\
+    Module receiver & 5 & Aperiodic: BLE indications, about one per second and module & 4096 & 0 \\
+    Data dispatch   & 4 & Aperiodic: outgoing data queue; main status every 30\,s & 8192 & 0 \\
+    Status logging  & 3 & Periodic: 100\,ms with the display, 1\,s without & 4096 & 1 \\
+    Self-test       & 2 & Periodic: 10\,s & 4096 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{ESP32-C3 module controller tasks as implemented}\label{tab:final:c3-tasks}
+  \begin{tabular}{@{}l r >{\raggedright\arraybackslash}p{0.56\linewidth} r@{}}
+    \toprule
+    \textbf{Task} & \textbf{Priority} & \textbf{Activation} & \textbf{Stack (B)} \\
+    \midrule
+    Dispenser     & 6 & Aperiodic: notification carrying the request identifier & 4096 \\
+    Measure       & 4 & Periodic: 100\,ms; 1\,s until the load cell is tared & 4096 \\
+    BLE command   & 4 & Periodic: 100\,ms poll of a one-entry command queue & 3072 \\
+    Module status & 4 & Periodic: 1\,s & 4096 \\
+    BLE status    & 3 & Aperiodic: one-entry queue, newest status kept & 4096 \\
+    Module MQTT   & 3 & Aperiodic: one-entry queue, newest status kept & 4096 \\
+    Recover       & 2 & Periodic: 10\,s; Wi-Fi retry every 2\,s & 4096 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The changes since the third delivery are the following.
+
+\begin{itemize}
+  \item \textbf{GPIO input task.} The rotary encoder and the OK and Cancel
+        buttons raise edge interrupts. The interrupt handler only queues the
+        edge; a task of priority 5 on core 1 decodes the encoder and debounces
+        the buttons, and passes the resulting event to the user input task. The
+        input is therefore handled above every periodic task, and the interrupt
+        handler stays short.
+  \item \textbf{Display period.} With the display enabled, the status task
+        runs every 100\,ms and redraws only when the state, the session or the
+        selection changed. It has the lowest priority of the tasks that act on
+        the session, so a redraw never delays input or module data.
+  \item \textbf{IR interrupt.} On the module, both edges of the IR sensor
+        output raise an interrupt. The handler, written in assembly
+        (\secref{sec:final:ccsar}), timestamps the edge and queues it, so the
+        dispenser task counts beam crossings without polling.
+  \item \textbf{Shared state.} The message of the machine state is cleared
+        inside a critical section, and the selected capsule is kept while the
+        budget is checked and the capsule is dispensed.
+\end{itemize}
+
+The dispense sequence sets the timing bounds of the system. The module moves
+the servo to the release angle, waits 1\,s, returns to the load angle, and has
+9\,s from arming the IR sensor to observe one crossing and a weight sample
+taken after the motion ended. The main controller waits 12\,s for the result
+before it reports the outcome as unknown.
+
+The schedulability analysis of the earlier chapters was not repeated for the
+final taskset. Execution times of the new tasks were not measured.
+
+\section{COMCS}\label{sec:final:comcs}
+
+The contracts of \secref{sec:comcs:protocol} and \secref{sec:comcs:rest} are
+unchanged. The work of the final period was to connect every element over
+them and to deploy the server.
+
+\subsection{Controller Communication}
+
+\begin{description}
+  \item[BLE] The module sends its status as an indication every second and
+        counts the indications sent, confirmed and failed. It warns when the
+        previous indication was not confirmed. The main controller writes a
+        dispense command with a request identifier; the module rejects a
+        repeated identifier and returns the outcome in a status that carries
+        the same identifier.
+  \item[MQTT] Both controllers connect to the hosted broker over TLS
+        (\texttt{mqtts}), validated with the certificate bundle of ESP-IDF, with
+        an optional account and their registered identifier as client
+        identifier. The main controller publishes its own status and forwards
+        each module status, marked as forwarded. A module can also publish a
+        peripheral report directly.
+  \item[REST] The main controller uses HTTPS to read the budget and profile of
+        a card and the configuration of its modules, and to send dispense
+        events. Status reporting over REST was removed from the main controller
+        in favour of MQTT.
+  \item[SPI] The display driver of the third delivery is integrated. LVGL
+        renders the $480 \times 320$ interface in RGB565, the driver converts it to
+        the 18-bit format the ILI9488 requires over SPI, and sends it in strips
+        of 12 lines. The clock is set to 4\,MHz. The screens of the interface
+        are generated from XML descriptions, one per screen.
+\end{description}
+
+\subsection{Server and Deployment}
+
+The server now consumes controller status from MQTT as well as from REST: a
+new ingest service applies main and module status messages, including module
+readings forwarded by the main controller, with the same validation as the
+REST path. Events remain REST only.
+
+The server is deployed on a Raspberry Pi 5. Four \texttt{systemd} services run
+the API, the web front end, the broker and a bridge between the local broker
+and the hosted one. \texttt{nginx} serves the dashboard and the API over HTTPS,
+reachable through Tailscale. A broker plugin publishes which controllers are
+connected, and the dashboard shows them in a new panel with their live
+peripheral status. A smoke script checks a deployment end to end.
+
+\subsection{From a Dispense to the Dashboard}
+
+Figure~\ref{fig:final:flow} follows one dispense through every link.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    box/.style={draw=blue!45!black, fill=blue!5, rounded corners=3pt,
+                minimum width=2.1cm, minimum height=11mm, align=center},
+    flow/.style={->, >=stealth, thick, draw=blue!45!black},
+    note/.style={font=\sffamily\scriptsize, text=black!75, align=center}]
+    \node[box] (c3) at (0,0) {Module\\controller};
+    \node[box] (s3) at (4.5,0) {Main\\controller};
+    \node[box] (srv) at (9,0) {Server};
+    \node[box] (db) at (9,-2.4) {SQLite};
+    \node[box] (dash) at (13.5,0) {Dashboard};
+    \draw[flow] ([yshift=2mm]s3.west) -- node[note, above] {1 command\\BLE} ([yshift=2mm]c3.east);
+    \draw[flow] ([yshift=-2mm]c3.east) -- node[note, below] {2 result\\BLE} ([yshift=-2mm]s3.west);
+    \draw[flow] (s3) -- node[note, above] {3 event\\HTTPS} (srv);
+    \draw[flow] (srv) -- node[note, right] {4 store} (db);
+    \draw[flow] ([yshift=2mm]srv.east) -- node[note, above] {5 changed\\MQTT} ([yshift=2mm]dash.west);
+    \draw[flow] ([yshift=-2mm]dash.west) -- node[note, below] {6 read\\HTTPS} ([yshift=-2mm]srv.east);
+  \end{tikzpicture}
+  \caption{Path of a dispense from the module to the dashboard}\label{fig:final:flow}
+\end{figure}
+
+\begin{enumerate}
+  \item The main controller reads the budget again, then writes the dispense
+        command to the module over BLE.
+  \item The module moves the servo, verifies the drop and returns the result.
+  \item On success, the main controller sends an event with a unique
+        identifier to the server.
+  \item The server resolves the card to its user, stores the event and
+        decrements the budget in one transaction. A repeated identifier is not
+        charged twice. The stock of the module is marked uncertain until a
+        newer weight status arrives.
+  \item The server announces on MQTT that the dispenser changed.
+  \item The dashboard reads the new state over REST and shows the event.
+\end{enumerate}
+
+\section{CSLAB}\label{sec:final:cslab}
+
+\subsection{Hardware}
+
+\begin{itemize}
+  \item \textbf{User input.} The main controller has a rotary encoder
+        (GPIO13 and GPIO14) and OK and Cancel buttons (GPIO15 and GPIO16),
+        which select the flavor and confirm or cancel.
+  \item \textbf{Capsule detection.} The IR sensor at the exit is now a
+        break-beam made of two unmodified HW-201 modules facing each other,
+        mounted whole in trays. A capsule is detected when it interrupts the
+        beam, which does not depend on how well the capsule reflects light.
+  \item \textbf{Mechanics.} The rocker was flattened and the servo clamp
+        revised in the CAD model, and the schematics were updated for the
+        break-beam and for the bench wiring.
+  \item \textbf{Maintenance.} An Admin card opens a menu with capsule
+        selection, refill and diagnosis screens. The diagnosis screen shows the
+        Wi-Fi, MQTT and BLE state, the uptime and the free memory.
+\end{itemize}
+
+\subsection{Hardware-in-the-Loop Bench}\label{sec:final:cslab:hil}
+
+Testing the controllers on the printed dispenser is slow: capsules have to be
+loaded by hand, a jam stops the session, and a fault such as a blocked beam or
+a missing capsule is hard to produce on purpose. The team therefore built a
+hardware-in-the-loop (HIL) bench. The two controllers are the real boards and
+run their unmodified firmware with real BLE and Wi-Fi. Only their peripherals
+are replaced: a Raspberry Pi Pico~2 produces the electrical signals of the
+load cell and of the IR sensor, reads the servo signal, and operates the
+encoder and the buttons. A desktop application simulates the mechanics and
+shows the display. Neither controller can tell the bench from the machine,
+because nothing specific to the bench is compiled into its firmware.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    box/.style={draw=blue!45!black, fill=blue!5, rounded corners=3pt,
+                minimum width=3.3cm, minimum height=12mm, align=center},
+    sim/.style={box, fill=teal!12, draw=teal!65!black},
+    link/.style={<->, >=stealth, thick, draw=blue!45!black},
+    one/.style={->, >=stealth, thick, draw=blue!45!black},
+    note/.style={font=\sffamily\scriptsize, text=black!75, align=center}]
+    \node[sim, minimum width=4.6cm, minimum height=18mm] (pc) at (0,0)
+      {Desktop bench\\[2pt]\scriptsize MuJoCo model of the dispenser\\
+       \scriptsize panel image, terminals, overrides};
+    \node[sim, minimum height=16mm] (pico) at (0,-3.0) {Raspberry Pi Pico 2\\\scriptsize peripheral signals};
+    \node[box] (c3) at (-5.4,-5.6) {ESP32-C3\\module controller};
+    \node[box] (s3) at (5.4,-5.6) {ESP32-S3\\main controller};
+    \node[box] (srv) at (5.4,-8.2) {Server\\\scriptsize REST and MQTT};
+    \draw[link] (pc) -- node[note, right] {USB serial,\\framed and checksummed} (pico);
+    \draw[link] (pico.west) -| node[note, above, pos=0.25]
+      {HX711 clock and data\\servo PWM, IR output} (c3.north);
+    \draw[one] ([yshift=4mm]pico.east) -| node[note, above, pos=0.25]
+      {encoder, OK, Cancel} ([xshift=6mm]s3.north);
+    \draw[one] ([xshift=-6mm]s3.north) |- node[note, below, pos=0.75]
+      {SPI panel bus} ([yshift=-4mm]pico.east);
+    \draw[link] (c3) -- node[note, above] {BLE} (s3);
+    \draw[link] (s3) -- node[note, right] {Wi-Fi} (srv);
+  \end{tikzpicture}
+  \caption{Hardware-in-the-loop bench. Blue: real boards and server.
+    Green: bench elements that stand in for the dispenser.}\label{fig:final:hil}
+\end{figure}
+
+\subsubsection{Simulated Peripherals}
+
+Table~\ref{tab:final:hil-signals} lists the signals the Pico~2 exchanges with
+the controllers. One Pico~2 serves up to two modules.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Signals emulated by the bench}\label{tab:final:hil-signals}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}
+                  >{\raggedright\arraybackslash}p{0.13\linewidth}
+                  >{\raggedright\arraybackslash}p{0.60\linewidth}@{}}
+    \toprule
+    \textbf{Peripheral} & \textbf{Board} & \textbf{How the bench stands in for it} \\
+    \midrule
+    Load cell (HX711) & ESP32-C3 & The Pico answers the clock of the C3 with 24-bit
+      samples at about 10 per second, using a PIO program. The value is the mass of
+      the capsules resting on the simulated rails. \\
+    \addlinespace
+    Servo motor & ESP32-C3 & The Pico measures the PWM pulse and reports each change of
+      target. The bench moves the simulated rocker, which can release a capsule. \\
+    \addlinespace
+    IR break-beam & ESP32-C3 & A ray through the capsule geometry at the height of the
+      emitter. Crossings shorter than a sample are replayed as 2\,ms pulses. \\
+    \addlinespace
+    Encoder, buttons & ESP32-S3 & The Pico pulls the lines low in the sequence of a real
+      encoder step (four 5\,ms phases) or button press (60\,ms). \\
+    \addlinespace
+    Display (ILI9488) & ESP32-S3 & The Pico follows the SPI bus passively on its second
+      core, applies the window and pixel commands to its own frame memory, and
+      sends the changed rows to the bench. \\
+    \addlinespace
+    NFC reader & ESP32-S3 & The bench types the card command of the development build
+      on the serial console of the S3. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The mechanical model is the one of \secref{sec:intro:mech}, exported from the
+CAD and simulated with MuJoCo at an integration step of 0.4\,ms. A full rail
+holds six capsules of 6\,g. The bench exchanges snapshots with the Pico every
+50\,ms over a framed serial protocol with a checksum, and the Pico stops
+offering samples after 500\,ms without a fresh frame, so a stalled bench
+appears to the module as a disconnected sensor and not as a frozen weight.
+
+\subsubsection{Using the Bench}
+
+The application shows the simulated dispensers, the image of the display, the
+serial console of every board and a log of its own actions. From it the user
+can:
+
+\begin{itemize}
+  \item operate the encoder and the buttons and present a card;
+  \item override the servo angle, the IR state or the weight of a module, to
+        produce faults that are hard to obtain on the machine, such as a
+        blocked beam, a capsule that does not fall or an empty rail;
+  \item build and flash each board, or all of them in start-up order, with a
+        distinct identity for each module.
+\end{itemize}
+
+A completed dispense on the bench shows one BLE command, two servo movements,
+one beam crossing, a 6\,g decrease in mass and a result with the identifier of
+the request. With two modules, only the selected one loses a capsule.
+
+The Wi-Fi network, the addresses of the server and of the broker and the
+identifier of the dispenser are set once, in the configuration file of the
+bench, and applied to every controller when it is built. The same actions are
+also available from the command line of a running bench (present a card, turn
+the encoder, press a button, override a sensor, save the image of the display,
+read the state of each module), so a test can run without an operator.
+
+\subsubsection{End-to-End Verification}
+
+A script uses that command line to dispense one capsule and compares the
+state of the server before and after, through its administrator API. It was
+run on 31 December 2026 with the two modules of the bench, the firmware of
+this delivery and the server on the Raspberry Pi. Table~\ref{tab:final:e2e}
+lists what it checks; every check passed.
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{p{0.25\textwidth}p{0.67\textwidth}}
+    \toprule
+    \textbf{Where} & \textbf{Check} \\
+    \midrule
+    Server, events & One new event, of kind \texttt{dispenseSucceeded}, with
+      quantity 1, naming the user of the card and a module of the dispenser \\
+    Server, users & The budget of that user is one capsule lower \\
+    Server, modules & A weight status newer than the event, with the stock
+      confirmed and 6\,g lighter (36\,g to 30\,g, then 30\,g to 24\,g); the
+      other module keeps its weight \\
+    Bench & The selected module moved its servo out and back, saw one beam
+      crossing and lost one capsule; the other module did nothing \\
+    \bottomrule
+  \end{tabular}
+  \caption{Checks of the end-to-end dispense test}\label{tab:final:e2e}
+\end{table}
+
+The new weight reached the server about 5\,s after the event. A second test
+held the servo at rest during a dispense, so that no capsule fell. The module
+reported the absence of the capsule, the main controller showed the failure
+and returned to the sign-in screen, and the budget of the user did not change.
+No event reached the server, which confirms the gap recorded for
+\texttt{R\_MAIN\_0006} and \texttt{R\_MAIN\_0007} in
+Table~\ref{tab:final:gaps}. The same commands
+showed that the stock on the selection screen follows the weight reported by
+the module: with the mass of one module lowered, the count on the screen
+dropped within a few seconds, without a new sign-in.
+
+\subsubsection{Scope and Limits}
+
+The bench tests the firmware, the two radio links and the server together,
+with the real timing of the microcontrollers. It does not test the mechanics,
+the sensors or the panel themselves:
+
+\begin{itemize}
+  \item the mass is that of the capsules on the rails, without the
+        deformation or the noise of a load cell;
+  \item the timing of the USB link and of the simulation is not that of the
+        real sensors, so the bench does not certify deadlines;
+  \item colours, rotation and wiring of the real panel are checked separately.
+\end{itemize}
+
+Automated tests cover the parts that need no hardware: the renderer, the
+release of capsules down to an empty rail, the serial framing, a virtual
+bridge, the decoding of display rows and the logic of the Pico firmware.
+
+\subsection{Team Work Management}\label{sec:final:cslab:team}
+
+The work is kept in five repositories of one GitHub organization: the
+controllers, the server, the dashboard, the bench and the documentation with
+the models. Changes are made on branches and merged through pull requests.
+The documentation repository validates the models in continuous integration.
+Table~\ref{tab:final:commits} gives the activity since the third delivery.
+
+\begin{table}[H]
+  \centering
+  \caption{Commits since the third delivery (18 December 2026)}\label{tab:final:commits}
+  \begin{tabular}{@{}l r >{\raggedright\arraybackslash}p{0.62\linewidth}@{}}
+    \toprule
+    \textbf{Repository} & \textbf{Commits} & \textbf{Main subjects} \\
+    \midrule
+    Controllers   & 18 & Display and interface, encoder and buttons, maintenance
+                         mode, MQTT over TLS, module status and dispense verification \\
+    Server        &  6 & Status ingest from MQTT, deployment on the Raspberry Pi \\
+    Dashboard     &  2 & Connected controllers panel \\
+    Bench         &  3 & Desktop application, Pico~2 firmware, wiring \\
+    Documentation &  6 & CAD and schematics updates, this report \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% TEAM: add who was responsible for which part, and how the work was planned
+% and tracked in this period (meetings, board, reviews).
+
+\section{CCSAR}\label{sec:final:ccsar}
+
+The second delivery described one assembly routine of five instructions that
+polled the IR sensor, built in a standalone project and not part of the module
+firmware (\secref{sec:ccsar:state}). The module firmware now contains two
+assembly routines, both linked into the delivered image.
+
+\subsection{Enhancement: Interrupt Handler of the IR Sensor}
+
+The polled read was replaced by an interrupt handler, \texttt{ir\_sensor\_isr},
+placed in internal RAM so that it runs while the flash cache is disabled. The
+GPIO interrupt service of ESP-IDF calls it as a normal function on each edge of
+the sensor output, with the event queue as argument. The routine:
+
+\begin{enumerate}
+  \item reserves a 32-byte frame and saves \texttt{ra} and \texttt{s0}, keeping
+        the stack 16-byte aligned as the RISC-V calling convention requires;
+  \item reads the GPIO input register at \texttt{0x6000403C} and isolates the
+        bit of the sensor pin with a shift and a mask, as the earlier routine
+        did;
+  \item calls \texttt{esp\_timer\_get\_time} and stores the 64-bit result,
+        returned in \texttt{a0} and \texttt{a1}, as the time of the edge;
+  \item builds the event on its stack and calls
+        \texttt{xQueueGenericSendFromISR} with the queue, the event and a flag;
+  \item requests a context switch on exit when the call woke a task of higher
+        priority.
+\end{enumerate}
+
+Compared with polling, no crossing shorter than the polling period is lost,
+each crossing has a timestamp, and the dispenser task sleeps until an edge
+arrives. The layout of the event is fixed in assembly, so the C side checks
+the offsets and the constants at compile time with static assertions.
+
+\subsection{New Feature: Dispense Sequence}
+
+The routine \texttt{dispense(release, load)} performs the actuation of one
+dispense. It is called by the dispenser task and:
+
+\begin{enumerate}
+  \item rejects an angle outside 0 to 180 degrees with one unsigned
+        comparison per angle, which also catches negative values;
+  \item rejects a release angle that is not counter-clockwise of the load
+        angle;
+  \item moves the servo to the release angle, so that the capsule falls;
+  \item waits 1\,s, a number of ticks computed by the assembler from the tick
+        rate of the configuration;
+  \item moves the servo back to the load angle, so that the next capsule
+        takes its place.
+\end{enumerate}
+
+It returns the error of the first step that fails. The load angle is kept in
+the callee-saved register \texttt{s0} across the calls.
+
+\subsection{Division Between Assembly and C}
+
+The division differs from the plan of \secref{sec:ccsar:split}. The plan was
+to access every peripheral register in assembly. In the delivered firmware
+the assembly holds the two routines where timing and sequencing matter, the
+interrupt handler and the dispense sequence, and calls C for the PWM, the
+timer and the queue. The load cell is read in C. The registers of the PWM
+peripheral are still written by the ESP-IDF driver.
+
+\section{Conclusion and Future Work}\label{sec:final:conclusion}
+
+The system dispenses a capsule end to end. A user presents a card, selects a
+flavor on the display with the encoder, and the main controller checks the
+budget on the server and commands the module over BLE. The module actuates
+the servo, verifies the drop with two independent sensors and reports the
+result, and the event reaches the server and the dashboard. 23 of the 33
+requirements are fulfilled and 9 partially.
+
+Redundant information is checked in three places, as the project statement
+asks: the module requires both the weight decrease and the beam crossing; the
+main controller requires a recent BLE status in addition to the stock recorded
+by the server; and the server accepts only a status newer than the one it
+holds and never changes the measured weight from an event.
+
+The main limitations are the following.
+
+\begin{itemize}
+  \item The NFC reader is not connected: a card is presented through the
+        serial console.
+  \item A failed dispense is detected and shown, but it is not reported as an
+        event, so the server raises no warning from it.
+  \item A refill is not registered.
+  \item The load cell is tared at start-up and not calibrated.
+  \item The final taskset has no measured execution times.
+\end{itemize}
+
+Future work, in order of priority:
+
+\begin{enumerate}
+  \item send failure and refill events from the main controller, which
+        completes \texttt{R\_MAIN\_0006}, \texttt{R\_MAIN\_0007} and
+        \texttt{R\_MAIN\_0009} with the server as it is;
+  \item add the USB host driver for the NFC reader;
+  \item store the tare and calibrate the load cell;
+  \item pass the configured tolerance and retry limit to the module;
+  \item automate the bench, so that a dispense and its fault cases run as
+        regression tests against the server;
+  \item measure the execution times and repeat the schedulability analysis.
+\end{enumerate}

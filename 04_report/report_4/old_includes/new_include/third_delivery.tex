@@ -1,0 +1,315 @@
+\chapter{Third Delivery}\label{ch:third-delivery}
+
+During this sprint, the team refined the RAMDE and RTESY deliverables and
+planned the implementation of the SPI display driver for COMCS. 
+There are no significant
+updates to report for CCSAR.
+The prototype demonstration covers only changes to the hardware and introduces
+no new software features.
+
+\section{RAMDE}
+
+\subsection{Domain Model Updates}
+
+
+The System metamodel shows the real physical components of the dispenser, 
+including locations, users, controllers, sensors, and actuators. On the other 
+hand, the server metamodel focuses on the logical representation 
+of the system, capturing devices, modules, and observations without detailing 
+the physical hardware. The REST API, the MQTT broker , and the BLE contract 
+details are not included in metamodels, these are represented in other grammars 
+and exported in table format, as shown in \secref{sec:comcs:technologies}.
+
+With these changes we think the system is more understandable and accurately 
+represented, with a clear separation between the physical dispenser and the 
+server's logical records.
+
+\clearpage
+\subsubsection{System metamodel}
+Figure~\ref{fig:third:system-grammar} distinguishes the main controller's
+user interface from the hardware that dispenses capsules. Each module
+controller serves one flavor. Its sensors measure weight and detect capsule
+passage, while its actuator moves the servo between the load and release
+positions.
+
+\fullpagefigure{old_includes/new_include/system_grammar.png}
+  {System metamodel: locations, controllers and hardware components}
+  {fig:third:system-grammar}
+
+\subsubsection{Server metamodel}
+Figure~\ref{fig:third:server-grammar} shows how server records refer to the
+physical system. A device references a main controller, and each registered
+module references its module controller. A weight observation adds a timestamp
+to a sensor reading without duplicating the measured value.
+
+\fullpagefigure{old_includes/new_include/server_grammar.png}
+  {Server metamodel and references to the system metamodel}
+  {fig:third:server-grammar}
+
+\begin{landscapepage}
+\subsubsection{Starbarks system instance}
+In the example installation in Figure~\ref{fig:third:system-instance}, the
+main controller is in the ground-floor break room. It connects to two modules:
+\texttt{ModuleA} holds espresso capsules and measures 120\,g, while
+\texttt{ModuleB} holds decaf capsules and measures 35\,g.
+
+\fullpagefigure{old_includes/new_include/system_starbarks.png}
+  {Starbarks dispenser installation and sensor readings}
+  {fig:third:system-instance}
+
+\subsubsection{Starbarks server instance}
+Figure~\ref{fig:third:server-instance} illustrates how the server uses the
+decaf reading. With a unit weight of 10\,g and a sensor tolerance of 0.5\,g,
+the server estimates three capsules remaining. This falls below the threshold
+of five, explaining the active low-stock warning for \texttt{module-02}.
+
+\fullpagefigure{old_includes/new_include/server_starbarks.png}
+  {Starbarks server records for a successful dispense and a low-stock warning}
+  {fig:third:server-instance}
+\end{landscapepage}
+
+\subsection{State Machines}
+
+The proposed design separates the main controller's operating modes from the
+steps of a user session. The module controller independently verifies each
+physical dispense.
+
+\subsubsection{Main Controller State Machine}
+
+Figure~\ref{fig:third:main-state} shows the Main Controller state machine. 
+The start state is \texttt{Booting}, where the controller waits for 
+initialization to complete. It then transitions to \texttt{Idle}. While idle, 
+the controller runs self-tests, publishes MQTT telemetry, and waits for the authentication of a user card.
+When a card is presented, the controller transitions to \texttt{Working}.
+The notation \texttt{Working : UserSession} identifies the
+submachine detailed in Figure~\ref{fig:third:session-state}. Completing that
+submachine returns the controller to \texttt{Idle}. A failure can interrupt
+any step of the session. Leaving \texttt{Working} clears the session and selection.
+
+On failure, the controller records the active fault and where to resume.
+The diagram uses \emph{operational conditions restored} to describe when
+recovery is possible. In the current firmware, the self-test monitors Wi-Fi
+and BLE readiness. A non-Wi-Fi fault takes priority over a Wi-Fi disconnection.
+The controller accepts a recovery report only if it matches the active fault
+and Wi-Fi is connected, even when the fault affected BLE.
+
+Interrupted work resumes in \texttt{Idle} rather than repeating a dispense.
+If boot finishes while the
+machine is out of service, the recovery target also changes to \texttt{Idle}.
+
+In the model, \texttt{MaintenanceCompleted} returns the controller from
+\texttt{Maintenance} to \texttt{Idle}.
+
+\fullpagefigure{old_includes/new_include/MainController.state.png}
+  {Main controller operating modes and recovery targets}
+  {fig:third:main-state}
+
+\subsubsection{Module Controller State Machine}
+
+Figure~\ref{fig:third:module-state} shows the Module Controller state machine.
+The controller starts in \texttt{Initializing}, where it prepares the module
+and checks the sensors. If the sensors are ready, it transitions to
+\texttt{Idle} and waits for a dispense request. Otherwise, it enters
+\texttt{Fault}.
+
+When the controller accepts a request, it enters \texttt{Dispensing} and
+operates the release mechanism. Once the movement is complete, it enters
+\texttt{Verifying} to check whether exactly one capsule was released.
+If the sensors confirm this, the controller transitions to
+\texttt{DispenseSucceeded}. If dispensing or verification fails, it
+transitions to \texttt{DispenseFailed}.
+
+After reporting either result, the controller returns to \texttt{Idle} if
+the sensors are ready or enters \texttt{Fault} otherwise. A sensor fault
+can also occur while the controller is idle. In \texttt{Fault}, the
+controller rejects requests until the sensors are ready, then returns
+to \texttt{Idle}.
+
+\fullpagefigure{old_includes/new_include/ModuleController.state.png}
+  {Module controller actuation, verification and result reporting}
+  {fig:third:module-state}
+
+\subsubsection{User Session State Machine}
+
+Figure~\ref{fig:third:session-state} shows the User Session state machine
+that runs while the Main Controller is in \texttt{Working}. The session
+starts in \texttt{Authenticating}, where the controller checks the user's
+card. If authentication succeeds, the session transitions to
+\texttt{SelectingFlavor}. Otherwise, it reaches the final state,
+\texttt{SessionEnded}, and the Main Controller returns to \texttt{Idle}.
+
+In \texttt{SelectingFlavor}, the user turns the encoder to choose a flavor.
+Presenting another card has no effect. Pressing Cancel returns the session
+to \texttt{Authenticating}, where the controller clears the previous selection
+and waits for a new card.
+
+Pressing OK moves the session to \texttt{Dispensing} if the user has a
+positive balance, the selected module is available and the controller can
+send the request. Otherwise, the controller displays an error and the session
+remains in \texttt{SelectingFlavor}. While dispensing, the controller ignores
+further input. The session returns to \texttt{SelectingFlavor} after either
+outcome, but only a successful dispense reduces the user's balance by one
+capsule.
+
+\fullpagefigure{old_includes/new_include/UserSession.state.png}
+  {UserSession submachine of the main controller's Working state}
+  {fig:third:session-state}
+
+\section{RTESY}
+
+\input{old_includes/new_include/rtesy}
+
+\section{COMCS}
+
+By the previous delivery, the team had finalised the communication contracts
+and completed the baseline implementations for MQTT, BLE and the REST API
+over HTTPS. The C++ server was already implemented. These contracts remained
+unchanged during this sprint.
+
+\subsection{Display Communication}
+
+The ESP32-S3 main controller uses a four-wire SPI interface to send commands
+and pixel data to the ILI9488 display controller. The driver uses the SPI2
+peripheral at a default clock frequency of 20~MHz. A dedicated data/command
+line distinguishes commands from data.
+
+\href{https://lvgl.io/}{LVGL 9.3} renders the interface in RGB565 format.
+Figure~\ref{fig:display-communication} shows how pixels reach the LCD.
+When a region of the screen
+needs updating, LVGL calls the display driver's flush callback with the
+region coordinates and pixel data. The driver converts the pixels to RGB666
+and uses the ESP-IDF \texttt{esp\_lcd} interface to transfer them over SPI
+using direct memory access (DMA). The driver is disabled by default pending
+integration with the physical display.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\small,
+    stage/.style={draw=blue!45!black, fill=blue!5, rounded corners=3pt,
+                  minimum width=4.6cm, minimum height=8mm},
+    flow/.style={->, >=stealth, thick, draw=blue!45!black},
+    data/.style={right, font=\sffamily\footnotesize, text=black!75}]
+    \node[stage] (lvgl) at (0,0) {LVGL 9.3};
+    \node[stage] (flush) at (0,-1.7) {Display flush callback};
+    \node[stage] (driver) at (0,-3.4) {ILI9488 driver};
+    \node[stage] (idf) at (0,-5.1) {ESP-IDF \texttt{esp\_lcd}};
+    \node[stage, fill=teal!12, draw=teal!65!black] (lcd) at (0,-6.8) {Physical LCD};
+    \draw[flow] (lvgl) -- node[data] {RGB565} (flush);
+    \draw[flow] (flush) -- (driver);
+    \draw[flow] (driver) -- node[data] {RGB565 $\rightarrow$ RGB666} (idf);
+    \draw[flow] (idf) -- node[data] {SPI + DMA} (lcd);
+    \node at (7.5,-3.4) {\includegraphics[width=7.2cm]{lcd_display.png}};
+  \end{tikzpicture}
+  \caption{Display Communication Architecture}
+  \label{fig:display-communication}
+\end{figure}
+
+\Needspace{15cm}
+\subsection{User Interface Design}
+
+The team designed the dispenser's user interface in
+\href{https://www.figma.com/design/CBDtbsJMAL8jrXWcbKgiKK/Starbarks?node-id=1-6}{Figma}
+at the LCD's native landscape resolution of $480 \times 320$ pixels.
+Figure~\ref{fig:dispenser-ui} shows four screens from the prototype.
+On the final screen, three green bars confirm that the balance check,
+capsule dispensing and validation have all completed successfully.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.49\linewidth]{ui_boot.png}\hfill
+  \includegraphics[width=.49\linewidth]{ui_card.png}\par\smallskip
+  \includegraphics[width=.49\linewidth]{ui_selection.png}\hfill
+  \includegraphics[width=.49\linewidth]{ui_complete.png}
+  \caption{Dispenser UI prototype. Top row: startup and NFC card prompt.
+    Bottom row: capsule selection and successful dispensing.}
+  \label{fig:dispenser-ui}
+\end{figure}
+
+\section{CSLAB}
+
+\subsection{Hardware Demo}
+The physical layout of the prototype has changed considerably.
+From the first to the second iteration, the rails for the capsules were changed
+to guarantee the capsules no not tilt and jam.
+
+From the second to the third and actual iteration, the mounting point
+of the load cell was changed. In the previous versions, the mounting point not 
+sufficiently rigid, causing inaccurate measurements. The mounting has been 
+reinforced and placed at the bottom to fix this issue. Now the load cell is very
+secure and this allows only the metal part to bend (not the plastic mounting)
+and take proper measurements.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=8.2cm]{old_includes/new_include/demo/setup0.jpeg}\hfill
+  \includegraphics[height=8.2cm]{old_includes/new_include/demo/setup1.jpeg}\hfill
+  \includegraphics[height=8.2cm]{old_includes/new_include/demo/setup2.jpeg}
+  \caption{Very old arrangement.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=6.8cm]{old_includes/new_include/demo/old_stand_1.jpeg}\hfill
+  \includegraphics[height=6.8cm]{old_includes/new_include/demo/old_stand_2.jpeg}\hfill
+  \includegraphics[height=6.8cm]{old_includes/new_include/demo/old_stand_3.jpeg}\hfill
+  \includegraphics[height=6.8cm]{old_includes/new_include/demo/old_stand_4.jpeg}
+  \caption{Old arrangement.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=9.1cm]{old_includes/new_include/demo/new_stand_1.jpeg}\hfill
+  \includegraphics[height=9.1cm]{old_includes/new_include/demo/new_stand_2.jpeg}\hfill
+  \includegraphics[height=9.1cm]{old_includes/new_include/demo/new_stand_3.jpeg}
+  \caption{New arrangement.}
+\end{figure}
+
+\subsection{Software Demo}
+
+The C++ server is mostly at the same point as the last delivery. It
+provides a REST API backed by SQLite for authentication,
+users, budgets, devices, flavors and module settings. It accepts device status
+and operation reports, maintains snapshots and warning history, and publishes
+health and device-change notifications over MQTT. Device observations currently
+arrive through REST; the server does not yet consume device reports from MQTT.
+The dashboard supports administrator management and combines REST snapshots
+with MQTT updates for device health, stock estimates, warnings and activity.
+It identifies stale or incomplete readings.
+
+The ESP32-S3 main controller handles machine state, authentication, BLE module
+status and REST/MQTT reporting. The ESP32-C3 module advertises BLE status and
+sends periodic indications. Physical module peripherals and main-controller
+display updates remain to be integrated.
+
+The ESP32-C3 module is now capable of handling BLE requests to trigger actuation
+of the servo mechanism. The IR Sensor integration is also almost finished, 
+once completed the module will be able to notify the dispensing success or
+failure over BLE. 
+
+\section{CCSAR}
+
+No updates to existing documentation for this section.
+
+\section{Conclusion and Future Work}
+
+For this delivery we focused on updating the documentation considering the 
+provided feedback. RAMDE diagrams were updated to better reflect the current 
+system state and interactions. RTESY documentation was updated to better 
+describe the scheduling and concurrency aspects of the system. For COMCS,
+the team planned the implementation of the SPI driver for the LVGL interface 
+without changing the existing MQTT, BLE or HTTPS REST API contracts.
+Some progress on the assembly implementation of the device drivers has been made, 
+but it is not yet complete so no updates can be reported for CCSAR.
+
+Future work will involve:
+
+\begin{itemize}
+  \item RAMDE: Implement code generation from models by generating the REST API from a grammar.
+  \item RTESY: Improve system performance by tuning task priorities, periods, and deadlines.
+  \item CCSAR: Complete the assembly implementation of the device drivers.
+  \item COMCS: Integrate all components and perform a demonstration with everything connected.
+  \item Main Controller: Finish implementing the user interface of the Main Controller.
+  \item Module Controller: Complete the integration of the module controller with the main controller and physical peripherals.
+  \item Testing: Conduct some sort of testing with virtual devices or simulations.
+\end{itemize}
